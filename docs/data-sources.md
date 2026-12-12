@@ -1,0 +1,37 @@
+# Bảng đánh giá nguồn dữ liệu
+
+Số liệu dưới đây lấy từ lần nạp ngày **12/12/2026**, khung bản đồ `BBOX=20.93,105.72,21.06,105.88` (khu vực Cầu Giấy, Thanh Xuân, Từ Liêm, Hà Đông, Hoàng Mai, Ba Đình, Hoàn Kiếm, Đống Đa, Hai Bà Trưng cũ). Ô ghi "chưa làm" nghĩa là chưa kiểm tra.
+
+| Nguồn | Cấp địa lý nhỏ nhất | Kỳ dữ liệu | Giấy phép | Số bản ghi nạp được | Hạn chế đã thấy | Tự động hóa |
+|---|---|---|---|---|---|---|
+| OSM: ranh giới xã/phường | xã/phường (`admin_level=6`, phường mới sau sắp xếp 2025) | ngày nạp: 12/12/2026 | ODbL 1.0 | **39** xã/phường (37 phường, 2 xã) | `geo_code` đang là mã quan hệ OSM (`OSM-R…`), chưa phải mã hành chính chính thức; `parent_code`, `valid_from` còn trống. Diện tích lệch nhẹ so với nghị quyết (Phường Hà Đông 9,27 km² so với 9,00 km²) | `scripts/load_osm.py` |
+| OSM: quán cà phê | điểm | ngày nạp: 12/12/2026 | ODbL 1.0 | **1.259** điểm | 215 điểm (17%) không có tên; thiếu quán chưa được nhập lên OSM; xác minh mẫu 30 điểm: chưa làm | `scripts/load_osm.py` |
+| OSM: trường học | điểm | ngày nạp: 12/12/2026 | ODbL 1.0 | **744** điểm | 20 điểm không có tên; gộp chung trường phổ thông, cao đẳng, đại học | `scripts/load_osm.py` |
+| OSM: văn phòng | điểm | ngày nạp: 12/12/2026 | ODbL 1.0 | **1.054** điểm | 55 điểm không có tên; nhãn `office` được gắn thưa và không đều giữa các phường | `scripts/load_osm.py` |
+| OSM: giao thông (điểm dừng xe buýt, ga) | điểm | ngày nạp: 12/12/2026 | ODbL 1.0 | **1.502** điểm | 5 điểm không có tên; chưa có tần suất tuyến | `scripts/load_osm.py` |
+| WorldPop: dân số lưới 100 m (Global2 R2025A, constrained) | lưới 100 m, cộng theo ranh giới xã/phường | năm 2025 (ước tính từ mô hình) | CC BY 4.0 | **39/39** xã/phường, tổng ≈ 3.235.605 người | **Ước tính, không phải số kiểm đếm** (nhãn `modeled`). Sai lệch so với số trong nghị quyết sắp xếp: từ −36% đến +11% (xem bảng đối chiếu bên dưới) | `scripts/load_worldpop.py` |
+| Dân số nhập tay (số công bố) | theo nguồn | chưa làm | theo nguồn | 0 | Nếu nạp, số này được ưu tiên hơn WorldPop | `scripts/load_population.py` |
+| Khảo sát nhu cầu | - | - | - | chưa làm | Tuần 3 trở đi. Do thiếu lớp này nên mọi phường hiện có độ tin cậy "thấp" | - |
+
+**Phạm vi điểm:** 4.559 điểm được tải theo khung chữ nhật, trong đó 220 điểm nằm ngoài 39 xã/phường đã nạp (ở rìa khung) nên không được tính vào thống kê theo phường.
+
+## Đối chiếu dân số WorldPop với số liệu công bố
+
+Số "công bố" là quy mô dân số ghi khi thành lập phường mới theo Nghị quyết 1656/NQ-UBTVQH15 (16/06/2025). Số này được tra qua các trang tổng hợp lại nghị quyết, **cần đối chiếu lại với văn bản gốc** trước khi trích vào báo cáo.
+
+| Phường | WorldPop 2025 (ước tính) | Số công bố theo nghị quyết | Chênh lệch |
+|---|---:|---:|---:|
+| Hà Đông | 200.841 | 185.205 | +8% |
+| Cầu Giấy | 82.567 | 74.516 | +11% |
+| Hoàn Kiếm | 67.135 | 105.301 | −36% |
+
+**Nhận xét:** WorldPop khá sát với số công bố ở các phường dân cư thông thường, nhưng ước tính thấp hẳn ở khu phố cổ đông đúc như Hoàn Kiếm. Vì vậy lớp dân số chỉ nên dùng để so sánh tương đối giữa các phường và phải luôn hiện nhãn "Ước tính". Nếu nhóm thu thập được số công bố của cả 39 phường thì nên nhập bằng `load_population.py`; hệ thống sẽ tự ưu tiên số công bố.
+
+## Xác minh mẫu điểm bán (bằng chứng cho nhận định "dữ liệu mở có thể thiếu")
+
+Chưa làm. Cách làm: chọn ngẫu nhiên 30 quán cà phê trong dữ liệu, kiểm tra trên bản đồ hoặc đi thực địa, ghi lại trạng thái còn hoạt động / đã đóng / sai vị trí. Quán đã kiểm tra thì đánh dấu `verified = true` trong bảng `pois`.
+
+## Ghi nguồn
+
+- Ranh giới và điểm quan tâm: © OpenStreetMap contributors, giấy phép ODbL 1.0.
+- Dân số: WorldPop (www.worldpop.org), School of Geography and Environmental Science, University of Southampton. Global2 R2025A, 100 m constrained, năm 2025. Giấy phép CC BY 4.0.

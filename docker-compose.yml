@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: vmm
+      POSTGRES_PASSWORD: vmm
+      POSTGRES_DB: vmm
+    ports: ["5433:5432"]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vmm -d vmm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://vmm:vmm@db:5432/vmm
+      REDIS_URL: redis://redis:6379/0
+      BBOX: ${BBOX:-20.93,105.72,21.06,105.88}
+      ADMIN_LEVEL: ${ADMIN_LEVEL:-8}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    ports: ["8000:8000"]
+    volumes:
+      - ./api:/srv
+      - ./data:/data
+
+  web:
+    build: ./web
+    environment:
+      VITE_WEMAP_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
+      VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    depends_on: [api]
+    ports: ["5173:5173"]
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+
+volumes:
+  db_data:
