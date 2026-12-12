@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: vmm
+          POSTGRES_PASSWORD: vmm
+          POSTGRES_DB: vmm_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vmm -d vmm_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://vmm:vmm@localhost:5432/vmm_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.5.11"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Cài thư viện (theo uv.lock)
+        run: uv sync --frozen
+      - name: Ruff (lint + định dạng)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Mypy
+        run: uv run mypy
+      - name: Pytest (unit + integration)
+        run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: vmm
+          POSTGRES_PASSWORD: vmm
+          POSTGRES_DB: vmm_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vmm -d vmm_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://vmm:vmm@localhost:5432/vmm_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.5.11"
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+      - name: Cài thư viện frontend
+        working-directory: frontend
+        run: uv sync --frozen
+      - name: Ruff + Mypy
+        working-directory: frontend
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+      - name: Pytest unit (backend giả)
+        working-directory: frontend
+        run: uv run pytest -m "not backend"
+      - name: Bật backend với dữ liệu mẫu (cổng 8001)
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run python -m tests.seed
+          DATABASE_URL=$TEST_DATABASE_URL nohup uv run uvicorn app.main:app --port 8001 > backend.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/health && break; sleep 1; done
+      - name: Cài trình duyệt cho Playwright
+        working-directory: frontend
+        run: uv run playwright install --with-deps chromium
+      - name: Pytest với backend thật (integration + e2e)
+        working-directory: frontend
+        env:
+          TEST_BACKEND_URL: http://127.0.0.1:8001
+        run: uv run pytest -m backend
+      - name: Log backend khi lỗi
+        if: failure()
+        run: cat backend/backend.log || true

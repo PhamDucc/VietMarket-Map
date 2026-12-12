@@ -1,0 +1,58 @@
+"""Nghiệp vụ địa bàn: GeoJSON để tô màu, hồ sơ khu vực kèm ghi chú dữ liệu thiếu."""
+
+from typing import Any
+
+from app.db.session import Row
+from app.repositories import regions as repo
+
+
+def _densities(r: Row) -> None:
+    area = r["area_km2"] or 0
+    r["cafe_density"] = r["n_cafe"] / area if area else None
+    r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if area else None
+
+
+def feature_collection(level: str | None = None, parent: str | None = None) -> dict[str, Any]:
+    feats = []
+    for r in repo.with_geometry(level, parent):
+        geom = r.pop("geometry")
+        _densities(r)
+        feats.append({"type": "Feature", "geometry": geom, "properties": r})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def data_notes(r: Row) -> list[str]:
+    """Ghi chú hiện ngay tại hồ sơ: chỗ nào thiếu, chỗ nào là ước tính (mục 4.1 tuần 1)."""
+    notes = []
+    if r["population"] is None:
+        notes.append("Chưa có dữ liệu dân số cho địa bàn này.")
+    elif r["pop_status"] == "demo":
+        notes.append("Dân số là dữ liệu demo, không dùng để kết luận.")
+    elif r["pop_status"] == "modeled":
+        notes.append("Dân số là ước tính từ mô hình, không phải số kiểm đếm.")
+    if r["demand_index"] is None:
+        notes.append("Chưa có khảo sát nhu cầu khách hàng.")
+    if r["n_poi"] and r["n_verified"] == 0:
+        notes.append(
+            "Điểm bán lấy từ dữ liệu mở và chưa xác minh thực địa; có thể thiếu cửa hàng chưa được nhập."
+        )
+    return notes
+
+
+def profile(geo_code: str) -> Row | None:
+    r = repo.get(geo_code)
+    if not r:
+        return None
+    _densities(r)
+    r["notes"] = data_notes(r)
+    r["sources"] = repo.sources_for(geo_code)
+    return r
+
+
+def search_places(q: str, limit: int = 8) -> dict[str, Any]:
+    q = q.strip()
+    results = repo.search(q, limit) if q else []
+    message = None
+    if q and not results:
+        message = "Không có địa bàn khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
+    return {"query": q, "results": results, "message": message}

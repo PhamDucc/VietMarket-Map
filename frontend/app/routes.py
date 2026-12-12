@@ -1,0 +1,127 @@
+"""Trang render phía server (Jinja2), các mảnh HTML cho HTMX và proxy /api/v1.
+
+Frontend không truy cập cơ sở dữ liệu: mọi số liệu lấy từ JSON API của backend
+(app/api_client.py), nên trang và /api/v1 luôn khớp nhau.
+"""
+
+import json
+import logging
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+from app import ui
+from app.api_client import BackendClient, BackendError, get_api
+from app.config import Settings, get_settings
+
+log = logging.getLogger(__name__)
+
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+templates.env.filters["fmt"] = ui.fmt
+templates.env.globals.update(
+    status_label=ui.status_label,
+    confidence_tone=ui.confidence_tone,
+    CATS=ui.CATS,
+    CAT_LABELS=ui.CAT_LABELS,
+    INDICATORS=ui.INDICATORS,
+    DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
+)
+
+router = APIRouter(include_in_schema=False)
+Api = Annotated[BackendClient, Depends(get_api)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+Html = HTMLResponse
+
+
+@router.get("/", response_class=HTMLResponse)
+def index(request: Request, api: Api, settings: SettingsDep) -> Html:
+    meta: dict[str, Any] | None = None
+    backend_error = None
+    try:
+        meta = api.meta()
+    except BackendError as e:  # backend hoặc cơ sở dữ liệu chưa sẵn sàng: vẫn hiện trang và báo lỗi rõ
+        log.warning("Không đọc được dữ liệu tổng quát: %s", e)
+        backend_error = str(e).splitlines()[0]
+    app_config = {
+        "wemapToken": settings.wemap_access_token,
+        "apiBase": "/api/v1",  # proxy của frontend, xem api_proxy()
+        "cats": ui.CATS,
+        "indicators": ui.INDICATORS,
+        "defaultIndicator": ui.DEFAULT_INDICATOR,
+    }
+    return templates.TemplateResponse(
+        request,
+        "map.html",
+        {
+            "meta": meta,
+            "backend_error": backend_error,
+            "has_token": bool(settings.wemap_access_token),
+            "app_config": app_config,
+            "weights": meta["weights"] if meta else {},
+            "weight_labels": meta["weight_labels"] if meta else {},
+            "weight_short": meta["weight_short_labels"] if meta else {},
+        },
+    )
+
+
+@router.get("/ui/search", response_class=HTMLResponse)
+def ui_search(request: Request, api: Api, q: str = "") -> Html:
+    q = q.strip()
+    ctx = api.search_places(q, 8) if q else {"query": "", "results": [], "message": None}
+    return templates.TemplateResponse(request, "partials/search_results.html", ctx)
+
+
+@router.get("/ui/regions/{geo_code}/profile", response_class=HTMLResponse)
+def ui_profile(request: Request, api: Api, geo_code: str) -> Html:
+    p = api.profile(geo_code)
+    if not p:
+        raise HTTPException(404, "Không tìm thấy địa bàn")
+    return templates.TemplateResponse(request, "partials/area_profile.html", {"p": p})
+
+
+@router.post("/ui/ranking", response_class=HTMLResponse)
+def ui_ranking(
+    request: Request,
+    api: Api,
+    size: Annotated[float | None, Form()] = None,
+    access: Annotated[float | None, Form()] = None,
+    demand: Annotated[float | None, Form()] = None,
+    competition: Annotated[float | None, Form()] = None,
+    pin: Annotated[list[str] | None, Form()] = None,
+    selected: Annotated[str, Form()] = "",
+) -> Html:
+    # Trọng số không gửi lên thì để backend dùng mặc định
+    sent = {"size": size, "access": access, "demand": demand, "competition": competition}
+    out = api.rank({k: v for k, v in sent.items() if v is not None})
+    max_compare = int(out["max_compare"])
+    pins = list(dict.fromkeys(pin or []))
+    too_many = len(pins) > max_compare
+    pins = pins[:max_compare]
+    pinned = [r for r in out["results"] if r["geo_code"] in pins]
+    return templates.TemplateResponse(
+        request,
+        "partials/ranking.html",
+        {**out, "pins": pins, "pinned": pinned, "too_many": too_many, "selected": selected},
+    )
+
+
+@router.post("/ui/survey-count", response_class=HTMLResponse)
+def ui_survey_count(request: Request, api: Api, polygon: Annotated[str, Form()]) -> Html:
+    invalid = {"error": "Vùng vẽ không hợp lệ: cần ít nhất 3 đỉnh."}
+    try:
+        geom = json.loads(polygon)
+    except json.JSONDecodeError:
+        return templates.TemplateResponse(request, "partials/survey_count.html", invalid)
+    r = api.survey_count(geom)
+    ctx = {"r": r} if r is not None else invalid
+    return templates.TemplateResponse(request, "partials/survey_count.html", ctx)
+
+
+@router.get("/api/v1/{path:path}")
+def api_proxy(path: str, request: Request, api: Api) -> Response:
+    """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
+    r = api.proxy_get(path, list(request.query_params.multi_items()))
+    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))

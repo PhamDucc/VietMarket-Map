@@ -1,0 +1,30 @@
+{% macro badge(s) %}{% set l = status_label(s) %}{% if l %}<span class="badge {{ l.tone }}">{{ l.text }}</span>{% endif %}{% endmacro %}
+{% set verified = ((100 * p.n_verified / p.n_poi) | round | int) if p.n_poi else 0 %}
+<div class="profile" data-geo-code="{{ p.geo_code }}">
+  <h2>{{ p.name }}</h2>
+  <p class="meta">Mã địa bàn {{ p.geo_code }} · địa giới {{ p.geography_version or "không rõ" }}</p>
+  <dl class="stats">
+    <div class="dl-row"><dt>Dân số</dt>
+      <dd>{% if p.population is none %}<span class="nodata">chưa có dữ liệu</span>
+          {% else %}{{ p.population | fmt }} <small>({{ p.pop_period }})</small> {{ badge(p.pop_status) }}{% endif %}</dd></div>
+    <div class="dl-row"><dt>Diện tích</dt><dd>{{ p.area_km2 | fmt(1) }} km²</dd></div>
+    <div class="dl-row"><dt>Quán cà phê</dt><dd>{{ p.n_cafe }} <small>({{ p.cafe_density | fmt(1) }} quán/km²)</small></dd></div>
+    <div class="dl-row"><dt>Trường học</dt><dd>{{ p.n_education }}</dd></div>
+    <div class="dl-row"><dt>Văn phòng</dt><dd>{{ p.n_office }}</dd></div>
+    <div class="dl-row"><dt>Bến xe, trạm</dt><dd>{{ p.n_transit }}</dd></div>
+    <div class="dl-row"><dt>Điểm đã xác minh thực địa</dt><dd>{{ p.n_verified }}/{{ p.n_poi }} <small>({{ verified }}%)</small></dd></div>
+    <div class="dl-row"><dt>Khảo sát nhu cầu</dt>
+      <dd>{% if p.demand_index is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.demand_index | fmt(1) }}{% endif %}</dd></div>
+  </dl>
+  {% if p.notes %}
+  <ul class="notes">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  {% endif %}
+  <h3>Nguồn dữ liệu</h3>
+  <ul class="sources">
+    {% for s in p.sources %}
+    <li><strong>{{ s.name }}</strong><br><small>Cấp {{ s.geo_level }} · {{ s.license }}</small></li>
+    {% else %}
+    <li class="nodata">Chưa ghi nhận nguồn.</li>
+    {% endfor %}
+  </ul>
+</div>

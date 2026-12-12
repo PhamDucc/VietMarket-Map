@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block head %}
+<script>window.APP_CONFIG = {{ app_config | tojson }};</script>
+{% endblock %}
+
+{% block body %}
+<div class="app">
+  <aside class="panel left" aria-label="Bộ lọc">
+    <h1 class="brand">VietMarket Map</h1>
+    <p class="tagline">Khu vực nào đáng khảo sát để bán cà phê mang đi?</p>
+
+    <section>
+      <label class="field-label" for="search">Tìm phường, xã hoặc mã địa bàn</label>
+      <input id="search" class="input" type="search" name="q" placeholder="Ví dụ: Cầu Giấy, hà dong"
+             autocomplete="off"
+             hx-get="/ui/search" hx-trigger="input changed delay:200ms, search" hx-target="#search-results">
+      <div id="search-results" aria-live="polite"></div>
+    </section>
+
+    <section>
+      <h2>Tô màu theo</h2>
+      {% for i in INDICATORS %}
+      <label class="radio">
+        <input type="radio" name="indicator" value="{{ i.id }}" {% if i.id == DEFAULT_INDICATOR %}checked{% endif %}>
+        <span>{{ i.label }}<small>{{ i.unit }}</small></span>
+      </label>
+      {% endfor %}
+      <label class="field-label" for="opacity">Độ trong suốt lớp màu</label>
+      <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.75">
+    </section>
+
+    <section>
+      <h2>Lớp điểm</h2>
+      {% for c in CATS %}
+      <label class="check">
+        <input type="checkbox" name="cat" value="{{ c.id }}" checked>
+        <i style="background: {{ c.color }}" aria-hidden="true"></i>
+        <span>{{ c.label }}</span>
+      </label>
+      {% endfor %}
+    </section>
+
+    <section>
+      <h2>Vùng khảo sát</h2>
+      <p class="hint" id="draw-hint">Bấm "Vẽ vùng", chấm các đỉnh trên bản đồ (từ 3 điểm), rồi bấm "Hoàn tất".</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="draw-start" {% if not has_token %}disabled{% endif %}>Vẽ vùng</button>
+        <button type="button" class="btn primary" id="draw-finish" hidden disabled>Hoàn tất (0 điểm)</button>
+        <button type="button" class="btn" id="draw-clear" hidden>Xóa vùng</button>
+      </div>
+      <div id="region-result" aria-live="polite"></div>
+    </section>
+  </aside>
+
+  <main class="stage">
+    {% if meta and meta.has_demo %}
+    <div class="banner" role="alert">
+      Đang hiển thị DỮ LIỆU DEMO sinh ngẫu nhiên, không phải số thật. Chạy
+      <code>docker compose exec backend python -m pipelines.run osm</code> để nạp dữ liệu thật.
+    </div>
+    {% endif %}
+    {% if backend_error %}
+    <div class="map-error" role="alert">{{ backend_error }}. Kiểm tra container backend
+      (<code>docker compose logs backend</code>).</div>
+    {% endif %}
+
+    {% if not has_token %}
+    <div class="map-msg">
+      <h2>Chưa có token WeMap</h2>
+      <p>Bản đồ cần một WeMap Access Token. Mở file <code>.env</code> ở thư mục gốc, điền
+        <code>WEMAP_ACCESS_TOKEN=...</code> rồi chạy lại <code>docker compose up -d --force-recreate frontend</code>.</p>
+      <p>Các bảng bên trái và bên phải vẫn dùng được khi chưa có bản đồ.</p>
+    </div>
+    {% elif meta and meta.n_areas == 0 %}
+    <div class="map-msg">
+      <h2>Chưa có dữ liệu địa bàn</h2>
+      <p>Chạy lệnh nạp dữ liệu (xem README bước 5), rồi tải lại trang.</p>
+    </div>
+    {% endif %}
+
+    <div id="map" class="map-canvas"></div>
+    <div id="legend" class="legend" aria-label="Chú giải" hidden></div>
+    <div id="map-error" class="map-error" role="alert" hidden></div>
+  </main>
+
+  <aside class="panel right" aria-label="Hồ sơ và xếp hạng">
+    <input type="radio" name="tab" id="tab-profile" class="tab-input" checked>
+    <input type="radio" name="tab" id="tab-rank" class="tab-input">
+    <div class="tabs" role="tablist">
+      <label for="tab-profile" role="tab">Hồ sơ khu vực</label>
+      <label for="tab-rank" role="tab">Xếp hạng</label>
+    </div>
+
+    <div class="tab-panel" id="panel-profile">
+      <div id="profile" aria-live="polite">
+        <div class="empty"><p>Chọn một phường trên bản đồ hoặc trong ô tìm kiếm để xem hồ sơ.</p></div>
+      </div>
+    </div>
+
+    <div class="tab-panel rank" id="panel-rank">
+      <form id="rank-form" hx-post="/ui/ranking" hx-target="#rank-results"
+            hx-trigger="load, input delay:250ms, reset delay:50ms">
+        <h2>Xếp hạng khu vực</h2>
+        <p class="hint">Điểm cơ hội thử nghiệm: kéo thanh trượt để đổi trọng số và xem thứ hạng thay đổi.</p>
+        <div class="weights">
+          {% for k, v in weights.items() %}
+          <label title="{{ weight_labels[k] }}">
+            <span>{{ weight_short[k] }}</span>
+            <input type="range" name="{{ k }}" min="0" max="60" step="5" value="{{ v | int }}">
+          </label>
+          {% endfor %}
+          <button type="reset" class="btn small">Về trọng số mặc định</button>
+        </div>
+        <input type="hidden" name="selected" id="selected-code" value="">
+        <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm...</p></div>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if has_token %}
+<script src="https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js"
+        integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
+{% endif %}
+<script src="{{ url_for('static', path='js/map.js') }}"></script>
+{% endblock %}

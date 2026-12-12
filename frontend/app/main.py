@@ -1,0 +1,47 @@
+"""Tạo ứng dụng frontend: trang Jinja2, mảnh HTMX /ui/*, tệp tĩnh và proxy /api/v1 tới backend."""
+
+import html
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.api_client import BackendError, close_api
+from app.config import get_settings
+from app.routes import router
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    close_api()
+
+
+def create_app() -> FastAPI:
+    logging.basicConfig(
+        level=get_settings().log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    app = FastAPI(title="VietMarket Map", version="0.4.0", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.include_router(router)
+
+    @app.exception_handler(BackendError)
+    def backend_down(request: Request, e: BackendError) -> HTMLResponse:
+        # HTMX không thay nội dung khi mã lỗi 5xx, nên trả 200 cho yêu cầu HTMX để người dùng thấy lỗi
+        status = 200 if request.headers.get("HX-Request") else 502
+        return HTMLResponse(f'<p class="error" role="alert">{html.escape(str(e))}</p>', status_code=status)
+
+    @app.get("/health", include_in_schema=False)
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()

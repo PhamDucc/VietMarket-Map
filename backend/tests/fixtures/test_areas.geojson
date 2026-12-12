@@ -1,0 +1,37 @@
+{
+  "type": "FeatureCollection",
+  "name": "VietMarket Map - dữ liệu mẫu TỔNG HỢP cho test, không phải ranh giới hay số liệu thật",
+  "features": [
+    {"type": "Feature", "properties": {"kind": "area", "geo_code": "TEST-A", "name": "Khu mẫu Á", "population": 20000, "pop_status": "modeled"},
+     "geometry": {"type": "Polygon", "coordinates": [[[105.78, 21.02], [105.79, 21.02], [105.79, 21.03], [105.78, 21.03], [105.78, 21.02]]]}},
+    {"type": "Feature", "properties": {"kind": "area", "geo_code": "TEST-B", "name": "Khu mẫu Bình", "population": null, "pop_status": null},
+     "geometry": {"type": "Polygon", "coordinates": [[[105.79, 21.02], [105.80, 21.02], [105.80, 21.03], [105.79, 21.03], [105.79, 21.02]]]}},
+
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/1", "name": "Quán mẫu 1", "category": "cafe", "verified": true},
+     "geometry": {"type": "Point", "coordinates": [105.782, 21.022]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/2", "name": "Quán mẫu 2", "category": "cafe", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.784, 21.024]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/3", "name": "Quán mẫu 3", "category": "cafe", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.786, 21.026]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/4", "name": "Trường mẫu 1", "category": "education", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.783, 21.027]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/5", "name": "Trường mẫu 2", "category": "education", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.787, 21.021]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/6", "name": "Văn phòng mẫu", "category": "office", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.788, 21.028]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/7", "name": "Điểm dừng mẫu 1", "category": "transit", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.781, 21.029]}},
+
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/8", "name": "Quán mẫu 4", "category": "cafe", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.795, 21.025]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/9", "name": "Trường mẫu 3", "category": "education", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.796, 21.022]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/10", "name": "Điểm dừng mẫu 2", "category": "transit", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.792, 21.027]}},
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/11", "name": "Điểm dừng mẫu 3", "category": "transit", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.798, 21.028]}},
+
+    {"type": "Feature", "properties": {"kind": "poi", "osm_id": "test/12", "name": "Quán ngoài vùng", "category": "cafe", "verified": false},
+     "geometry": {"type": "Point", "coordinates": [105.81, 21.05]}}
+  ]
+}

@@ -1,0 +1,15 @@
+{% if error %}
+<p class="error">{{ error }}</p>
+{% else %}
+<div class="region">
+  <dl>
+    <dt>Diện tích</dt><dd>{{ r.area_km2 | fmt(1) }} km²</dd>
+    {% for c in CATS %}
+    <div class="dl-row"><dt>{{ c.label }}</dt><dd>{{ r.counts[c.id] }}</dd></div>
+    {% endfor %}
+    <dt>Dân số ước tính</dt>
+    <dd>{% if r.population_estimate is none %}chưa có dữ liệu{% else %}≈ {{ r.population_estimate | fmt }}{% endif %}</dd>
+  </dl>
+  <p class="hint">{{ r.population_note }}</p>
+</div>
+{% endif %}

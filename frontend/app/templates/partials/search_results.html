@@ -1,0 +1,10 @@
+{% if results %}
+<ul class="results">
+  {% for r in results %}
+  <li><button type="button" data-select-area="{{ r.geo_code }}" data-lng="{{ r.lng }}" data-lat="{{ r.lat }}"
+              data-clear-search>{{ r.name }}</button></li>
+  {% endfor %}
+</ul>
+{% elif message %}
+<p class="hint">{{ message }}</p>
+{% endif %}

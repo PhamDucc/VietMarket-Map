@@ -1,116 +1,335 @@
 # VietMarket Map
 
-Đồ án nhóm 4 môn Thương mại điện tử: hệ thống tìm hiểu thị trường và nhu cầu khách hàng Việt Nam trên bản đồ số.
-Phạm vi tuần 1-2: bản đồ xã/phường + lớp điểm bán + hồ sơ khu vực + tìm kiếm + vẽ vùng khảo sát + xếp hạng thử nghiệm.
+[![CI](https://github.com/PhamDucc/VieMarket-Map/actions/workflows/ci.yml/badge.svg)](https://github.com/PhamDucc/VieMarket-Map/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+![PostGIS 16-3.4](https://img.shields.io/badge/PostGIS-16--3.4-336791)
 
-Stack: WeMap GL JS · React + TypeScript (Vite) · FastAPI · PostgreSQL/PostGIS · Redis · Docker Compose.
+Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, hiển thị trên bản đồ số **WeMap**. Đây là đồ án nhóm 4 môn Các hệ thống Thương mại điện tử.
 
-## Chạy lần đầu (làm đúng thứ tự)
+- **Phạm vi thí điểm:** đồ uống mang đi tại phường Cầu Giấy, Hà Nội. Toàn quốc chỉ ở cấp tỉnh.
+- **Kế hoạch và tiến độ:** [PLAN.md](PLAN.md) · [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md)
 
-**Bước 1. Cài công cụ** (chỉ làm một lần): Docker Desktop, Git. Mở Docker Desktop và đợi nó báo "running".
+> Điểm cơ hội là **công thức thử nghiệm, chưa được xác thực**. Điểm dùng để gợi ý nơi nên khảo sát tiếp, không thay cho khảo sát thực địa.
 
-**Bước 2. Mở terminal trong thư mục dự án.**
-Windows: mở thư mục `vietmarket-map` trong File Explorer, bấm vào thanh địa chỉ, gõ `cmd`, Enter.
-Mac/Linux: mở Terminal rồi `cd` vào thư mục này.
+## Mục lục
 
-**Bước 3. Tạo file cấu hình và dán token WeMap.**
-- Windows: `copy .env.example .env`  |  Mac/Linux: `cp .env.example .env`
-- Lấy WeMap Access Token theo hướng dẫn tại https://docs.wemap.asia/vi/web-sdk (mục Điều kiện tiên quyết).
-- Mở file `.env` bằng Notepad, dán token sau dấu `=` của dòng `WEMAP_ACCESS_TOKEN=` (không dấu nháy, không khoảng trắng).
-- Nếu WeMap cho giới hạn tên miền, thêm `localhost` vào danh sách được phép.
+- [Tính năng](#tính-năng)
+- [Kiến trúc](#kiến-trúc)
+- [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
+- [Cài đặt nhanh](#cài-đặt-nhanh)
+- [Cấu hình](#cấu-hình)
+- [Nạp dữ liệu](#nạp-dữ-liệu)
+- [Phát triển](#phát-triển)
+- [Kiểm thử](#kiểm-thử)
+- [API](#api)
+- [Triển khai](#triển-khai)
+- [Xử lý sự cố](#xử-lý-sự-cố)
+- [Đóng góp](#đóng-góp)
+- [Nguồn dữ liệu và ghi công](#nguồn-dữ-liệu-và-ghi-công)
 
-**Bước 4. Khởi động.**
+## Tính năng
+
+| Nhóm | Chức năng |
+| --- | --- |
+| Bản đồ | Bản đồ nền WeMap, đổi kiểu bản đồ, tô màu xã/phường theo dân số, mật độ quán cà phê, mật độ trường/văn phòng/giao thông; chỉnh độ trong suốt; bật/tắt lớp điểm; chú giải |
+| Tìm kiếm | Tìm địa bàn theo tên, gõ có hoặc không dấu, hoặc theo mã địa bàn; WeGeocoder tìm địa chỉ |
+| Hồ sơ khu vực | Số liệu của địa bàn đang chọn, nhãn trạng thái dữ liệu (quan sát / ước tính / khảo sát / demo), nguồn, ghi chú dữ liệu thiếu |
+| Xếp hạng | Điểm cơ hội theo trọng số người dùng chỉnh; giải thích "Vì sao?"; độ tin cậy; so sánh tối đa 5 khu vực |
+| Vùng khảo sát | Vẽ đa giác trên bản đồ, đếm điểm theo loại và ước tính dân số trong vùng (PostGIS) |
+| Dữ liệu | Pipeline nạp ranh giới và điểm quan tâm từ OpenStreetMap, dân số ước tính từ WorldPop, số công bố từ CSV |
+
+Các tính năng của tuần 4–5 (lưới 250 m, phân tích vị trí, đăng nhập, gói dịch vụ, xuất PDF) được theo dõi trong [PLAN.md](PLAN.md).
+
+## Kiến trúc
+
+Hệ thống gồm hai ứng dụng Python chạy riêng và một cơ sở dữ liệu, điều phối bằng Docker Compose:
+
+```text
+ Trình duyệt ──► frontend (cổng 8080) ──HTTP JSON──► backend (cổng 8000) ──► PostgreSQL/PostGIS
+                 Jinja2 + HTMX + map.js              FastAPI /api/v1          ▲
+                 (WeMap GL JS)                       services, repositories    │
+                                                     pipelines, Alembic ───────┘
 ```
+
+| Thành phần | Vai trò | Công nghệ |
+| --- | --- | --- |
+| `backend/` | JSON API `/api/v1`, toàn bộ nghiệp vụ và SQL, migration, pipeline nạp dữ liệu | FastAPI, psycopg 3, PostGIS, Alembic |
+| `frontend/` | Render giao diện; lấy mọi số liệu từ backend; chuyển tiếp `/api/v1` cho bản đồ | FastAPI, Jinja2, HTMX 2.0.4, WeMap GL JS 0.0.4 |
+| `db` | Lưu ranh giới, điểm quan tâm, chỉ số, view tổng hợp | PostgreSQL 16 + PostGIS 3.4 |
+
+Một số điểm thiết kế:
+
+- **Frontend chỉ hiển thị.** Frontend không truy cập database và không tính điểm, nên số trên giao diện luôn khớp với JSON API.
+- **Trình duyệt chỉ gọi frontend.** Frontend chuyển tiếp các yêu cầu GeoJSON sang backend, nên không cần cấu hình CORS.
+- **JavaScript duy nhất** là `frontend/app/static/js/map.js`. Tệp này chỉ điều khiển bản đồ, không chứa nghiệp vụ.
+
+Chi tiết luồng dữ liệu: [docs/architecture.md](docs/architecture.md).
+
+### Cấu trúc thư mục
+
+```text
+backend/                    JSON API + dữ liệu
+  app/
+    api/v1/endpoints/       meta, regions, pois, search, survey, scoring
+    services/               nghiệp vụ: điểm cơ hội, hồ sơ, đếm trong vùng
+    repositories/           SQL PostGIS
+    schemas/                Pydantic vào/ra
+    core/, db/              cấu hình, logging, pool kết nối
+  pipelines/                extract → transform → load; run.py là CLI
+  alembic/versions/         migration viết tay
+  tests/                    unit/, integration/, fixtures/, seed.py
+  pyproject.toml, uv.lock, Dockerfile
+frontend/                   Giao diện
+  app/
+    api_client.py           gọi backend (httpx)
+    routes.py               trang "/", mảnh HTMX /ui/*, proxy /api/v1
+    templates/              base.html, map.html, partials/
+    static/                 css/app.css, js/map.js
+  tests/                    unit/, integration/, e2e/
+  pyproject.toml, uv.lock, Dockerfile
+data/                       raw/, processed/ (không commit)
+docs/                       kiến trúc, nguồn dữ liệu, báo cáo
+docker-compose.yml          db + backend + frontend
+Makefile                    lệnh tắt
+```
+
+## Yêu cầu hệ thống
+
+| Công cụ | Phiên bản | Ghi chú |
+| --- | --- | --- |
+| Docker Desktop (hoặc Docker Engine + Compose v2) | mới | Cách chạy chính |
+| Git | bất kỳ | |
+| WeMap Access Token | | Xin tại <https://docs.wemap.asia/vi/web-sdk>. Thiếu token thì bản đồ không hiện, các bảng bên vẫn dùng được |
+| Python 3.12 + [uv](https://docs.astral.sh/uv/) 0.5.11 | tùy chọn | Chỉ cần khi phát triển hoặc chạy test ngoài Docker |
+
+## Cài đặt nhanh
+
+```bash
+git clone https://github.com/PhamDucc/VieMarket-Map.git
+cd VieMarket-Map
+cp .env.example .env          # Windows: copy .env.example .env
+# mở .env, điền WEMAP_ACCESS_TOKEN=... (không dấu nháy, không khoảng trắng)
 docker compose up -d --build
 ```
-Lần đầu mất vài phút. Kiểm tra bằng `docker compose ps` (db, redis, api, web đều "running").
-- Giao diện: http://localhost:5173
-- Tài liệu API (Swagger): http://localhost:8000/docs
 
-**Bước 5. Nạp dữ liệu thật từ OpenStreetMap.** Chạy lần lượt:
-```
-docker compose exec api python -m scripts.load_osm --probe
-docker compose exec api python -m scripts.load_osm
-```
-- Lệnh `--probe` liệt kê các cấp hành chính có trong khung bản đồ. Nếu cấp có tên xã/phường không phải 8, sửa `ADMIN_LEVEL` trong `.env`, chạy `docker compose up -d` lại, hoặc thêm `--admin-level N` vào lệnh thứ hai.
-- Đổi khu vực nạp bằng `BBOX=south,west,north,east` trong `.env`. Mặc định phủ Cầu Giấy, Thanh Xuân, Nam Từ Liêm, Hà Đông.
-- Nếu Overpass quá tải hoặc báo lỗi, chờ vài phút chạy lại, hoặc thu nhỏ BBOX.
-- Chỉ để thử giao diện khi chưa nạp được: `docker compose exec api python -m scripts.seed_demo`. Dữ liệu này là số ngẫu nhiên, giao diện sẽ hiện banner đỏ. Không chụp ảnh nộp báo cáo khi còn banner này.
+Lần đầu mất vài phút. Backend tự chạy `alembic upgrade head` trước khi bật. Kiểm tra bằng `docker compose ps`: ba dịch vụ `db`, `backend`, `frontend` đều phải ở trạng thái running.
 
-Tải lại trang http://localhost:5173 để thấy bản đồ.
+| Địa chỉ | Nội dung |
+| --- | --- |
+| <http://localhost:8080> | Giao diện |
+| <http://localhost:8000/docs> | Tài liệu API (Swagger) |
+| <http://localhost:8000/health> | Kiểm tra backend và kết nối database |
 
-**Bước 6. Nạp dân số.**
+Lúc này database còn trống. Tiếp tục ở mục [Nạp dữ liệu](#nạp-dữ-liệu).
 
-*6a. Dân số ước tính cấp phường từ WorldPop (nên làm ngay, phủ đủ mọi phường).* Tải file GeoTIFF (~72 MB) vào thư mục `data/raw/` (thư mục này đã có trong `.gitignore`):
-https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/VNM/v1/100m/constrained/vnm_pop_2025_CN_100m_R2025A_v1.tif
-rồi chạy:
-```
-docker compose up -d --build api
-docker compose exec api python -m scripts.load_worldpop
-```
-Số này được gắn nhãn **"Ước tính"** trên giao diện. Nó sát số công bố ở phần lớn các phường, nhưng có thể thấp hơn nhiều ở khu đông đúc như phố cổ (xem `docs/data-sources.md`).
+## Cấu hình
 
-*6b. Dân số công bố (nếu có nguồn thật). Số này được ưu tiên hơn WorldPop.*
-```
-docker compose exec api python -m scripts.export_population_template
-```
-Mở `data/population_template.csv` bằng Excel, điền cột `population`, `period` (năm) và `source_note` (ghi rõ nguồn) cho phường nào bạn có số liệu công bố. Không đoán số. Phường để trống sẽ hiện "chưa có dữ liệu". Lưu file (CSV UTF-8) rồi chạy:
-```
-docker compose exec api python -m scripts.load_population
-```
+Mọi cấu hình đọc từ biến môi trường hoặc tệp `.env` ở gốc repo. Repo chỉ có `.env.example` với giá trị để trống; **không commit `.env`**.
 
-**Bước 7. Chụp bằng chứng cho báo cáo** (danh sách trong `docs/mapping-bao-cao.md`) và điền bảng nguồn dữ liệu trong `docs/data-sources.md`.
+| Biến | Dùng bởi | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- |
+| `WEMAP_ACCESS_TOKEN` | frontend | trống | Token WeMap. Token chạy trong trình duyệt nên phải giới hạn theo tên miền ở phía WeMap |
+| `BACKEND_PORT` | compose | `8000` | Cổng backend trên máy |
+| `FRONTEND_PORT` | compose | `8080` | Cổng frontend trên máy |
+| `BBOX` | backend (pipeline) | `20.93,105.72,21.06,105.88` | Khung nạp dữ liệu `south,west,north,east` |
+| `ADMIN_LEVEL` | backend (pipeline) | `8` | Cấp hành chính xã/phường trong OSM |
+| `DATABASE_URL` | backend | `postgresql://vmm:vmm@localhost:5433/vmm` | Chỉ cần đặt khi chạy ngoài Docker |
+| `BACKEND_URL` | frontend | `http://localhost:8000` | Chỉ cần đặt khi chạy ngoài Docker |
+| `DATA_DIR` | backend | `data/` ở gốc repo | Thư mục chứa dữ liệu thô; trong Docker là `/data` |
+| `LOG_LEVEL` | cả hai | `INFO` | Mức log |
 
-## Đưa lên GitHub
+Quản lý token trong nhóm: chia sẻ qua kênh riêng, không dán vào chat chung, issue hay báo cáo. Nếu token bị lộ, báo WeMap thu hồi và xin token mới.
 
-1. Vào https://github.com/new, đặt tên `vietmarket-map`, chọn Private hoặc Public, **không** tick "Add a README", bấm Create repository.
-2. Trong terminal ở thư mục dự án:
-```
-git init
-git add .
-git commit -m "Tuan 1-2: ban do WeMap, API FastAPI, PostGIS, nap du lieu OSM"
-git branch -M main
-git remote add origin https://github.com/<ten-ban>/vietmarket-map.git
-git push -u origin main
-```
-3. Trước khi push, chạy `git status` và chắc chắn **không thấy file `.env`** (đã có trong `.gitignore`). Nếu lỡ đẩy token lên GitHub, thu hồi token đó và tạo token mới.
-4. Cả nhóm cùng làm: mỗi người `git clone` về, tạo nhánh riêng (`git checkout -b ten-ban/ten-viec`), commit đều, mở Pull Request. Lịch sử commit cũng là bằng chứng tiến độ.
+## Nạp dữ liệu
 
-## Cấu trúc
+Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
 
-```
-docker-compose.yml     db (PostGIS), redis, api, web
-db/init.sql            schema: sources, admin_units, pois, indicator_values, view tổng hợp
-api/app/               FastAPI: main.py (endpoint), scoring.py (điểm cơ hội), cache.py, db.py
-api/scripts/           load_osm, seed_demo, export_population_template, load_population
-web/src/               React + TS: MapView (WeMap), LeftPanel, RightPanel, App
-data/                  file CSV nhập tay (population_template.csv)
-docs/                  ánh xạ báo cáo - mã nguồn, bảng nguồn dữ liệu
+### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)
+
+```bash
+docker compose exec backend python -m pipelines.run osm --probe   # xem các cấp hành chính trong BBOX
+docker compose exec backend python -m pipelines.run osm
 ```
 
-## API chính
+- Cấp xã/phường không phải 8: đặt `ADMIN_LEVEL` trong `.env`, hoặc thêm `--admin-level N` vào lệnh.
+- Overpass quá tải: chờ vài phút rồi chạy lại, hoặc thu nhỏ `BBOX`.
 
-| Endpoint | Việc |
-|---|---|
-| `GET /areas` | GeoJSON ranh giới + chỉ số để tô màu |
-| `GET /areas/{geo_code}` | Hồ sơ khu vực, ghi chú thiếu dữ liệu, nguồn |
-| `GET /pois?bbox=w,s,e,n&category=cafe,transit` | Điểm bán, trường, văn phòng, giao thông |
-| `GET /search?q=` | Tìm phường, không phân biệt dấu |
-| `POST /regions/count` | Đếm điểm và dân số ước tính trong vùng vẽ tay |
-| `POST /rank` | Điểm cơ hội thử nghiệm theo trọng số, kèm giải thích và độ tin cậy |
+### 2. Dân số ước tính (WorldPop, phủ đủ mọi phường)
+
+Tải [tệp GeoTIFF](https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/VNM/v1/100m/constrained/vnm_pop_2025_CN_100m_R2025A_v1.tif) (~72 MB) vào `data/raw/`, rồi chạy:
+
+```bash
+docker compose exec backend python -m pipelines.run worldpop
+```
+
+Số này hiện nhãn **"Ước tính"** trên giao diện.
+
+### 3. Dân số công bố (nếu có nguồn thật; được ưu tiên hơn WorldPop)
+
+```bash
+docker compose exec backend python -m pipelines.run population-template
+# mở data/population_template.csv, điền population, period, source_note (ghi rõ nguồn), lưu CSV UTF-8
+docker compose exec backend python -m pipelines.run population
+```
+
+Không điền số đoán.
+
+### Dữ liệu demo (chỉ để thử giao diện)
+
+```bash
+docker compose exec backend python -m pipelines.run seed-demo
+```
+
+Số trong dữ liệu demo là ngẫu nhiên, và giao diện hiện banner đỏ "DỮ LIỆU DEMO". Không dùng ảnh chụp khi còn banner này.
+
+Đánh giá từng nguồn (độ phủ, giấy phép, hạn chế): [docs/data-sources.md](docs/data-sources.md).
+
+## Phát triển
+
+### Quy ước
+
+- **Python cho mọi thứ.** Giao diện dùng Jinja2 + HTMX (`frontend/app/templates/partials/`). Không thêm framework JS hay tệp JS mới.
+- **Chia lớp trong backend:** endpoint nhận/trả theo `schemas/` → nghiệp vụ trong `services/` → SQL trong `repositories/`.
+- **Frontend lấy dữ liệu qua `api_client.py`.** Cần thêm dữ liệu cho giao diện thì mở rộng endpoint ở backend, không chép công thức sang frontend.
+- **Schema chỉ đổi qua migration mới** trong `backend/alembic/versions/`: viết tay, có `downgrade`, không sửa migration đã có.
+- **Thêm thư viện:** sửa `pyproject.toml` của đúng ứng dụng, rồi chạy `uv lock` trong thư mục đó.
+- **Chất lượng mã:** ruff (lint + định dạng, line-length 110) và mypy. Pre-commit tự chạy ruff trước mỗi commit.
+
+### Chạy ngoài Docker
+
+Mỗi ứng dụng có môi trường ảo riêng. Database vẫn chạy trong Docker và được publish ở cổng **5433**.
+
+```bash
+docker compose up -d db
+
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8000
+
+# terminal khác
+cd frontend
+uv sync
+uv run uvicorn app.main:app --reload --port 8080
+```
+
+Cài hook pre-commit (một lần): `cd backend && uv run pre-commit install`.
+
+### Lệnh tắt (Makefile)
+
+Cần `make` (Mac/Linux, hoặc Git Bash có cài make). Trên Windows không có `make` thì chạy trực tiếp các lệnh trong [Makefile](Makefile).
+
+| Lệnh | Việc |
+| --- | --- |
+| `make up` / `make down` / `make logs` | Bật, tắt, xem log |
+| `make migrate` | Áp dụng migration mới nhất |
+| `make seed` / `make worldpop` / `make demo` | Nạp OSM / WorldPop / dữ liệu demo |
+| `make test` | Test backend (DB test riêng) + unit test frontend, trong Docker |
+| `make e2e` | Test frontend với backend thật + Playwright, chạy trên máy |
+| `make lint` / `make format` / `make typecheck` | ruff, mypy cho cả hai ứng dụng |
+
+## Kiểm thử
+
+| Bộ test | Vị trí | Cần gì |
+| --- | --- | --- |
+| Unit backend | `backend/tests/unit/` | Không cần database |
+| Integration backend | `backend/tests/integration/` | `TEST_DATABASE_URL` trỏ tới database **riêng** `vmm_test` |
+| Unit frontend | `frontend/tests/unit/` | Không cần backend (dùng backend giả) |
+| Integration + e2e frontend | `frontend/tests/integration/`, `frontend/tests/e2e/` | `TEST_BACKEND_URL` trỏ tới backend đang chạy trên dữ liệu mẫu; Chromium cho Playwright |
+
+> Database test bị **xóa sạch và nạp lại** dữ liệu mẫu tổng hợp (`backend/tests/fixtures/test_areas.geojson`) mỗi lần chạy. Không trỏ `TEST_DATABASE_URL` vào database thật.
+
+Chạy trong Docker:
+
+```bash
+docker compose exec db createdb -U vmm vmm_test        # một lần
+docker compose exec -e TEST_DATABASE_URL=postgresql://vmm:vmm@db:5432/vmm_test backend pytest
+docker compose exec frontend pytest -m "not backend"
+```
+
+Chạy đầy đủ trên máy, gồm cả Playwright:
+
+```bash
+cd backend
+TEST_DATABASE_URL=postgresql://vmm:vmm@localhost:5433/vmm_test uv run pytest
+TEST_DATABASE_URL=postgresql://vmm:vmm@localhost:5433/vmm_test uv run python -m tests.seed
+DATABASE_URL=postgresql://vmm:vmm@localhost:5433/vmm_test uv run uvicorn app.main:app --port 8001
+
+# terminal khác
+cd frontend
+uv run playwright install chromium                     # một lần
+TEST_BACKEND_URL=http://127.0.0.1:8001 uv run pytest
+```
+
+Test chạy không có token WeMap nên không kiểm tra phần bản đồ. Phần bản đồ phải thử tay với token thật.
+
+**CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`:
+
+- job `backend`: ruff, mypy, pytest với PostGIS;
+- job `frontend`: ruff, mypy, unit test, rồi bật backend trên dữ liệu mẫu để chạy integration và Playwright.
+
+## API
+
+Backend phục vụ tại `/api/v1`. Tài liệu đầy đủ nằm ở `/docs` của backend.
+
+| Phương thức | Endpoint | Mô tả |
+| --- | --- | --- |
+| GET | `/api/v1/meta` | Số liệu tổng quát, nguồn, trọng số mặc định và nhãn |
+| GET | `/api/v1/regions?level=&parent=` | GeoJSON ranh giới kèm chỉ số để tô màu |
+| GET | `/api/v1/regions/{geo_code}/profile` | Hồ sơ một địa bàn, ghi chú dữ liệu thiếu, nguồn |
+| GET | `/api/v1/pois?bbox=w,s,e,n&category=cafe,transit&limit=` | Điểm quan tâm trong khung nhìn (GeoJSON) |
+| GET | `/api/v1/search/places?q=&limit=` | Tìm địa bàn theo tên (có/không dấu) hoặc mã |
+| POST | `/api/v1/survey/count` | Đếm điểm và dân số ước tính trong đa giác |
+| POST | `/api/v1/scoring/rank` | Điểm cơ hội theo trọng số, kèm giải thích và độ tin cậy |
+| GET | `/health` | Kiểm tra backend và database |
+
+Ví dụ:
+
+```bash
+curl "http://localhost:8000/api/v1/search/places?q=cau%20giay"
+curl -X POST http://localhost:8000/api/v1/scoring/rank \
+     -H "Content-Type: application/json" \
+     -d '{"weights": {"size": 30, "access": 25, "demand": 25, "competition": 20}}'
+```
+
+## Triển khai
+
+`docker-compose.yml` hiện phục vụ **phát triển**: dùng `uvicorn --reload` và gắn mã nguồn từ máy vào container. Khi đưa lên máy chủ thật, cần:
+
+1. Build image từ `backend/Dockerfile` và `frontend/Dockerfile`. CMD mặc định của các image này không dùng `--reload`, và backend tự chạy migration khi khởi động.
+2. Bỏ bind mount mã nguồn và biến `WATCHFILES_FORCE_POLLING`.
+3. Đổi mật khẩu database mặc định (`vmm/vmm`) và không publish cổng 5433 ra ngoài.
+4. Chỉ mở frontend ra Internet, qua reverse proxy có HTTPS. Backend nằm trong mạng nội bộ; frontend gọi backend qua `BACKEND_URL`.
+5. Giới hạn token WeMap theo tên miền triển khai.
+6. Sao lưu volume `db_data` định kỳ.
 
 ## Xử lý sự cố
 
-- **Bản đồ trắng, báo 401**: token thiếu hoặc sai. Sửa `.env`, rồi `docker compose up -d --force-recreate web`.
-- **"Không kết nối được API"**: chạy `docker compose logs api`. Thường do db chưa sẵn sàng, đợi 20 giây.
-- **Đổi schema trong `db/init.sql`**: `docker compose down -v` (xóa dữ liệu) rồi `up` lại và nạp lại.
-- **Cổng 5432/8000/5173 bị chiếm**: đổi cổng bên trái dấu `:` trong `docker-compose.yml`.
-- **Chưa nạp dân số**: bình thường. Điểm xếp hạng sẽ thiếu thành phần quy mô và độ tin cậy giảm tương ứng.
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Trang báo "Chưa có token WeMap" hoặc bản đồ lỗi 401 | Kiểm tra `WEMAP_ACCESS_TOKEN` trong `.env`, rồi chạy `docker compose up -d --force-recreate frontend` |
+| Trang báo "Không kết nối được backend" | Xem `docker compose logs backend`. Thường do backend đang chạy migration hoặc db chưa sẵn sàng; đợi 20 giây rồi tải lại |
+| Trang báo "Chưa có dữ liệu địa bàn" | Chưa nạp dữ liệu, xem mục [Nạp dữ liệu](#nạp-dữ-liệu) |
+| Migration báo bảng đã tồn tại | Database được tạo từ bản cũ, trước khi dùng Alembic. Chạy `docker compose down -v` (**xóa dữ liệu**), `docker compose up -d --build`, rồi nạp lại dữ liệu |
+| Cổng 8000/8080 bị chiếm | Đặt `BACKEND_PORT` / `FRONTEND_PORT` trong `.env`. Cổng 5433 thì đổi trong `docker-compose.yml` |
+| Sửa mã nhưng container không tự nạp lại (Windows) | Compose đã đặt `WATCHFILES_FORCE_POLLING=true`. Nếu vẫn không được, chạy `docker compose restart backend frontend` |
+| Mọi lệnh Alembic lỗi `UnicodeDecodeError` (Windows) | `backend/alembic.ini` phải chỉ chứa ký tự ASCII, không ghi chú tiếng Việt |
+| Chưa nạp dân số | Bình thường. Điểm xếp hạng thiếu thành phần quy mô và độ tin cậy giảm tương ứng |
 
-## Chưa làm (tuần 3 trở đi)
+## Đóng góp
 
-Vùng phục vụ 5-10-15 phút (WeRouting), khảo sát nhu cầu khách hàng, đối chiếu mã hành chính cũ-mới, và các chức năng thương mại điện tử (tài khoản, gói trả phí, thanh toán sandbox, xuất báo cáo).
+1. Nhánh `main` được bảo vệ. Tạo nhánh `feature/<việc>` hoặc `fix/<lỗi>` từ `main`.
+2. Commit theo [Conventional Commits](https://www.conventionalcommits.org/) bằng tiếng Việt, ví dụ `feat: thêm lớp lưới 250 m`, `fix: sửa đếm điểm trong vùng`.
+3. Trước khi mở PR, chạy `make lint`, `make typecheck`, `make test`. Nếu đổi giao diện, chạy thêm `make e2e`.
+4. Mở pull request theo [mẫu](.github/pull_request_template.md). PR được gộp khi CI xanh và có ít nhất một người duyệt.
+5. Xong một mục trong kế hoạch thì cập nhật [PLAN.md](PLAN.md) và [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md).
 
-## Ghi nguồn
+**Không commit:** `.env`, token, `data/raw/`, `data/processed/`. Mọi số liệu đưa vào báo cáo phải có bằng chứng từ lần chạy thật.
 
-Ranh giới và điểm quan tâm lấy từ OpenStreetMap, © OpenStreetMap contributors, giấy phép ODbL. Công thức điểm cơ hội là thiết kế thử nghiệm, chưa được xác thực.
+## Nguồn dữ liệu và ghi công
+
+- Bản đồ nền và SDK © [WeMap](https://wemap.asia).
+- Ranh giới hành chính và điểm quan tâm © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), giấy phép ODbL 1.0.
+- Dân số ước tính: [WorldPop](https://www.worldpop.org), giấy phép CC BY 4.0.
+
+Dữ liệu OSM có thể thiếu hoặc lệch so với thực tế, và dân số WorldPop là số ước tính từ mô hình. Mức độ sai lệch đã đo được ghi trong [docs/data-sources.md](docs/data-sources.md).

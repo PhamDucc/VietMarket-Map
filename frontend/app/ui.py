@@ -1,0 +1,77 @@
+"""Hằng số giao diện và bộ lọc Jinja2 (định dạng số kiểu Việt Nam, nhãn trạng thái dữ liệu)."""
+
+from typing import Any
+
+INDICATORS: list[dict[str, str]] = [
+    {
+        "id": "population",
+        "label": "Dân số",
+        "unit": "người",
+        "note": "Số tuyệt đối; chỉ hiện khi đã nạp dữ liệu dân số.",
+        "digits": "0",
+    },
+    {
+        "id": "cafe_density",
+        "label": "Mật độ quán cà phê",
+        "unit": "quán/km²",
+        "note": "Tỷ lệ theo diện tích; từ dữ liệu mở OSM, có thể thiếu quán.",
+        "digits": "1",
+    },
+    {
+        "id": "anchor_density",
+        "label": "Mật độ trường, văn phòng, giao thông",
+        "unit": "điểm/km²",
+        "note": "Tỷ lệ theo diện tích; chỉ báo tiếp cận.",
+        "digits": "1",
+    },
+    {
+        "id": "n_cafe",
+        "label": "Số quán cà phê",
+        "unit": "quán",
+        "note": "Số tuyệt đối; phường lớn sẽ có số cao hơn.",
+        "digits": "0",
+    },
+]
+DEFAULT_INDICATOR = "cafe_density"
+
+CATS: list[dict[str, str]] = [
+    {"id": "cafe", "label": "Quán cà phê (đối thủ)", "color": "#B4532A"},
+    {"id": "education", "label": "Trường học", "color": "#2F6DA3"},
+    {"id": "office", "label": "Văn phòng", "color": "#4F7A3A"},
+    {"id": "transit", "label": "Bến xe, trạm", "color": "#7A5EA8"},
+]
+CAT_LABELS = {c["id"]: c["label"] for c in CATS}
+
+_STATUS = {
+    "observed": ("Quan sát", "ok"),
+    "modeled": ("Ước tính", "warn"),
+    "survey": ("Khảo sát", "ok"),
+    "demo": ("Demo", "bad"),
+}
+
+
+def fmt(v: Any, digits: int = 0) -> str:
+    """1234567.8 -> '1.234.568' (digits=0) hoặc '1.234.567,8' (digits=1); None -> 'chưa có'."""
+    if v is None:
+        return "chưa có"
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    if x != x:  # NaN
+        return "chưa có"
+    s = f"{x:,.{digits}f}"
+    if digits:
+        s = s.rstrip("0").rstrip(".")
+    return s.replace(",", "\0").replace(".", ",").replace("\0", ".")
+
+
+def status_label(s: str | None) -> dict[str, str] | None:
+    if not s:
+        return None
+    text, tone = _STATUS.get(s, (s, "warn"))
+    return {"text": text, "tone": tone}
+
+
+def confidence_tone(label: str) -> str:
+    return {"cao": "ok", "thấp": "bad"}.get(label, "warn")

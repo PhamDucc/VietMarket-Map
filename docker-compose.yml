@@ -1,3 +1,6 @@
+# Ba dịch vụ: db (PostGIS) · backend (JSON API, cổng 8000) · frontend (giao diện, cổng 8080).
+# Trình duyệt chỉ mở frontend; frontend gọi backend qua mạng nội bộ của compose.
+# Cổng trên máy bị dự án khác chiếm thì đặt BACKEND_PORT / FRONTEND_PORT trong .env.
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -8,41 +11,41 @@ services:
     ports: ["5433:5432"]
     volumes:
       - db_data:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vmm -d vmm"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  redis:
-    image: redis:7-alpine
-
-  api:
-    build: ./api
+  backend:
+    build: ./backend
     environment:
       DATABASE_URL: postgresql://vmm:vmm@db:5432/vmm
-      REDIS_URL: redis://redis:6379/0
       BBOX: ${BBOX:-20.93,105.72,21.06,105.88}
       ADMIN_LEVEL: ${ADMIN_LEVEL:-8}
+      DATA_DIR: /data
+      # Docker Desktop trên Windows không báo sự kiện đổi file qua bind mount, nên dò định kỳ
+      WATCHFILES_FORCE_POLLING: "true"
+    # Khi phát triển: tự chạy migration rồi bật uvicorn --reload; mã nguồn gắn từ máy vào /srv
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     depends_on:
       db: { condition: service_healthy }
-      redis: { condition: service_started }
-    ports: ["8000:8000"]
+    ports: ["${BACKEND_PORT:-8000}:8000"]
     volumes:
-      - ./api:/srv
+      - ./backend:/srv
       - ./data:/data
 
-  web:
-    build: ./web
+  frontend:
+    build: ./frontend
     environment:
-      VITE_WEMAP_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
-      VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
-    depends_on: [api]
-    ports: ["5173:5173"]
+      BACKEND_URL: http://backend:8000
+      WEMAP_ACCESS_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+    depends_on: [backend]
+    ports: ["${FRONTEND_PORT:-8080}:8080"]
     volumes:
-      - ./web:/app
-      - /app/node_modules
+      - ./frontend:/srv
 
 volumes:
   db_data:

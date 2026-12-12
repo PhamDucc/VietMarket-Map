@@ -1,8 +1,26 @@
+# Bí mật
 .env
-node_modules/
-dist/
+
+# Dữ liệu tải về và đã xử lý (chỉ .gitkeep được commit; dữ liệu mẫu cho test ở backend/tests/fixtures/)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/population_template.csv
+
+# Python
 __pycache__/
 *.pyc
 .venv/
-data/raw/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+test-results/
+
+# Hệ điều hành, trình soạn thảo
 .DS_Store
+Thumbs.db
+.idea/
+
+# Nội dung báo cáo tuần (bản nháp riêng của nhóm, không đưa lên GitHub)
+docs/reports/Nội dung báo cáo*.md
