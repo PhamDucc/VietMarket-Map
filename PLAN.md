@@ -6,6 +6,8 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 
 > **Lưu ý tiến độ:** hôm nay 12/12/2026. Theo lịch đề xuất, báo cáo tuần 3 (02/12) và tuần 4 (09/12) đã qua, báo cáo tuần 5 là 16/12. Code hiện mới ở mức tuần 1–2 và còn dùng React, trong khi báo cáo đã chốt Jinja2 + HTMX. Thứ tự ưu tiên: **Giai đoạn 0 → các mục ⭐ (bắt buộc cho nghiệm thu) → phần còn lại**. Mục *tùy chọn* (VNPay) làm sau cùng.
 
+> **Phân công 3 ngày 14–16/12/2026:** xem [worklog.md](worklog.md).
+
 ---
 
 ## Các quyết định đã chốt trong báo cáo
