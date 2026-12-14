@@ -12,9 +12,13 @@ Pipeline chạy độc lập với ứng dụng: nạp lại dữ liệu không 
 
 import argparse
 import collections
+import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
+from typing import Any
+from uuid import uuid4
 
 from pipelines.extract import admin_boundaries as admin_extract
 from pipelines.extract import osm as osm_extract
@@ -24,6 +28,8 @@ from pipelines.load import admin_boundaries as admin_load
 from pipelines.load import common, seed_demo
 from pipelines.load import osm as osm_load
 from pipelines.load import population as population_load
+from pipelines.load.roads import load_roads
+from pipelines.load.scope import record_coverage, ward_scope
 from pipelines.transform import admin_boundaries as admin_transform
 from pipelines.transform import osm as osm_transform
 
@@ -75,35 +81,99 @@ def parse_bbox(s: str) -> osm_extract.Bbox:
 
 
 def run_osm(a: argparse.Namespace) -> None:
-    bbox = parse_bbox(a.bbox)
-    if a.probe:
-        data = osm_extract.probe_admin_levels(bbox)
-        by = collections.defaultdict(list)
-        for el in data["elements"]:
-            t = el.get("tags", {})
-            by[t.get("admin_level", "?")].append(t.get("name", "?"))
-        for lvl in sorted(by):
-            print(f"admin_level={lvl}: {len(by[lvl])} địa bàn, ví dụ: {', '.join(by[lvl][:4])}")
-        print("\nChọn cấp có tên xã/phường rồi chạy lại với --admin-level N")
-        return
+    with common.connect() as conn:
+        scope = ward_scope(conn, a.ward_code, parse_bbox(a.bbox) if a.bbox else None)
+        bbox = scope["download_bbox_south_west_north_east"]
+        if a.scope_only:
+            _write_report(a.out, scope)
+            print(json.dumps({k: v for k, v in scope.items() if not k.endswith("geom")}, ensure_ascii=False))
+            return
+        if a.probe:
+            data = _read_osm(Path(a.input)) if a.input else osm_extract.probe_admin_levels(bbox)
+            by: dict[str, list[str]] = collections.defaultdict(list)
+            for el in data["elements"]:
+                tags = el.get("tags", {})
+                if el.get("type") == "relation":
+                    by[tags.get("admin_level", "?")].append(tags.get("name", "?"))
+            for level in sorted(by):
+                print(f"admin_level={level}: {len(by[level])} địa bàn, ví dụ: {', '.join(by[level][:4])}")
+            return
+        if a.admin_level != "6":
+            raise ValueError("Phường thí điểm OSM cấp 6 đã được T03 đối chiếu; đặt ADMIN_LEVEL=6.")
+        if a.skip_pois and a.skip_roads:
+            raise ValueError("Chưa chọn lớp dữ liệu nào để nạp.")
+        batch = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
+        report: dict[str, Any] = {"batch_id": batch, "scope": scope, "layers": {}}
+        conn.execute("SELECT pg_advisory_xact_lock(20251215,2)")
+        # Ranh giới luôn giữ theo catalog T03; không tải danh sách phường bằng bbox.
+        for layer, skip, input_path, fetch in (
+            ("pois", a.skip_pois, a.input, osm_extract.fetch_pois),
+            ("roads", a.skip_roads, a.roads_input, osm_extract.fetch_roads),
+        ):
+            if skip:
+                continue
+            data = _read_osm(Path(input_path)) if input_path else fetch(bbox)
+            if data.get("remark"):
+                raise ValueError("Overpass có remark; không nạp kết quả chưa hoàn tất.")
+            raw = common.RAW_DIR / "osm" / f"{batch}-{layer}.json"
+            _write_report(raw, data)
+            source = f"osm_{layer}"
+            common.ensure_sources(conn, [source])
+            if layer == "pois":
+                dates = {
+                    f"{e['type']}/{e['id']}": e["timestamp"][:10]
+                    for e in data["elements"]
+                    if e.get("timestamp")
+                }
+                counts = osm_load.load_pois(
+                    conn,
+                    osm_transform.parse_pois(data),
+                    coverage_geom=scope["coverage_geom"],
+                    observed_dates=dates,
+                )
+            else:
+                counts = {"upserted": load_roads(conn, data, scope["coverage_geom"])}
+            metadata = {
+                "raw_file": raw.name,
+                "sha256": _sha256(raw),
+                "counts": counts,
+                "osm_base_timestamp": data.get("osm3s", {}).get("timestamp_osm_base"),
+                "offline_input": bool(input_path),
+                "request": data.get("_vmm_request"),
+                "coverage_meaning": "truy vấn OSM hoàn tất, không phải kiểm kê mọi cơ sở thực tế",
+            }
+            record_coverage(
+                conn,
+                scope,
+                source=source,
+                layer=layer,
+                period="snapshot",
+                batch=batch,
+                metadata=metadata,
+                offline=bool(input_path),
+            )
+            report["layers"][layer] = metadata
+        conn.execute("REFRESH MATERIALIZED VIEW area_stats")
+        _write_report(a.out, report)
+    print(f"Đã nạp OSM theo phường {a.ward_code}; báo cáo: {a.out}")
 
-    conn = common.connect()
-    common.ensure_sources(conn, ["osm_boundaries", "osm_pois"])
-    if not a.skip_boundaries:
-        print(f"Tải ranh giới admin_level={a.admin_level} trong khung {a.bbox} ...")
-        units = osm_transform.parse_boundaries(osm_extract.fetch_boundaries(bbox, a.admin_level), bbox)
-        if not units:
-            raise SystemExit("Không có địa bàn nào. Chạy với --probe để xem admin_level đúng.")
-        osm_load.load_boundaries(conn, units)
-        print(f"  -> {len(units)} xã/phường")
-    if not a.skip_pois:
-        print("Tải điểm quan tâm (quán cà phê, trường, văn phòng, giao thông) ...")
-        pois = osm_transform.parse_pois(osm_extract.fetch_pois(bbox))
-        osm_load.load_pois(conn, pois)
-        cnt = collections.Counter(v[1] for v in pois.values())
-        print(f"  -> {len(pois)} điểm: {dict(cnt)}")
-    common.refresh(conn)
-    print("Xong. Tải lại trang http://localhost:8000")
+
+def _write_report(path: str | Path, value: object) -> None:
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _read_osm(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data.get("elements"), list):
+        raise ValueError("Cần bản xuất Overpass JSON có elements; không dùng GeoJSON ở lệnh này.")
+    return data
 
 
 def run_worldpop(a: argparse.Namespace) -> None:
@@ -112,27 +182,54 @@ def run_worldpop(a: argparse.Namespace) -> None:
         raise SystemExit(
             f"Không thấy {tif}. Tải file WorldPop vào data/raw/ trước (xem pipelines/extract/worldpop.py)."
         )
-    conn = common.connect()
-    common.ensure_sources(conn, ["worldpop"])
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT geo_code, name, ST_AsBinary(geom) FROM admin_units "
-            "WHERE source_id <> 'demo' ORDER BY name"
+    with common.connect() as conn:
+        scope = ward_scope(conn, a.ward_code)
+        units = conn.execute(
+            "SELECT geo_code,name,ST_AsBinary(geom) FROM admin_units "
+            "WHERE geo_code=%s AND level='xa_phuong' FOR SHARE",
+            (a.ward_code,),
+        ).fetchall()
+        rows: list[tuple[str, str, int | None, str]] = []
+        missing = []
+        # Phạm vi chỉ có một phường; giữ rõ lý do thiếu thay vì lặng lẽ cộng nodata như 0.
+        try:
+            for code, name, pop, n_cells in worldpop_extract.populations(tif, units):
+                rows.append((code, a.period, round(pop), worldpop_extract.QUALITY))
+                print(f"{name}: ≈ {round(pop):,} người ({n_cells} ô, modeled)")
+        except worldpop_extract.RasterCoverageError as error:
+            rows = [(a.ward_code, a.period, None, str(error))]
+            scope["status"] = "partial"
+            missing.append(
+                {
+                    "cells_total": error.total,
+                    "cells_valid": error.valid,
+                    "available_cells_sum": error.available_sum,
+                    "note": "Tổng ô có giá trị chỉ để chẩn đoán; không phải dân số toàn phường.",
+                }
+            )
+            print(f"{a.ward_code}: population=null; {error}")
+        common.ensure_sources(conn, ["worldpop"])
+        population_load.replace_worldpop(conn, rows)
+        scope["coverage_geom"] = scope["analysis_geom"]
+        metadata = {
+            "raster_file": tif.name,
+            "sha256": _sha256(tif),
+            "rows": rows,
+            "missing_data": missing,
+            "observation_status": "modeled",
+            "geography_version": scope["geography_version"],
+        }
+        record_coverage(
+            conn,
+            scope,
+            source="worldpop",
+            layer="population",
+            period=a.period,
+            batch=uuid4().hex,
+            metadata=metadata,
         )
-        units = cur.fetchall()
-    if not units:
-        raise SystemExit("Chưa có ranh giới xã/phường. Chạy `python -m pipelines.run osm` trước.")
-    rows, total = [], 0.0
-    for code, name, pop, n_cells in worldpop_extract.populations(tif, units):
-        rows.append((code, a.period, round(pop), worldpop_extract.QUALITY))
-        total += pop
-        print(f"  {name:<28} {round(pop):>9,} người  ({n_cells} ô)")
-    population_load.replace_worldpop(conn, rows)
-    common.refresh(conn)
-    print(
-        f"Đã nạp dân số ước tính cho {len(rows)} xã/phường, tổng ≈ {round(total):,} người "
-        f"(WorldPop {a.period}, nhãn 'ước tính')."
-    )
+        conn.execute("REFRESH MATERIALIZED VIEW area_stats")
+        _write_report(a.out, metadata)
 
 
 def run_population_template(a: argparse.Namespace) -> None:
@@ -165,7 +262,8 @@ def main(argv: list[str] | None = None) -> None:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = ap.add_subparsers(dest="source", required=True)
-    bbox_default = os.getenv("BBOX") or DEFAULT_BBOX
+    bbox_default = os.getenv("BBOX") or None
+    ward_default = os.getenv("WARD_CODE") or "00166"
     template_path = str(common.DATA_DIR / "population_template.csv")
 
     p = sub.add_parser("admin", help="đối chiếu/nạp 34 tỉnh + Cầu Giấy + VN; mặc định rollback")
@@ -176,18 +274,30 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(func=run_admin)
 
     p = sub.add_parser("osm", help="OpenStreetMap: ranh giới + điểm quan tâm")
-    p.add_argument("--bbox", default=bbox_default, help="south,west,north,east")
-    p.add_argument("--admin-level", default=os.getenv("ADMIN_LEVEL") or "8")
+    p.add_argument(
+        "--bbox", default=bbox_default, help="south,west,north,east; mặc định envelope phường +800 m"
+    )
+    p.add_argument("--ward-code", default=ward_default)
+    p.add_argument("--admin-level", default=os.getenv("ADMIN_LEVEL") or "6")
     p.add_argument("--probe", action="store_true", help="chỉ liệt kê admin_level có trong khung")
     p.add_argument("--skip-boundaries", action="store_true")
     p.add_argument("--skip-pois", action="store_true")
+    p.add_argument("--skip-roads", action="store_true")
+    p.add_argument("--scope-only", action="store_true", help="chỉ tính phạm vi, không tải/nạp")
+    p.add_argument("--input", help="Overpass JSON đã tải; luôn ghi độ phủ partial")
+    p.add_argument("--roads-input", help="Overpass JSON đường đã tải; luôn ghi độ phủ partial")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/osm-import-report.json"))
     p.set_defaults(func=run_osm)
 
     p = sub.add_parser("worldpop", help="WorldPop: dân số ước tính theo xã/phường")
     p.add_argument(
-        "--tif", default=os.getenv("WORLDPOP_TIF") or str(common.RAW_DIR / worldpop_extract.DEFAULT_TIF_NAME)
+        "--tif",
+        default=os.getenv("WORLDPOP_TIF")
+        or str(common.RAW_DIR / "population" / worldpop_extract.DEFAULT_TIF_NAME),
     )
     p.add_argument("--period", default="2025", help="năm của lớp WorldPop")
+    p.add_argument("--ward-code", default=ward_default)
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/worldpop-import-report.json"))
     p.set_defaults(func=run_worldpop)
 
     p = sub.add_parser("population-template", help="xuất CSV mẫu để điền dân số công bố")
@@ -200,7 +310,7 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(func=run_population)
 
     p = sub.add_parser("seed-demo", help="dữ liệu DEMO ngẫu nhiên")
-    p.add_argument("--bbox", default=bbox_default, help="south,west,north,east")
+    p.add_argument("--bbox", default=bbox_default or DEFAULT_BBOX, help="south,west,north,east")
     p.set_defaults(func=run_seed_demo)
 
     a = ap.parse_args(argv)

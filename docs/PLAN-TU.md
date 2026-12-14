@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 làm tiếp sau phần nền T03; T04–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 đã có pipeline theo mã phường, buffer 800 m, backup phục hồi thử và 61 test backend qua; chưa nghiệm thu dữ liệu phủ đủ vì Overpass lỗi và raster có nodata. Xem [bàn giao T02](scoped-imports-T02.md). T04–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 ## 1. Phạm vi và kết quả cần bàn giao
 
@@ -117,17 +117,19 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `docker-compose.yml`, `backend/pipelines/run.py`, `backend/pipelines/load/osm.py`, `backend/pipelines/load/population.py`, `backend/pipelines/extract/worldpop.py`, `README.md`.
 
-- [ ] Lấy envelope từ hình học Cầu Giấy đã kiểm tra; không gõ một BBOX ước đoán vào code. Đặt mặc định thống nhất trong compose và CLI, vẫn cho phép env/CLI ghi đè.
-- [ ] Phân biệt phạm vi phân tích và phạm vi tải POI/đường có đệm 800 m. Ghi cả hai vào metadata đợt tải.
-- [ ] Thêm lựa chọn theo mã phường để `osm` và `worldpop` không tự xử lý mọi đơn vị sau khi có tỉnh/cả nước.
-- [ ] Kiểm kê dữ liệu đang có trước khi thu hẹp: mã OSM cũ, chỉ tiêu, POI đã xác minh, phiếu/dự án nếu đã phát sinh; chuẩn bị snapshot/backup của DB cần thay đổi.
-- [ ] Thay loader POI đang `DELETE` toàn bộ nguồn bằng upsert theo `osm_id`; giữ ID, thông tin thực địa và điểm nhập tay. Đối tượng không còn xuất hiện trong lần tải không tự động được coi là đã đóng.
-- [ ] Thay thay thế dân số WorldPop toàn nguồn bằng upsert/thay thế trong **đúng phạm vi và kỳ**. Không xóa dân số của các địa bàn ngoài phạm vi yêu cầu.
-- [ ] Không xóa ranh giới theo điều kiện “không có trong danh sách vừa tải” khi loader nhận một phường; tránh xóa các địa bàn khác hoặc kích hoạt cascade ngoài dự kiến.
-- [ ] Chạy `osm --probe` trước khi chọn cấp. Tài liệu nguồn hiện ghi đã dùng `admin_level=6`, còn mặc định code là `8`; phải kiểm tra thực tế, không dựa vào mặc định này để khẳng định đúng phường.
+- [x] Lấy envelope từ hình phường + buffer, thống nhất compose/CLI; vẫn cho phép env/CLI ghi đè và log phạm vi.
+- [x] Phân biệt analysis_geom và fetch_geom có đệm 800 m; lưu cả hai, bbox và vùng thực nhận trong metadata đợt tải.
+- [x] Thêm `--ward-code`, mặc định 00166; OSM và WorldPop không tự xử lý mọi đơn vị sau khi có tỉnh/VN.
+- [x] Kiểm kê DB vmm revision 0001: 12 vùng demo, 628 POI, 12 chỉ tiêu, một nguồn; không có mã OSM cũ/dự án/phiếu. Có dump đầy đủ, đã phục hồi thử DB riêng và đối chiếu số bản ghi. Không đổi DB dự án.
+- [x] POI upsert theo osm_id; giữ ID, brand/metadata/xác minh và điểm nguồn khác; vắng trong lần tải không tự coi đã đóng. Test bảo toàn dữ liệu qua lần nạp lại.
+- [x] WorldPop upsert đúng mã/kỳ; giữ dữ liệu ngoài phạm vi và nguồn khác. Thiếu ô thì đúng mã/kỳ nhận NULL với quality_flag, không thay nodata bằng 0.
+- [x] Loader ranh giới không xóa địa bàn vắng trong batch; CLI OSM giữ catalog T03, không tải lại danh sách phường bằng bbox.
+- [x] Đã chạy probe trên raw phường và gọi Overpass trực tiếp; vùng tải có relation cấp 6 và tổ dân phố cấp 9. Cầu Giấy relation 19335053 là cấp 6; mặc định CLI/compose đổi sang 6.
 - [ ] Nạp lại OSM, WorldPop của phường; refresh thống kê sau khi transaction ghi dữ liệu thành công; lưu số nhập/cập nhật/bỏ qua và cảnh báo.
 
 **Đạt khi:** phạm vi hành chính là phường mục tiêu; POI vẫn phủ các vòng 800 m ở mép; nhập lại không nhân bản và không mất `brand`/xác minh; dữ liệu ngoài phạm vi không bị xóa; dân số ghi `modeled`.
+
+**Kết quả T02 ngày 15/12/2026:** xem [bàn giao và lệnh chạy](scoped-imports-T02.md). Trên DB riêng, raw cũ cho 596 POI trong buffer và 981 đường giao vùng tải; coverage=partial do thiếu bằng chứng bbox raw. WorldPop có 476/491 ô hợp lệ nên population=NULL, modeled, coverage=partial. Đã thử tải lại Overpass với POST/GET và endpoint dự phòng nhưng nguồn trả lỗi; không đánh đạt phủ đủ 800 m. Ruff/format/mypy và 61 test qua. DB dự án giữ nguyên và có backup đã thử phục hồi. Chưa nạp chính thức hoặc chốt nghiệm thu T02; T04 có thể chuẩn bị cấu trúc lưới, còn dân số theo ô cần giữ cờ thiếu dữ liệu.
 
 ### T03. Ranh giới tỉnh, mã chính thức và quan hệ hành chính — P0, 4 giờ
 

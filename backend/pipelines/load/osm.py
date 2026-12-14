@@ -1,17 +1,16 @@
 """Ghi ranh giới và điểm OSM vào PostGIS."""
 
 import datetime
+import json
 from typing import Any
 
 import psycopg
 
-from pipelines.load.common import clear_source
 from pipelines.transform.osm import PoiTuple
 
 
 def load_boundaries(conn: psycopg.Connection, units: list[dict[str, Any]]) -> None:
     today = datetime.date.today().isoformat()
-    clear_source(conn, "demo")
     with conn.cursor() as cur:
         for u in units:
             cur.execute(
@@ -22,21 +21,41 @@ def load_boundaries(conn: psycopg.Connection, units: list[dict[str, Any]]) -> No
                      geography_version=EXCLUDED.geography_version, geom=EXCLUDED.geom""",
                 (u["geo_code"], u["name"], f"OSM-{today}", u["geom"].wkt),
             )
-        cur.execute(
-            "DELETE FROM admin_units WHERE source_id='osm_boundaries' AND NOT (geo_code = ANY(%s))",
-            ([u["geo_code"] for u in units],),
-        )
-    conn.commit()
 
 
-def load_pois(conn: psycopg.Connection, pois: dict[str, PoiTuple]) -> None:
-    clear_source(conn, "demo")
+def load_pois(
+    conn: psycopg.Connection,
+    pois: dict[str, PoiTuple],
+    *,
+    coverage_geom: dict[str, Any] | None = None,
+    observed_dates: dict[str, str] | None = None,
+) -> dict[str, int]:
+    """Giữ ID, bằng chứng và brand; vắng trong lần tải không có nghĩa đã đóng."""
+    counts = {"inserted": 0, "updated": 0, "protected": 0, "outside": 0}
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM pois WHERE source_id='osm_pois'")
-        cur.executemany(
-            """INSERT INTO pois (osm_id,name,category,geom,source_id,observed_at)
-               VALUES (%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326),'osm_pois',CURRENT_DATE)
-               ON CONFLICT (osm_id) DO NOTHING""",
-            [(k, v[0], v[1], v[2], v[3]) for k, v in pois.items()],
-        )
-    conn.commit()
+        for key, value in pois.items():
+            if coverage_geom:
+                cur.execute(
+                    "SELECT ST_Covers(ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),"
+                    "ST_SetSRID(ST_MakePoint(%s,%s),4326))",
+                    (json.dumps(coverage_geom), value[2], value[3]),
+                )
+                hit = cur.fetchone()
+                if not hit or not hit[0]:
+                    counts["outside"] += 1
+                    continue
+            cur.execute("SELECT source_id,verify_status FROM pois WHERE osm_id=%s FOR UPDATE", (key,))
+            old = cur.fetchone()
+            if old and (old[0] != "osm_pois" or old[1] != "unverified"):
+                counts["protected"] += 1
+                continue
+            cur.execute(
+                """INSERT INTO pois(osm_id,name,category,geom,source_id,observed_at)
+                VALUES (%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326),'osm_pois',%s)
+                ON CONFLICT(osm_id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,
+                geom=EXCLUDED.geom,observed_at=COALESCE(EXCLUDED.observed_at,pois.observed_at)
+                WHERE pois.source_id='osm_pois' AND pois.verify_status='unverified'""",
+                (key, *value, (observed_dates or {}).get(key)),
+            )
+            counts["updated" if old else "inserted"] += cur.rowcount
+    return counts

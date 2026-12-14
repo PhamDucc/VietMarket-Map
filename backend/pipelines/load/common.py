@@ -11,6 +11,13 @@ DATA_DIR = Path(os.getenv("DATA_DIR") or Path(__file__).resolve().parents[3] / "
 RAW_DIR = DATA_DIR / "raw"
 
 SOURCES: dict[str, dict[str, str | None]] = {
+    "osm_roads": dict(
+        name="OpenStreetMap - đường chính",
+        url="https://www.openstreetmap.org",
+        license="ODbL 1.0 (© OpenStreetMap contributors)",
+        geo_level="tuyến",
+        note="primary/secondary/tertiary và nhánh _link; độ phủ theo từng đợt tải.",
+    ),
     "osm_boundaries": dict(
         name="OpenStreetMap - ranh giới hành chính",
         url="https://www.openstreetmap.org",
@@ -58,11 +65,11 @@ def ensure_sources(conn: psycopg.Connection, ids: list[str]) -> None:
         for sid in ids:
             s = SOURCES[sid]
             cur.execute(
-                """INSERT INTO sources (source_id, name, url, license, geo_level, note, updated_at)
-                   VALUES (%s,%s,%s,%s,%s,%s,CURRENT_DATE)
+                """INSERT INTO sources (source_id, name, url, license, geo_level, note, accessed_at)
+                   VALUES (%s,%s,%s,%s,%s,%s,CURRENT_TIMESTAMP)
                    ON CONFLICT (source_id) DO UPDATE SET name=EXCLUDED.name, url=EXCLUDED.url,
                      license=EXCLUDED.license, geo_level=EXCLUDED.geo_level, note=EXCLUDED.note,
-                     updated_at=CURRENT_DATE""",
+                     accessed_at=CURRENT_TIMESTAMP""",
                 (sid, s["name"], s["url"], s["license"], s["geo_level"], s["note"]),
             )
 

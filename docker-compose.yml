@@ -21,8 +21,9 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://vmm:vmm@db:5432/vmm
-      BBOX: ${BBOX:-20.93,105.72,21.06,105.88}
-      ADMIN_LEVEL: ${ADMIN_LEVEL:-8}
+      WARD_CODE: ${WARD_CODE:-00166}
+      BBOX: ${BBOX:-}
+      ADMIN_LEVEL: ${ADMIN_LEVEL:-6}
       DATA_DIR: /data
       # Docker Desktop trên Windows không báo sự kiện đổi file qua bind mount, nên dò định kỳ
       WATCHFILES_FORCE_POLLING: "true"

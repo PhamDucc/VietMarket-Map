@@ -9,7 +9,7 @@ import requests
 
 ENDPOINTS = [
     os.getenv("OVERPASS_URL", "https://overpass-api.de/api/interpreter"),
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 ]
 HEADERS = {"User-Agent": "VietMarketMap-student-project/0.3"}
 
@@ -19,11 +19,19 @@ Bbox = tuple[float, float, float, float]  # south, west, north, east
 def overpass(query: str) -> dict[str, Any]:
     last: Exception | None = None
     for url in ENDPOINTS:
-        for _ in range(2):
+        for method in ("POST", "GET"):
             try:
-                r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=300)
+                if method == "POST":
+                    r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=(15, 240))
+                else:
+                    r = requests.get(url, params={"data": query}, headers=HEADERS, timeout=(15, 240))
                 r.raise_for_status()
                 data: dict[str, Any] = r.json()
+                if data.get("remark") or not isinstance(data.get("elements"), list):
+                    raise ValueError(
+                        "Overpass trả cảnh báo hoặc thiếu elements; không nạp kết quả có thể bị cắt."
+                    )
+                data["_vmm_request"] = {"endpoint": url, "method": method, "query": query}
                 return data
             except Exception as e:  # noqa: BLE001
                 last = e
@@ -57,4 +65,9 @@ def fetch_pois(bbox: Bbox) -> dict[str, Any]:
   node["highway"="bus_stop"]({bb});
   nwr["railway"~"^(station|halt)$"]({bb});
 );
-out center tags;""")
+out center meta;""")
+
+
+def fetch_roads(bbox: Bbox) -> dict[str, Any]:
+    return overpass(f"""[out:json][timeout:240];
+        way["highway"~"^(primary|secondary|tertiary)(_link)?$"]({bbox_str(bbox)});out geom meta;""")

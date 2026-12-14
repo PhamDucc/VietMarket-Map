@@ -131,8 +131,9 @@ Mọi cấu hình đọc từ biến môi trường hoặc tệp `.env` ở gố
 | `WEMAP_ACCESS_TOKEN` | frontend | trống | Token WeMap. Token chạy trong trình duyệt nên phải giới hạn theo tên miền ở phía WeMap |
 | `BACKEND_PORT` | compose | `8000` | Cổng backend trên máy |
 | `FRONTEND_PORT` | compose | `8080` | Cổng frontend trên máy |
-| `BBOX` | backend (pipeline) | `20.93,105.72,21.06,105.88` | Khung nạp dữ liệu `south,west,north,east` |
-| `ADMIN_LEVEL` | backend (pipeline) | `8` | Cấp hành chính xã/phường trong OSM |
+| `WARD_CODE` | backend (pipeline) | `00166` | Mã phường Cầu Giấy đã đối chiếu catalog |
+| `BBOX` | backend (pipeline) | envelope phường + đệm 800 m | Ghi đè khung tải `south,west,north,east`; không đổi phạm vi phân tích |
+| `ADMIN_LEVEL` | backend (pipeline) | `6` | Cấp OSM của phường thí điểm; kiểm tra bằng `--probe` |
 | `DATABASE_URL` | backend | `postgresql://vmm:vmm@localhost:5433/vmm` | Chỉ cần đặt khi chạy ngoài Docker |
 | `BACKEND_URL` | frontend | `http://localhost:8000` | Chỉ cần đặt khi chạy ngoài Docker |
 | `DATA_DIR` | backend | `data/` ở gốc repo | Thư mục chứa dữ liệu thô; trong Docker là `/data` |
@@ -147,22 +148,26 @@ Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.r
 ### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)
 
 ```bash
-docker compose exec backend python -m pipelines.run osm --probe   # xem các cấp hành chính trong BBOX
+docker compose exec backend python -m pipelines.run admin         # kiểm tra và rollback
+docker compose exec backend python -m pipelines.run admin --apply # nạp catalog sau khi đã kiểm tra log
+docker compose exec backend python -m pipelines.run osm --scope-only
+docker compose exec backend python -m pipelines.run osm --probe   # xem cấp OSM trong khung tải
 docker compose exec backend python -m pipelines.run osm
 ```
 
-- Cấp xã/phường không phải 8: đặt `ADMIN_LEVEL` trong `.env`, hoặc thêm `--admin-level N` vào lệnh.
-- Overpass quá tải: chờ vài phút rồi chạy lại, hoặc thu nhỏ `BBOX`.
+- `osm` giữ ranh giới T03 theo mã phường, tải POI/đường và lọc vùng đệm 800 m. Upsert giữ ID, brand và bằng chứng xác minh; không xóa đối tượng vắng trong lần tải hoặc dữ liệu ngoài phạm vi. Dữ liệu demo được giữ nguyên để tránh xóa ngầm; xem `has_demo` trước khi chụp kết quả.
+- BBOX nhỏ hơn vùng đệm được ghi partial. Nạp từ `--input <Overpass JSON>` và `--roads-input <Overpass JSON>` cũng ghi partial vì raw cũ thiếu bằng chứng khung tải. GeoJSON không dùng cho hai tham số này.
+- Overpass quá tải: chạy lại sau; không thu nhỏ BBOX rồi coi vùng đệm đã phủ đủ. Kết quả có `remark` bị từ chối. Báo cáo ở `data/processed/`, raw đợt tải ở `data/raw/osm/`.
 
-### 2. Dân số ước tính (WorldPop, phủ đủ mọi phường)
+### 2. Dân số ước tính (WorldPop, chỉ phường được chọn)
 
-Tải [tệp GeoTIFF](https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/VNM/v1/100m/constrained/vnm_pop_2025_CN_100m_R2025A_v1.tif) (~72 MB) vào `data/raw/`, rồi chạy:
+Tải [tệp GeoTIFF](https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/VNM/v1/100m/constrained/vnm_pop_2025_CN_100m_R2025A_v1.tif) (~72 MB) vào `data/raw/population/`, rồi chạy:
 
 ```bash
-docker compose exec backend python -m pipelines.run worldpop
+docker compose exec backend python -m pipelines.run worldpop --ward-code 00166 --period 2025
 ```
 
-Số này hiện nhãn **"Ước tính"** trên giao diện.
+Chỉ upsert mã/kỳ WorldPop được chọn, không xóa kỳ khác hoặc dữ liệu tỉnh/VN. Số có dữ liệu mang nhãn **"Ước tính"** (`modeled`). Nếu có nodata trong phường, ghi population=null và coverage=partial; tổng ô có giá trị chỉ nằm trong log chẩn đoán. Không tự coi nodata là 0. Chi tiết chạy và bằng chứng: [T02](docs/scoped-imports-T02.md).
 
 ### 3. Dân số công bố (nếu có nguồn thật; được ưu tiên hơn WorldPop)
 

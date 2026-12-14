@@ -8,17 +8,22 @@ from typing import Any
 import psycopg
 
 
-def replace_worldpop(conn: psycopg.Connection, rows: list[tuple[str, str, int, str]]) -> None:
-    """rows: (geo_code, period, dân số, ghi chú chất lượng)."""
+def replace_worldpop(conn: psycopg.Connection, rows: list[tuple[str, str, int | None, str]]) -> None:
+    """Upsert đúng mã/kỳ; không xóa dân số ngoài phạm vi yêu cầu."""
+    keys = [(r[0], r[1]) for r in rows]
+    if len(set(keys)) != len(keys) or any(r[2] is not None and r[2] < 0 for r in rows):
+        raise ValueError("Trùng mã/kỳ hoặc dân số âm.")
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM indicator_values WHERE indicator_id='population' AND source_id='worldpop'")
         cur.executemany(
             """INSERT INTO indicator_values
-               (indicator_id,geo_code,period,value,unit,source_id,observation_status,quality_flag)
-               VALUES ('population',%s,%s,%s,'người','worldpop','modeled',%s)""",
-            rows,
+               (indicator_id,geo_code,period,value,unit,source_id,observation_status,quality_flag,geography_version)
+               VALUES ('population',%s,%s,%s,'người','worldpop','modeled',%s,
+                       (SELECT geography_version FROM admin_units WHERE geo_code=%s))
+               ON CONFLICT(indicator_id,geo_code,period,source_id) DO UPDATE
+               SET value=EXCLUDED.value,quality_flag=EXCLUDED.quality_flag,
+                   observation_status='modeled',geography_version=EXCLUDED.geography_version""",
+            [(*r, r[0]) for r in rows],
         )
-    conn.commit()
 
 
 def upsert_manual(conn: psycopg.Connection, rows: Iterable[dict[str, Any]], status: str) -> tuple[int, int]:
