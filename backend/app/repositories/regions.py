@@ -4,6 +4,14 @@ from collections.abc import Sequence
 
 from app.db.session import Row, query, query_one
 
+# Đếm điểm đã nạp không chứng minh nguồn phủ đủ cả tỉnh/phường.
+POI_COVERAGE = """CASE
+    WHEN EXISTS (SELECT 1 FROM data_coverage c WHERE c.layer='pois' AND c.status='complete'
+                 AND ST_Covers(c.geom,a.geom)) THEN 'complete'
+    WHEN EXISTS (SELECT 1 FROM data_coverage c WHERE c.layer='pois' AND c.status IN ('complete','partial')
+                 AND ST_Intersects(c.geom,a.geom)) THEN 'partial'
+    ELSE 'unknown' END AS poi_coverage_status"""
+
 
 def overview(codes: Sequence[str] | None = None) -> list[Row]:
     if codes:
@@ -22,7 +30,8 @@ def with_geometry(level: str | None = None, parent: str | None = None) -> list[R
         params.append(parent)
     return query(
         f"""
-        SELECT o.*, ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003))::json AS geometry
+        SELECT o.*, {POI_COVERAGE},
+               ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003))::json AS geometry
         FROM area_overview o JOIN admin_units a USING (geo_code)
         WHERE {" AND ".join(where)}
         ORDER BY o.name""",
@@ -31,7 +40,11 @@ def with_geometry(level: str | None = None, parent: str | None = None) -> list[R
 
 
 def get(geo_code: str) -> Row | None:
-    return query_one("SELECT * FROM area_overview WHERE geo_code = %s", (geo_code,))
+    return query_one(
+        f"SELECT o.*, {POI_COVERAGE} FROM area_overview o JOIN admin_units a USING(geo_code) "
+        "WHERE o.geo_code = %s",
+        (geo_code,),
+    )
 
 
 def sources_for(geo_code: str) -> list[Row]:

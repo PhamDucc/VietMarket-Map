@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002 và kiểm thử trên DB riêng; dữ liệu thật chưa nạp. Các T02–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” cần được thống nhất trong nhóm khi bắt đầu phần việc liên quan; chúng chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 làm tiếp sau phần nền T03; T04–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 ## 1. Phạm vi và kết quả cần bàn giao
 
@@ -135,19 +135,21 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `backend/pipelines/extract/admin_boundaries.py`, `transform/admin_boundaries.py`, `load/admin_boundaries.py`, `run.py`; `docs/data-sources.md`; fixture và test tương ứng.
 
-- [ ] Lập manifest nguồn: tên bộ dữ liệu, URL, ngày lấy, phiên bản địa giới, giấy phép, hệ tọa độ và checksum. Kiểm tra danh mục mục tiêu **34 tỉnh theo worklog** với nguồn chính thức trước khi chấp nhận.
-- [ ] Tách tính chính thức của mã và của hình học: gắn mã đúng vào hình học OSM không làm hình học trở thành ranh giới chính thức.
-- [ ] Chuẩn hóa mã dạng chuỗi, giữ số 0 đầu; không nối bằng tên khi có nhiều kết quả; ghi bảng mapping mã OSM → mã chính thức dùng cho dữ liệu dự án. Đây không phải bảng đối chiếu hành chính cũ–mới trên toàn quốc.
-- [ ] Validate geometry: CRS, tọa độ, polygon/multipolygon, hình rỗng, hình không hợp lệ, mã trùng và diện tích bất thường; sửa hình học có log, từ chối kết quả rỗng sau sửa.
+- [x] Lập manifest nguồn: URL, ngày lấy theo ghi chép, phiên bản kết hợp, CRS và checksum. Đối chiếu đủ 34 tỉnh với XLS danh mục chính thức; giấy phép tái sử dụng danh mục chưa rõ được ghi là chưa xác định, hình OSM theo ODbL 1.0.
+- [x] Tách tính chính thức của mã và của hình học: gắn mã đúng vào hình học OSM không làm hình học trở thành ranh giới chính thức.
+- [x] Chuẩn hóa mã dạng chuỗi, giữ số 0 đầu; pin relation OSM và kiểm tra tên/cấp. Đã lưu mapping 35 relation → mã dự án, không phải bảng đối chiếu hành chính cũ–mới toàn quốc.
+- [x] Validate CRS, tọa độ, polygon/multipolygon, hình rỗng, hình không hợp lệ, mã trùng và ngưỡng diện tích; sửa hình học có log khi bật cờ. Cả 35 hình raw hợp lệ, không cần sửa; diện tích hình OSM không được coi là diện tích đất liền.
 - [ ] Nạp tỉnh cấp `tinh` và Cầu Giấy cấp `xa_phuong`; điền `parent_code`, `valid_from`, `geography_version` từ nguồn đã xác nhận.
 - [ ] Tạo đơn vị `VN` và quan hệ cha ngay trong bước cấu trúc này để T06 chỉ còn nạp dân số; hình học cả nước lấy từ hợp các tỉnh của cùng bộ ranh giới, ghi cách tạo và kiểm tra các phần đảo trong nguồn.
-- [ ] Khi chuyển mã OSM cũ, tạo mã mới rồi chuyển tham chiếu chỉ tiêu trong một transaction; kiểm tra trùng chỉ tiêu/nguồn/kỳ trước khi xóa mã cũ. Có chế độ xem trước, không dùng cascade để làm mất dữ liệu phụ thuộc.
-- [ ] Kiểm tra API `/regions?level=&parent=` trả đúng cây hành chính, hồ sơ không trộn cấp; trao đổi với Tùng việc gửi `level` rõ ràng khi tải bản đồ.
-- [ ] Cập nhật thống kê dân số trong polygon để chỉ dùng một tập địa bàn không chồng cấp. Thêm tỉnh và `VN` không được làm dân số Cầu Giấy bị cộng hai hoặc ba lần.
+- [x] Loader chuyển mã và chỉ tiêu trong transaction, có dry-run rollback; chặn trùng khóa, hình khác và FK phụ thuộc có nguy cơ cascade. Test chứng minh không mất dữ liệu; chuyển mã DB dự án còn chờ kiểm kê T02.
+- [x] Kiểm tra API `/regions?level=&parent=` trả đúng cây hành chính, hồ sơ không trộn cấp; đã ghi bàn giao yêu cầu Tùng gửi `level`, chưa tích hợp frontend.
+- [x] Thống kê dân số polygon chỉ cộng `xa_phuong`; test thêm tỉnh và `VN` không cộng lại dân số phường.
 - [ ] Với khu vực chưa có POI chi tiết, trả/ghi độ phủ rõ ràng để frontend hiện “chưa có dữ liệu”; không dùng 0 quán để ám chỉ tỉnh đó không có quán. Phối hợp Ánh/Tùng nếu schema hiển thị phải đổi.
 - [ ] Nếu chưa có quyền dùng hình học thật, dùng hình học tổng hợp do nhóm tạo hoặc nguồn đã được phép, gắn `demo`/“minh họa”. **Nhãn demo không thay thế quyền sử dụng nguồn.** Không đánh đạt nghiệm thu dữ liệu chính thức.
 
 **Đạt khi:** số đơn vị khớp danh mục được kiểm tra; mã, cha, hiệu lực truy ngược được tới nguồn; không mất dữ liệu khi đổi mã; `/regions` lọc cấp đúng; thống kê vùng không đếm trùng các cấp.
+
+**Kết quả T03 ngày 15/12/2026:** xem [bàn giao và hướng dẫn chạy](admin-boundaries-T03.md). Đã nạp thử và chạy lại 36 đơn vị trên DB riêng, không đổi DB dự án. Đã bổ sung `poi_coverage_status` và ghi chú API; phần hiển thị thuộc Tùng còn mở. `valid_from` để NULL vì chưa xác minh hiệu lực hình học OSM; phiên bản ghi riêng mốc danh mục 2025 và mốc tải OSM 2026, chưa khẳng định chúng tương thích lịch sử. Hình `VN` union giữ các phần rời của nguồn; kiểm chứng đầy đủ đảo và diện tích đất liền chưa thực hiện. Vì vậy T03 chưa đánh hoàn tất nghiệm thu; phần nền đủ để tiếp tục T02.
 
 ### T04. Lưới 250 m ổn định và dữ liệu dân số theo ô — P0, 3 giờ
 

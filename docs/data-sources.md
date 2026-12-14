@@ -1,5 +1,7 @@
 # Bảng đánh giá nguồn dữ liệu
 
+**Cập nhật T03 ngày 15/12/2026:** đã đối chiếu 34 mã tỉnh + phường Cầu Giấy `00166`, bổ sung loader `admin` và cây `VN` → tỉnh → phường. Xem [bàn giao T03](admin-boundaries-T03.md) để biết nguồn, checksum, chênh lệch tên, cách chạy và giới hạn hiệu lực/diện tích hình học. Dữ liệu mới chỉ nạp trên DB riêng `vmm_t03_test`; các con số ngày 12/12 bên dưới là lịch sử, chưa phải kết quả thu hẹp phạm vi T02. Nhóm hiện không thu khảo sát hoặc xác minh thực địa; các yêu cầu ấy trong bảng cũ vẫn chưa thực hiện.
+
 Số liệu dưới đây lấy từ lần nạp ngày **12/12/2026**, khung bản đồ `BBOX=20.93,105.72,21.06,105.88` (khu vực Cầu Giấy, Thanh Xuân, Từ Liêm, Hà Đông, Hoàng Mai, Ba Đình, Hoàn Kiếm, Đống Đa, Hai Bà Trưng cũ). Ô ghi "chưa làm" nghĩa là chưa kiểm tra.
 
 | Nguồn | Cấp địa lý nhỏ nhất | Kỳ dữ liệu | Giấy phép | Số bản ghi nạp được | Hạn chế đã thấy | Tự động hóa |

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -24,6 +26,7 @@ class AreaOverview(BaseModel):
     n_transit: int
     n_poi: int
     n_verified: int
+    poi_coverage_status: Literal["complete", "partial", "unknown"] = "unknown"
     population: float | None = None
     pop_status: str | None = None
     pop_period: str | None = None

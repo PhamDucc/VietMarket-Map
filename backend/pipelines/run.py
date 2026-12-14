@@ -12,18 +12,61 @@ Pipeline chạy độc lập với ứng dụng: nạp lại dữ liệu không 
 
 import argparse
 import collections
+import json
 import os
 from pathlib import Path
 
+from pipelines.extract import admin_boundaries as admin_extract
 from pipelines.extract import osm as osm_extract
 from pipelines.extract import population as population_extract
 from pipelines.extract import worldpop as worldpop_extract
+from pipelines.load import admin_boundaries as admin_load
 from pipelines.load import common, seed_demo
 from pipelines.load import osm as osm_load
 from pipelines.load import population as population_load
+from pipelines.transform import admin_boundaries as admin_transform
 from pipelines.transform import osm as osm_transform
 
 DEFAULT_BBOX = "20.93,105.72,21.06,105.88"
+
+
+def run_admin(a: argparse.Namespace) -> None:
+    raw = Path(a.raw_dir)
+    provenance = json.loads(
+        (admin_extract.CATALOG.parent / "admin_provenance.json").read_text(encoding="utf-8")
+    )
+    manifest = {
+        "accessed_at": provenance["accessed_at"],
+        "catalog_date": provenance["catalog_date"],
+        "geography_version": admin_load.GEOGRAPHY_VERSION,
+        "files": [],
+    }
+    for item in provenance["official_files"]:
+        info = admin_extract.file_manifest(
+            raw / item["file"], kind="official_catalog", accessed_at=provenance["accessed_at"]
+        )
+        if info["sha256"] != item["sha256"]:
+            raise ValueError("XLS đã thay đổi; cần đối chiếu lại catalog trước khi nạp.")
+        manifest["files"].append(info)
+    province_file = raw / "ranh_gioi_tinh_osm.geojson"
+    ward_file = raw / "ranh_gioi_cau_giay_osm.geojson"
+    for path in (province_file, ward_file):
+        manifest["files"].append(
+            admin_extract.file_manifest(path, kind="osm_geometry", accessed_at=provenance["accessed_at"])
+        )
+    rows, audit = admin_transform.transform(
+        admin_extract.read_catalog(),
+        admin_extract.read_geojson(province_file),
+        admin_extract.read_geojson(ward_file),
+        repair_invalid=a.repair_invalid,
+    )
+    with common.connect() as conn:
+        report = admin_load.load(conn, rows, manifest, apply=a.apply)
+    report.update(manifest=manifest, mapping=audit)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{'Đã nạp' if a.apply else 'Xem trước, đã rollback'}: {len(rows)} địa bàn. Log: {out}")
 
 
 def parse_bbox(s: str) -> osm_extract.Bbox:
@@ -124,6 +167,13 @@ def main(argv: list[str] | None = None) -> None:
     sub = ap.add_subparsers(dest="source", required=True)
     bbox_default = os.getenv("BBOX") or DEFAULT_BBOX
     template_path = str(common.DATA_DIR / "population_template.csv")
+
+    p = sub.add_parser("admin", help="đối chiếu/nạp 34 tỉnh + Cầu Giấy + VN; mặc định rollback")
+    p.add_argument("--raw-dir", default=str(common.RAW_DIR / "admin"))
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/admin-import-report.json"))
+    p.add_argument("--apply", action="store_true", help="ghi DB sau khi đã xem báo cáo dry-run")
+    p.add_argument("--repair-invalid", action="store_true", help="cho phép MakeValid có log")
+    p.set_defaults(func=run_admin)
 
     p = sub.add_parser("osm", help="OpenStreetMap: ranh giới + điểm quan tâm")
     p.add_argument("--bbox", default=bbox_default, help="south,west,north,east")

@@ -1,0 +1,16 @@
+{
+  "catalog_date": "2025-07-01",
+  "accessed_at": "2026-12-15",
+  "url": "https://danhmuchanhchinh.nso.gov.vn/",
+  "note": "35 mã/tên trích từ LABEL BIFF của hai XLS người dùng tải; osm_id đối chiếu duy nhất theo tên chuẩn hóa và kiểm tra cấp. Không xác nhận hiệu lực lịch sử hình học.",
+  "official_files": [
+    {
+      "file": "Danh sách cấp tỉnh __01_07_2025.xls",
+      "sha256": "027ab4b8c6158a87c08d0437f21d49325a31373d3276b4218a37cb66310ca5e9"
+    },
+    {
+      "file": "Danh sách cấp xã __Cầu Giấy_01_07_2025.xls",
+      "sha256": "dfc0c78e0dc44698d1c6193d64a2e28d22d7884d1d5243f975c5b2781ffb2a54"
+    }
+  ]
+}

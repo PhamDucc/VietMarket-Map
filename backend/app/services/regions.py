@@ -7,6 +7,9 @@ from app.repositories import regions as repo
 
 
 def _densities(r: Row) -> None:
+    if not r["n_poi"] and r.get("poi_coverage_status") != "complete":
+        r["cafe_density"] = r["anchor_density"] = None
+        return
     area = r["area_km2"] or 0
     r["cafe_density"] = r["n_cafe"] / area if area else None
     r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if area else None
@@ -24,6 +27,12 @@ def feature_collection(level: str | None = None, parent: str | None = None) -> d
 def data_notes(r: Row) -> list[str]:
     """Ghi chú hiện ngay tại hồ sơ: chỗ nào thiếu, chỗ nào là ước tính (mục 4.1 tuần 1)."""
     notes = []
+    if (r.get("geography_version") or "").startswith("catalog-2025-07-01_osm-"):
+        notes.append(
+            "Mã theo danh mục 01/07/2025; hình học OSM tải năm 2026, chưa xác minh hiệu lực lịch sử. Diện tích hình không phải diện tích đất liền chính thức."
+        )
+    if r.get("poi_coverage_status", "unknown") != "complete":
+        notes.append("Chưa xác nhận độ phủ POI đầy đủ; số điểm đã nạp không phải tổng số cơ sở của địa bàn.")
     if r["population"] is None:
         notes.append("Chưa có dữ liệu dân số cho địa bàn này.")
     elif r["pop_status"] == "demo":

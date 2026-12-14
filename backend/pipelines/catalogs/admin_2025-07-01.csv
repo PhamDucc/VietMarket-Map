@@ -1,0 +1,36 @@
+geo_code,name,level,parent_code,catalog_date,source_file,osm_id
+00166,Phường Cầu Giấy,xa_phuong,01,2025-07-01,Danh sách cấp xã __Cầu Giấy_01_07_2025.xls,relation/19335053
+01,Thành phố Hà Nội,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903516
+04,Tỉnh Cao Bằng,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1844412
+08,Tỉnh Tuyên Quang,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903418
+11,Tỉnh Điện Biên,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903340
+12,Tỉnh Lai Châu,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903322
+14,Tỉnh Sơn La,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903291
+15,Tỉnh Lào Cai,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1903400
+19,Tỉnh Thái Nguyên,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1902967
+20,Tỉnh Lạng Sơn,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/5522596
+22,Tỉnh Quảng Ninh,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1902947
+24,Tỉnh Bắc Ninh,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1902690
+25,Tỉnh Phú Thọ,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1902930
+31,Thành phố Hải Phòng,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1902682
+33,Tỉnh Hưng Yên,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1901032
+37,Tỉnh Ninh Bình,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1900963
+38,Tỉnh Thanh Hóa,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1898590
+40,Tỉnh Nghệ An,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1898509
+42,Tỉnh Hà Tĩnh,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1898458
+44,Tỉnh Quảng Trị,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1895630
+46,Thành phố Huế,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1891483
+48,Thành phố Đà Nẵng,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1891418
+51,Tỉnh Quảng Ngãi,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1890793
+52,Tỉnh Gia Lai,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1884018
+56,Tỉnh Khánh Hòa,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1887959
+66,Tỉnh Đắk Lắk,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1884034
+68,Tỉnh Lâm Đồng,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1885367
+75,Tỉnh Đồng Nai,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1904421
+79,Thành phố Hồ Chí Minh,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1973756
+80,Tỉnh Tây Ninh,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1898961
+82,Tỉnh Đồng Tháp,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1875866
+86,Tỉnh Vĩnh Long,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1875887
+91,Tỉnh An Giang,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1875748
+92,Thành phố Cần Thơ,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1874283
+96,Tỉnh Cà Mau,tinh,VN,2025-07-01,Danh sách cấp tỉnh __01_07_2025.xls,relation/1873490
