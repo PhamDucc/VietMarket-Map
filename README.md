@@ -38,7 +38,7 @@ Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, h
 | Vùng khảo sát | Vẽ đa giác trên bản đồ, đếm điểm theo loại và ước tính dân số trong vùng (PostGIS) |
 | Dữ liệu | Pipeline nạp ranh giới và điểm quan tâm từ OpenStreetMap, dân số ước tính từ WorldPop, số công bố từ CSV |
 
-Các tính năng của tuần 4–5 (lưới 250 m, phân tích vị trí, đăng nhập, gói dịch vụ, xuất PDF) được theo dõi trong [PLAN.md](PLAN.md).
+Các tính năng của tuần 4–5 (lưới 250 m, phân tích vị trí, đăng nhập, lưu dự án, xuất PDF) được theo dõi trong [PLAN.md](PLAN.md).
 
 ## Kiến trúc
 

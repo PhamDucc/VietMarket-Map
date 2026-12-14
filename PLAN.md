@@ -4,9 +4,9 @@ Kế hoạch này lấy từ file `docs/reports/Nội dung báo cáo tuần 1–
 
 Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu Đức Ánh), **Đức** (Phạm Trung Đức), **Tú** (Lê Đình Tú), **Đăng** (Nguyễn Hải Đăng).
 
-> **Lưu ý tiến độ:** hôm nay 12/12/2026. Theo lịch đề xuất, báo cáo tuần 3 (02/12) và tuần 4 (09/12) đã qua, báo cáo tuần 5 là 16/12. Code hiện mới ở mức tuần 1–2 và còn dùng React, trong khi báo cáo đã chốt Jinja2 + HTMX. Thứ tự ưu tiên: **Giai đoạn 0 → các mục ⭐ (bắt buộc cho nghiệm thu) → phần còn lại**. Mục *tùy chọn* (VNPay) làm sau cùng.
+> **Lưu ý tiến độ:** hôm nay 12/12/2026. Theo lịch đề xuất, báo cáo tuần 3 (02/12) và tuần 4 (09/12) đã qua, báo cáo tuần 5 là 16/12. Code hiện mới ở mức tuần 1–2 và còn dùng React, trong khi báo cáo đã chốt Jinja2 + HTMX. Thứ tự ưu tiên: **Giai đoạn 0 → các mục ⭐ (bắt buộc cho nghiệm thu) → phần còn lại**. Đã bỏ gói Pro và VNPay (quyết định ngày 13/12/2026): mọi tài khoản dùng được hết tính năng.
 
-> **Phân công 3 ngày 14–16/12/2026:** xem [worklog.md](worklog.md).
+> **Phân công code 3 ngày 14–16/12/2026:** xem [worklog.md](worklog.md). Phần code chỉ còn **Tùng, Ánh, Tú** làm; người phụ trách trong worklog thay cho tên ghi ở các mục code bên dưới.
 
 ---
 
@@ -32,13 +32,13 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 | Cấu trúc | `api/`, `web/` (React), `db/init.sql`, `api/scripts/` | `backend/` (`app/`, `pipelines/`, `alembic/`, `tests/`), `frontend/` (`app/`, `tests/`), `data/`, `docs/`, `.github/` ở gốc |
 | Giao diện | React + TS: `App.tsx`, `MapView.tsx`, `LeftPanel.tsx`, `RightPanel.tsx` | `frontend/app/templates/` (Jinja2), `partials/` cho HTMX, `frontend/app/static/js/map.js`, `frontend/app/static/css/app.css` |
 | Backend | `main.py` gộp endpoint + SQL; `scoring.py` | `backend/app/`: `api/v1/endpoints` → `services` → `repositories`; `schemas`; `/api/v1`. Trang ở `frontend/app/routes.py` |
-| Schema DB | `db/init.sql` (sources, admin_units, pois, indicator_values) | Alembic; thêm `grid_cell`, `survey_response`, `user`, `project`, `subscription`, `payment`; tên bảng số ít |
+| Schema DB | `db/init.sql` (sources, admin_units, pois, indicator_values) | Alembic; thêm `grid_cell`, `survey_response`, `user`, `project`; tên bảng số ít |
 | Cache | Redis | Không có |
 | Tính điểm | Theo xã/phường, chuẩn hóa min-max | Ô lưới 250 m, **percentile rank**, điểm tin cậy riêng |
 | Bản đồ | Map, Source+Layer, click/hover, flyTo, WeGeocoder, WeStyleSelector | Thêm: Marker kéo thả, Popup, gom cụm, WeRouting, reverse geocoding, `preserveDrawingBuffer` |
 | Pipeline | `api/scripts/load_*.py` | `pipelines/extract|transform|load`, `python -m pipelines.run <nguồn>` |
 | Công cụ | Không có test, lint, CI | ruff, mypy, pytest, Playwright, pre-commit, GitHub Actions, Makefile, `uv.lock` |
-| Thương mại | Chưa có | Đăng nhập JWT, gói dịch vụ, lưu dự án, xuất PDF, (VNPay sandbox) |
+| Thương mại | Chưa có | Đăng nhập JWT, lưu dự án, xuất PDF (không chia gói, không thanh toán) |
 
 ---
 
@@ -210,9 +210,11 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 3.6 Nạp dữ liệu (Tùng, Đăng) ⭐
 - [ ] `pipelines/extract/admin_boundaries.py`: 34 tỉnh + phường Cầu Giấy, ghi nguồn và giấy phép. Chưa có giấy phép thì vẽ tạm, gắn nhãn "dữ liệu minh họa".
-- [ ] Dân số cấp tỉnh (Cục Thống kê) vào `indicator_value`.
+- [ ] Dân số cấp tỉnh (Cục Thống kê) vào `indicator_value` (Đăng).
+- [ ] Đơn vị cả nước `VN` (cấp `quoc_gia`) làm `parent_code` của 34 tỉnh; dân số cả nước = tổng 34 tỉnh, ghi rõ cách tính (Đăng).
 - [ ] WorldPop ~100 m cho phường, `observation_status = 'modeled'`, nhãn "ước tính".
 - [ ] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A).
+- [ ] Lớp `line` "Tuyến giao thông" trên bản đồ, bật/tắt ở cột trái (Đăng).
 - [ ] Thực địa (Đăng): ghi `verify_status` từng quán; đếm `[x]/[y]` và số tuyến phố.
 - [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`.
 
@@ -288,6 +290,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Đóng khảo sát, làm sạch, nạp `survey_response` (`python -m pipelines.run survey`).
 - [ ] Bảng kết quả: tỷ lệ SV/đi làm, ≥ 3 lần/tuần, khung giờ, giá thường trả và tối đa (trung vị), 3 yếu tố, quãng đường đi bộ (trung vị), phàn nàn phổ biến.
 - [ ] So quãng đường trung vị với 400 m; đổi bán kính mặc định nếu lệch nhiều.
+- [ ] `GET /api/v1/survey/summary?geo_code=` + partial "Khách hàng" trong hồ sơ: nhu cầu, mong muốn, hành vi (tuần 1 mục 3.4), kèm cỡ mẫu; dưới 5 phiếu ghi "chưa đủ mẫu".
 
 ### 4.10 Kiểm thử (Đăng) ⭐
 10 ca ở mục 10 tuần 4; tự động hóa bằng pytest (đếm, điểm) và Playwright (drill-down, đổi trọng số, Marker, cụm, đổi style):
@@ -310,15 +313,14 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ## Tuần 5 — Thương mại điện tử, triển khai, tổng kết
 
 ### 5.1 Mô hình kinh doanh (Tú) ⭐
-- [ ] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh; 3 gói (Miễn phí / Pro / Doanh nghiệp) và giá đề xuất; ghi rõ giá chưa kiểm chứng.
+- [ ] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh. Sản phẩm không chia gói và không thu tiền; nguồn thu (nếu nêu) chỉ là đề xuất cho hướng phát triển, ghi rõ chưa cài đặt.
 
-### 5.2 Tài khoản và quyền theo gói (Ánh: backend, Đức: trang) ⭐
-- [ ] Migration `user`, `subscription` (gói, ngày hết hạn), `project` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo), `payment`.
+### 5.2 Tài khoản (Ánh: backend, Đức: trang) ⭐
+- [ ] Migration `user`, `project` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo). Không có bảng `subscription`, `payment`.
 - [ ] `core/security.py`: argon2/bcrypt, JWT. Với giao diện render phía server, lưu JWT trong cookie `HttpOnly` (kèm chống CSRF cho form) để HTMX và `map.js` gửi kèm tự động.
 - [ ] `POST /api/v1/auth/register|login`, `GET /api/v1/auth/me`; trang `templates/auth/`.
-- [ ] Dependency `require_plan("pro")` trong `api/deps.py` cho phân tích vị trí, chỉnh trọng số, so sánh, lưu dự án, xuất PDF → tài khoản miễn phí nhận **403**.
-- [ ] Trang `templates/billing/` (gói dịch vụ, `/pricing`).
-- [ ] Test 403 với tài khoản miễn phí, 200 với Pro.
+- [ ] Dependency `require_user` trong `api/deps.py` cho lưu dự án và xuất PDF (cần biết dự án của ai) → chưa đăng nhập nhận **401**. Mọi tài khoản dùng được hết tính năng; xem bản đồ, tìm kiếm, xếp hạng, phân tích vị trí không cần đăng nhập.
+- [ ] Test 401 khi chưa đăng nhập, 200 khi đã đăng nhập; truy cập dự án của người khác nhận 404.
 
 ### 5.3 Lưu và mở lại dự án (Ánh, Đức) ⭐
 - [ ] CRUD `/api/v1/projects`; chỉ chủ dự án truy cập được.
@@ -329,8 +331,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] `GET /api/v1/projects/{id}/report.pdf` dựng từ `templates/reports/report.html` bằng WeasyPrint (thêm thư viện hệ thống vào `Dockerfile`).
 - [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư".
 
-### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
-- [ ] URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`. Không làm thì ghi "Không làm do thời gian".
+### 5.5 ~~Thanh toán VNPay sandbox~~ — đã bỏ (13/12/2026)
+Không chia gói nên không cần thanh toán.
 
 ### 5.6 Triển khai và CI (Tùng) ⭐
 - [ ] Chọn nền tảng có HTTPS; token WeMap giới hạn theo tên miền demo.
@@ -362,6 +364,7 @@ Các mục được nêu ở tuần 1–2 nhưng không làm trong 5 tuần; ch�
 - Vùng 5–10–15 phút theo thời gian di chuyển thực.
 - Lớp bổ sung ưu tiên 2–3: sức mua, hoạt động kinh tế, dòng người theo giờ, giá mặt bằng, đất và quy hoạch, rủi ro ngập, mùa vụ, đèn đêm VIIRS, dữ liệu POS/CRM.
 - Nhiều ngành hàng, nhiều địa bàn; cache và vector tiles khi mở rộng.
+- Gói dịch vụ trả phí (Miễn phí / Pro) và thanh toán VNPay: đã bỏ ngày 13/12/2026, có thể ghi vào "Hướng phát triển".
 
 ---
 
@@ -375,7 +378,7 @@ Giai đoạn 0 (cấu trúc, Jinja2 + map.js, migration, CI)
   │                                                         └─> 4.5 Phân tích vị trí ─> 4.6 WeRouting
   ├─> 3.5 Bản đồ v0 ─> 4.4 Ba cột + so sánh, 4.7 Gom cụm
   └─> 3.8 Khảo sát ─> 4.9 Nạp khảo sát ─> chỉ số D (4.1)
-4.2 + 4.5 ─> 5.2 Tài khoản/quyền ─> 5.3 Dự án ─> 5.4 PDF ─> (5.5 VNPay)
+4.2 + 4.5 ─> 5.2 Tài khoản ─> 5.3 Dự án ─> 5.4 PDF
 Tất cả ─> 5.6 Triển khai ─> 5.8 Nghiệm thu ─> 5.9 Video, slide, báo cáo
 ```
 

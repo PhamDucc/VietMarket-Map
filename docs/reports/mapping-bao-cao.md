@@ -2,7 +2,7 @@
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 13/12/2026, sau Giai đoạn 0, việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6) và quyết định bỏ gói Pro, VNPay.
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -131,13 +131,13 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
 | 1 | Tiến trình 5 tuần | 📝 | báo cáo | — |
-| 2 | Mô hình kinh doanh, 3 gói dịch vụ | ❌ 📝 | (dự kiến `docs/business-model.md`) | — |
+| 2 | Mô hình kinh doanh (không chia gói; nguồn thu chỉ là đề xuất) | ❌ 📝 | (dự kiến `docs/business-model.md`) | — |
 | 2 | Đăng ký, đăng nhập (argon2/bcrypt, JWT) | ❌ | — | — |
-| 2 | Bảng `user`, `subscription`, `project`, `payment` | ❌ | — | — |
+| 2 | Bảng `user`, `project` | ❌ | — | — |
 | 2 | Lưu và mở lại dự án đúng trạng thái | ❌ | — | — |
-| 2 | Quyền theo gói kiểm tra ở backend (403) | ❌ | — | — |
+| 2 | ~~Quyền theo gói (403)~~: đã bỏ, mọi tài khoản dùng hết tính năng; chỉ lưu dự án/PDF cần đăng nhập (401) | ⛔ | — | — |
 | 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
-| 2 | Thanh toán VNPay sandbox (tùy chọn) | ❌ | — | — |
+| 2 | ~~Thanh toán VNPay sandbox~~: đã bỏ | ⛔ | — | — |
 | 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |
 | 3 | Mã nguồn, CI, README cài đặt từ đầu | 🟡 README ✅, CI chưa chạy trên GitHub | `README.md`, `.github/workflows/ci.yml` | — |
 | 3 | Hướng dẫn sử dụng | ❌ | (dự kiến `docs/user-guide.md`) | — |
@@ -156,3 +156,4 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 4. **Tài liệu tham khảo [1]–[11]:** điền đường dẫn còn trong ngoặc vuông.
 5. **Số liệu 34 tỉnh, 3.321 xã:** đối chiếu lại với nguồn chính thức trước khi giữ.
 6. ~~**Cây thư mục (tuần 3 mục 4)**~~ — đã sửa ngày 13/12/2026. Trước đó báo cáo ghi một project Python ở gốc (`app/`, `pipelines/`, `alembic/`, `tests/`). Mã đã chia hai ứng dụng: `backend/` (FastAPI JSON API, PostGIS, Alembic, pipelines, tests) và `frontend/` (FastAPI + Jinja2 + HTMX + `map.js`, gọi backend qua HTTP), mỗi bên `pyproject.toml`, `uv.lock`, `Dockerfile`, `tests/` riêng; Docker Compose chạy `db`, `backend`, `frontend`. Thay cây trong báo cáo bằng cây ở `README.md` mục "Cấu trúc thư mục".
+7. ~~**Bỏ gói Pro và VNPay**~~ — đã sửa báo cáo ngày 13/12/2026 (quyết định cùng ngày): mọi tài khoản dùng được hết tính năng. Sửa ở báo cáo: tuần 5 mục 2 (3 gói dịch vụ, bảng `subscription`/`payment`, quyền theo gói 403, VNPay), tiêu chí nghiệm thu và kịch bản demo nếu có bước nâng gói/thanh toán, và mọi câu nhắc "gói Pro"; chuyển gói trả phí sang "Hướng phát triển". Tiêu chí nghiệm thu "quyền theo gói (403)" đã thay bằng "quyền truy cập dự án (401/404)", vẫn đủ 11 tiêu chí.

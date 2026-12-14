@@ -67,4 +67,4 @@ Mỗi ứng dụng có `pyproject.toml`, `uv.lock`, `Dockerfile` và thư mục 
 | --- | --- |
 | 3 | Bảng `grid_cell`, `survey_response`; ranh giới 34 tỉnh; khảo sát |
 | 4 | Lưới 250 m, điểm cơ hội theo ô (percentile rank), điểm tin cậy; `POST /api/v1/locations/analyze`; Marker, gom cụm, WeRouting trong `frontend/app/static/js/map.js` |
-| 5 | `user`, `subscription`, `project`, `payment`; đăng nhập JWT do backend cấp, frontend giữ trong cookie HttpOnly; xuất PDF bằng WeasyPrint |
+| 5 | `user`, `project` (không chia gói, không thanh toán); đăng nhập JWT do backend cấp, frontend giữ trong cookie HttpOnly; xuất PDF bằng WeasyPrint |
