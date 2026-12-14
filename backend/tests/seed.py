@@ -50,9 +50,19 @@ def seed(url: str) -> None:
                     )
             else:
                 cur.execute(
-                    """INSERT INTO pois (osm_id, name, category, geom, source_id, verified)
-                               VALUES (%s, %s, %s, ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 'test', %s)""",
-                    (p["osm_id"], p["name"], p["category"], g, p["verified"]),
+                    """INSERT INTO pois (osm_id, name, category, geom, source_id,
+                                         verify_status, verified_at, verification_source)
+                               VALUES (%s, %s, %s, ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 'test',
+                                       %s, %s, %s)""",
+                    (
+                        p["osm_id"],
+                        p["name"],
+                        p["category"],
+                        g,
+                        "confirmed_open" if p["verified"] else "unverified",
+                        "2025-01-01" if p["verified"] else None,
+                        "Fixture tổng hợp, không phải xác minh thật" if p["verified"] else None,
+                    ),
                 )
         cur.execute("REFRESH MATERIALIZED VIEW area_stats")
 
