@@ -1,0 +1,32 @@
+{
+  "source_id": "qandme_coffee_receipts_2026",
+  "source_version": "2026-03-receipts-v1",
+  "source_name": "Q&Me — nghiên cứu hóa đơn tại năm chuỗi cà phê",
+  "source_url": "https://cdn.qandme.net/1775534099_Cafe_chain_trend_analyzed_by_receipt_collection_040526.pdf",
+  "raw_file": "qandme_coffee_receipts_2026.pdf",
+  "sha256": "4196275a60edb8a99eae14b5eba1441756b5a0892afffaad7a6af67e8091aeba",
+  "page_count": 42,
+  "reviewed_at": "2026-12-15",
+  "period": "2026-03",
+  "geography_scope": "Hà Nội và TP.HCM",
+  "population_scope": "Người tiêu dùng vừa đến Trung Nguyên Legend, Starbucks, Phúc Long, Katinat hoặc Highlands Coffee trong nghiên cứu",
+  "study_sample_size": 200,
+  "method": "Phân tích hóa đơn mua hàng kết hợp thông tin khách; nghiên cứu công bố tháng 3/2026, mô tả tại trang 2 và 6.",
+  "limitations": "Dữ liệu thứ cấp tại năm chuỗi thuộc hai thành phố, không đại diện riêng cho Cầu Giấy hoặc toàn bộ thị trường đồ uống mang đi. Không có tọa độ khách hay dữ liệu từng ô. Cỡ mẫu 200 người của nghiên cứu không tự động là mẫu số mỗi chỉ tiêu. Không suy chi tiêu thành giá mỗi ly hoặc mức giá tối đa chấp nhận. Chưa xác định điều khoản tái sử dụng báo cáo.",
+  "metadata": {
+    "study_pages": [2, 6],
+    "sampling_design": "Nguồn ghi 40 nhóm mỗi chuỗi, cân bằng ngày thường/cuối tuần, Hà Nội/TP.HCM và sáng/tối; không coi là cơ cấu dân số thực.",
+    "extraction_method": "Trích thủ công có đối chiếu hình trang PDF; catalog khóa theo SHA-256.",
+    "observation_status": "secondary_report"
+  },
+  "insights": [
+    {"indicator_id": "average_spending_per_visit", "indicator_name": "Chi tiêu bình quân theo lượt trong nghiên cứu", "value": "110000", "unit": "VND/lượt", "source_page": "9", "metadata": {"interpretation": "Nhãn nguồn là chi tiêu bình quân; hiểu ở cấp giao dịch/lượt theo ngữ cảnh hóa đơn. Không phải giá mỗi ly."}},
+    {"indicator_id": "average_guests_per_group", "indicator_name": "Số khách bình quân mỗi nhóm", "value": "1.6", "unit": "người/nhóm", "source_page": "9"},
+    {"indicator_id": "average_spending_per_guest", "indicator_name": "Chi tiêu bình quân mỗi khách trong lượt mua", "value": "63000", "unit": "VND/khách/lượt", "source_page": "9", "metadata": {"interpretation": "Giữ số bình quân nguồn công bố; không tính lại từ hai số bình quân khác, không diễn giải thành giá một đồ uống."}},
+    {"indicator_id": "average_items_per_visit", "indicator_name": "Số món bình quân mỗi lượt", "value": "1.7", "unit": "món/lượt", "source_page": "9"},
+    {"indicator_id": "order_pattern_share", "indicator_name": "Tỷ lệ lượt mua theo nhóm món trong nghiên cứu", "segment": "drink_only", "value": "77.0", "unit": "%", "source_page": "11", "metadata": {"denominator_note": "Nguồn thể hiện tỷ lệ lượt mua nhưng không nêu riêng số lượt dùng làm mẫu số trên trang này."}},
+    {"indicator_id": "order_pattern_share", "indicator_name": "Tỷ lệ lượt mua theo nhóm món trong nghiên cứu", "segment": "drink_and_food", "value": "18.5", "unit": "%", "source_page": "11", "metadata": {"denominator_note": "Không tự chuyển phần trăm thành số người hoặc số hóa đơn."}},
+    {"indicator_id": "order_pattern_share", "indicator_name": "Tỷ lệ lượt mua theo nhóm món trong nghiên cứu", "segment": "food_only", "value": "4.5", "unit": "%", "source_page": "11", "metadata": {"denominator_note": "Mẫu số chỉ tiêu chưa được xác nhận độc lập."}},
+    {"indicator_id": "promotion_receipt_share", "indicator_name": "Tỷ lệ hóa đơn áp dụng khuyến mại trong nghiên cứu", "value": "18", "unit": "%", "source_page": "15", "metadata": {"denominator_note": "Số hóa đơn làm mẫu số không nêu riêng trên trang; không gán 200 người thành 200 hóa đơn."}}
+  ]
+}

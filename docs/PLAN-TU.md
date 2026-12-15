@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 107 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Các công việc thông tin khách hàng, thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 125 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Đã chuẩn hóa và nạp thử 8 chỉ tiêu báo cáo Q&Me vào market_insights; API thông tin khách hàng, thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 **Quy ước tài liệu:** ghi chú triển khai riêng từng công việc chỉ lưu cục bộ, không commit/push lên GitHub. GitHub giữ kế hoạch này và các tài liệu tổng quan. Nội dung tài liệu gọi công việc bằng tên đầy đủ để mọi thành viên hiểu được, không dùng mã bước viết tắt.
 
@@ -243,13 +243,15 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `backend/pipelines/extract/market_reports.py`, `transform/market_insights.py`, `load/market_insights.py`, `run.py`; fixture và test mới của Tú.
 
-- [ ] Trích các chỉ tiêu có thể kiểm tra từ báo cáo; không tự suy con số từ nhận xét định tính hoặc tạo lại phiếu của từng người.
-- [ ] Chuẩn bị dữ liệu tổng hợp có cấu trúc: `source_id`, tên chỉ tiêu, giá trị/đơn vị, mẫu số nếu có, kỳ, phạm vi địa lý, nhóm đối tượng, cỡ mẫu nghiên cứu, phương pháp, trang và URL nguồn.
-- [ ] Lưu vào `market_insights` riêng; không ghi thống kê toàn quốc/Hà Nội vào `indicator_values` của một ô. Các báo cáo khác kỳ hoặc khác mẫu giữ bản ghi riêng, không cộng cỡ mẫu hay gộp tỷ lệ tùy tiện.
-- [ ] Kiểm tra Q&Me: chi tiêu mỗi khách/lượt không đồng nghĩa giá mỗi ly hoặc mức giá tối đa chấp nhận. Thiếu chỉ tiêu thì để thiếu.
-- [ ] Nhập lặp an toàn theo nguồn/phiên bản/chỉ tiêu/phân nhóm; lưu dữ liệu làm sạch trong `data/processed/`, giữ PDF gốc ở raw.
-- [ ] Bàn giao `d_raw=null`, `sample_size=0`, `insufficient_sample=true` cho toàn bộ ô; nguồn thị trường không tạo dữ liệu D. Khi lưu chỉ tiêu D null, nguồn và lý do phải ghi là chưa có dữ liệu, không ghi đã khảo sát.
-- [ ] Unit/integration test bản ghi tổng hợp, nguồn/trang, dữ liệu thiếu, nhập lặp và không rò thống kê ngoài địa bàn thành khảo sát địa phương.
+- [x] Trích các chỉ tiêu có thể kiểm tra từ báo cáo; không tự suy con số từ nhận xét định tính hoặc tạo lại phiếu của từng người.
+- [x] Chuẩn bị dữ liệu tổng hợp có cấu trúc: `source_id`, tên chỉ tiêu, giá trị/đơn vị, mẫu số nếu có, kỳ, phạm vi địa lý, nhóm đối tượng, cỡ mẫu nghiên cứu, phương pháp, trang và URL nguồn.
+- [x] Lưu vào `market_insights` riêng; không ghi thống kê toàn quốc/Hà Nội vào `indicator_values` của một ô. Các báo cáo khác kỳ hoặc khác mẫu giữ bản ghi riêng, không cộng cỡ mẫu hay gộp tỷ lệ tùy tiện.
+- [x] Kiểm tra Q&Me: chi tiêu mỗi khách/lượt không đồng nghĩa giá mỗi ly hoặc mức giá tối đa chấp nhận. Thiếu chỉ tiêu thì để thiếu.
+- [x] Nhập lặp an toàn theo nguồn/phiên bản/chỉ tiêu/phân nhóm; lưu dữ liệu làm sạch trong `data/processed/`, giữ PDF gốc ở raw.
+- [x] Bàn giao `d_raw=null`, `sample_size=0`, `insufficient_sample=true` cho toàn bộ ô; nguồn thị trường không tạo dữ liệu D. Khi lưu chỉ tiêu D null, nguồn và lý do phải ghi là chưa có dữ liệu, không ghi đã khảo sát.
+- [x] Unit/integration test bản ghi tổng hợp, nguồn/trang, dữ liệu thiếu, nhập lặp và không rò thống kê ngoài địa bàn thành khảo sát địa phương.
+
+**Kết quả triển khai 15/12/2026:** đã đối chiếu trực quan PDF Q&Me trang 2, 6, 9, 11 và 15, khóa catalog bằng SHA-256; CLI `market-reports` mặc định xem trước/rollback. Đã nạp thử/lặp 8 chỉ tiêu trên DB riêng `vmm_t03_test`; dân số, Q/A/C/D và số phiếu không thay đổi. Cỡ mẫu nghiên cứu 200 người lưu riêng, mẫu số chỉ tiêu để null khi nguồn không công bố rõ. 125 test backend qua. API tóm tắt khách hàng chưa triển khai, là công việc kế tiếp; chưa đánh hoàn thành tích hợp API.
 
 **Đạt khi:** thống kê thứ cấp truy nguyên được và API phân biệt được tham khảo thị trường với khảo sát địa phương. Không có yêu cầu thu phiếu hay thư mục raw/survey.
 
@@ -409,7 +411,7 @@ docker compose exec frontend mypy
 docker compose exec frontend pytest -m "not backend"
 ```
 
-CLI đã có `admin`, `grid`, `grid-indicators`, `province-template`, `province-population`, `osm`, `worldpop`, `population-template`, `population`, `seed-demo`. Lệnh `market-reports` còn là đầu ra cần xây dựng.
+CLI đã có `admin`, `grid`, `grid-indicators`, `province-template`, `province-population`, `osm`, `worldpop`, `population-template`, `population`, `seed-demo`. CLI `market-reports` đã có, đọc catalog trích thủ công và kiểm tra checksum PDF trước khi nhập.
 
 ### 7.2. Bằng chứng tối thiểu mỗi lần bàn giao
 
@@ -479,7 +481,7 @@ Ba việc P1 trên đã giao cho Tú trong worklog, tổng **3 giờ ngoài 36 g
 - [ ] nạp đường chính OSM: đường có geometry thật, nguồn và độ phủ phục vụ A.
 - [ ] nạp dân số tỉnh và API vùng: dân số cùng kỳ/địa giới, tổng VN chỉ lập khi đủ điều kiện; API vùng lọc đúng cấp/cha, hồ sơ tỉnh/VN có `level` của từng chỉ tiêu.
 - [ ] tính Q/A/C và độ tin cậy: code/thành phần giải thích đã qua test, có phiên bản phương pháp; chưa đủ độ phủ dữ liệu thật và chưa bàn giao tích hợp với Ánh.
-- [ ] chuẩn hóa báo cáo khách hàng: thống kê thứ cấp có nguồn/trang/phạm vi/kỳ; D null, số phiếu nhóm bằng 0; không tạo phiếu từ báo cáo.
+- [x] chuẩn hóa báo cáo khách hàng phần dữ liệu: 8 chỉ tiêu thứ cấp có nguồn/trang/phạm vi/kỳ, nạp thử/lặp qua trên DB riêng; D null, số phiếu nhóm bằng 0; API tóm tắt còn ở công việc kế tiếp.
 - [ ] API thông tin khách hàng: API và mẫu bàn giao Tùng; khảo sát địa phương thiếu, reference_insights và study_sample_size tách biệt.
 - [ ] chuẩn hóa thương hiệu: brand/nguồn bảo toàn, quán chưa kiểm tra giữ unverified; Ánh có tập ID và giới hạn kiểm chứng thứ cấp.
 - [ ] đo thời gian phản hồi: median/p95 và lỗi được đo trên bản triển khai cuối, bối cảnh đầy đủ.

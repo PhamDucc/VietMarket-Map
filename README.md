@@ -160,7 +160,20 @@ Q kết hợp percentile dân số/trường/văn phòng theo trọng số 0,5/0
 
 Coverage chọn lần tải gần nhất của từng lớp cho phường; phải có trạng thái complete và hình phủ toàn vùng tìm kiếm. Thiếu coverage, dân số hoặc khoảng cách cần thiết thì chỉ tiêu tương ứng giữ NULL. Các số đếm tìm thấy vẫn được lưu để đối soát, chỉ có ý nghĩa đầy đủ khi cờ coverage tương ứng hợp lệ. Metadata lưu batch/thời điểm OSM, kỳ/phương pháp dân số, tham số và lý do thiếu. D luôn NULL, `sample_size=0`, `survey_status=not_collected`. Pipeline chưa tính S hoặc phân loại độ tin cậy; Ánh tích hợp phần đó riêng. Kết quả thử hiện có 82 ô, Q/A/C đều NULL do OSM partial.
 
-Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
+Báo cáo thị trường: CLI đọc catalog trích thủ công đã đối chiếu trang PDF, không tự OCR hoặc tạo phiếu khảo sát. Bản nguồn phải ở `data/raw/market_reports/` và khớp SHA-256 trong `backend/pipelines/catalogs/market_reports_qandme_2026.json`.
+
+```powershell
+docker compose exec backend python -m pipelines.run market-reports
+docker compose exec backend python -m pipelines.run market-reports --apply
+```
+
+Lệnh đầu chỉ xem trước/rollback; lệnh sau ghi vào DB đã chọn. Báo cáo làm sạch xuất ở `data/processed/market-insights-report.json`, giá trị thập phân xuất dạng chuỗi để giữ độ chính xác. Cần schema migration 0002 trở lên. Kiểm tra đúng `DATABASE_URL` trước khi ghi.
+
+Thống kê thứ cấp lưu riêng trong `market_insights`, khóa theo nguồn/phiên bản/chỉ tiêu/phân nhóm/kỳ/phạm vi địa lý/đối tượng. Có đơn vị, trang PDF (đếm từ 1), URL, cỡ mẫu nghiên cứu, mẫu số, phương pháp và giới hạn; metadata ghi checksum PDF/catalog, ngày đối soát và tên chỉ tiêu. Nhập lại upsert, không cộng các mẫu nghiên cứu. Đổi PDF phải đối soát và dùng phiên bản mới; khi sửa catalog cùng PDF, các chỉ tiêu không còn trong catalog không tự bị xóa khỏi DB.
+
+Đã nhập thử 8 chỉ tiêu Q&Me trên DB riêng: chi tiêu, quy mô nhóm, số món, nhóm món mua và khuyến mại. Nguồn mô tả hai thành phố/năm chuỗi, không đại diện riêng cho Cầu Giấy. `study_sample_size` tách khỏi số phiếu địa phương; `denominator` giữ NULL khi chưa rõ. Chi tiêu mỗi khách/lượt không phải giá mỗi ly hoặc mức sẵn lòng trả. Pipeline không ghi `indicator_values`/`grid_metrics`, không tạo dữ liệu D. API `/survey/summary` còn ở bước tích hợp kế tiếp.
+
+Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Dữ liệu địa bàn được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`); metadata báo cáo thị trường dùng `secondary_report` và `local_survey=false`.
 
 ### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)
 
