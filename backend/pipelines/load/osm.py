@@ -6,6 +6,7 @@ from typing import Any
 
 import psycopg
 
+from pipelines.load import brands as brand_load
 from pipelines.transform.osm import PoiTuple
 
 
@@ -29,8 +30,11 @@ def load_pois(
     *,
     coverage_geom: dict[str, Any] | None = None,
     observed_dates: dict[str, str] | None = None,
+    brand_records: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, int]:
     """Giữ ID, bằng chứng và brand; vắng trong lần tải không có nghĩa đã đóng."""
+    if brand_records is not None and coverage_geom is None:
+        raise ValueError("Nạp thương hiệu cần vùng tải rõ ràng.")
     counts = {"inserted": 0, "updated": 0, "protected": 0, "outside": 0}
     with conn.cursor() as cur:
         for key, value in pois.items():
@@ -58,4 +62,8 @@ def load_pois(
                 (key, *value, (observed_dates or {}).get(key)),
             )
             counts["updated" if old else "inserted"] += cur.rowcount
+    if brand_records is not None:
+        assert coverage_geom is not None
+        brand_counts = brand_load.load(conn, brand_records, coverage_geom)
+        counts.update({f"brands_{key}": value for key, value in brand_counts.items()})
     return counts

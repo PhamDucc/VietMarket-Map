@@ -30,6 +30,7 @@ from pipelines.extract import population as population_extract
 from pipelines.extract import population_province as province_extract
 from pipelines.extract import worldpop as worldpop_extract
 from pipelines.load import admin_boundaries as admin_load
+from pipelines.load import brands as brand_load
 from pipelines.load import common, grid_indicators, seed_demo
 from pipelines.load import grid as grid_load
 from pipelines.load import market_insights as market_load
@@ -39,10 +40,24 @@ from pipelines.load import population_province as province_load
 from pipelines.load.roads import load_roads
 from pipelines.load.scope import record_coverage, ward_scope
 from pipelines.transform import admin_boundaries as admin_transform
+from pipelines.transform import brands as brand_transform
 from pipelines.transform import market_insights as market_transform
 from pipelines.transform import osm as osm_transform
 
 DEFAULT_BBOX = "20.93,105.72,21.06,105.88"
+
+
+def run_brands(a: argparse.Namespace) -> None:
+    path = Path(a.input)
+    provenance = {"raw_file": path.name, "raw_sha256": _sha256(path)}
+    records = brand_transform.parse(_read_osm(path), provenance)
+    with common.connect() as conn, conn.transaction(force_rollback=not a.apply):
+        scope = ward_scope(conn, a.ward_code)
+        counts = brand_load.load(conn, records, scope["fetch_geom"])
+        report = brand_load.export(conn, a.ward_code, scope["fetch_geom"])
+        report.update(provenance=provenance, counts=counts, applied=a.apply)
+    _write_report(a.out, report)
+    print(f"{'Đã nạp' if a.apply else 'Xem trước, rollback'} thương hiệu: {counts}; log: {a.out}")
 
 
 def run_market_reports(a: argparse.Namespace) -> None:
@@ -223,6 +238,9 @@ def run_osm(a: argparse.Namespace) -> None:
                     osm_transform.parse_pois(data),
                     coverage_geom=scope["coverage_geom"],
                     observed_dates=dates,
+                    brand_records=brand_transform.parse(
+                        data, {"raw_file": raw.name, "raw_sha256": _sha256(raw)}
+                    ),
                 )
             else:
                 counts = {"upserted": load_roads(conn, data, scope["coverage_geom"])}
@@ -358,6 +376,13 @@ def main(argv: list[str] | None = None) -> None:
     bbox_default = os.getenv("BBOX") or None
     ward_default = os.getenv("WARD_CODE") or "00166"
     template_path = str(common.DATA_DIR / "population_template.csv")
+
+    p = sub.add_parser("brands", help="nhận diện tag thương hiệu POI đã nạp; mặc định rollback")
+    p.add_argument("input", nargs="?", default=str(common.RAW_DIR / "osm/poi_cau_giay.json"))
+    p.add_argument("--ward-code", default=ward_default)
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/brands-report.json"))
+    p.set_defaults(func=run_brands)
 
     p = sub.add_parser("market-reports", help="chỉ tiêu báo cáo thứ cấp đã đối soát; mặc định rollback")
     p.add_argument("--catalog", default=str(market_extract.CATALOG))

@@ -175,6 +175,23 @@ Thống kê thứ cấp lưu riêng trong `market_insights`, khóa theo nguồn/
 
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Dữ liệu địa bàn được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`); metadata báo cáo thị trường dùng `secondary_report` và `local_survey=false`.
 
+Thương hiệu POI: sau khi nạp POI, dùng bản Overpass JSON gốc để bổ sung tag thương hiệu trên các quán đã có trong phường và đệm 800 m. Mặc định chỉ xem trước; cần schema 0002 trở lên và `DATABASE_URL` đúng DB cần ghi.
+
+```powershell
+docker compose exec backend python -m pipelines.run brands
+docker compose exec backend python -m pipelines.run brands --apply
+```
+
+Lệnh mặc định đọc `data/raw/osm/poi_cau_giay.json`; có thể truyền đường dẫn JSON làm đối số và đổi `--ward-code`, `--out`. Báo cáo xuất tại `data/processed/brands-report.json`. Pipeline `osm` cũng xử lý tag thương hiệu khi nạp POI mới. Lệnh `brands` chỉ cập nhật quán đã nạp, không thêm điểm, không đổi tọa độ hoặc trạng thái xác minh.
+
+Phương pháp `osm-brand-tags-v1` chuẩn hóa Unicode/khoảng trắng từ tag `brand`, giữ mã `brand:wikidata` hợp lệ. Tag gốc, URL đối tượng OSM, thời điểm snapshot/cập nhật đối tượng và checksum raw được lưu dạng JSON trong cột text `pois.brand_source`. Không dùng ngày chạy pipeline làm ngày xác minh. Chỉ có mã Wikidata thì giữ `brand=null` và mã trong bằng chứng, không tự đặt tên. Tag nhiều thương hiệu hoặc mã lỗi không được tách/đoán thành chuỗi. Quán chỉ có tên giữ chưa xác định; không dùng mapping tên khi chưa có bằng chứng.
+
+Nạp lại giữ ID, bằng chứng xác minh và thương hiệu có nguồn thủ công/khác. Thiếu tag không xóa metadata đã biết; nguồn OSM mới chỉ ghi đè dữ liệu cùng phương pháp khi snapshot mới hơn, còn snapshot cũ/cùng thời điểm nhưng mâu thuẫn được bảo toàn để đối soát. Chưa có bằng chứng kiểm tra thì vẫn `unverified`.
+
+Trong báo cáo, `candidate_groups` ưu tiên nhóm theo mã Wikidata, nếu thiếu mã thì theo tag brand đã chuẩn hóa; đây là nhóm ứng viên từ tag cộng đồng, chưa chứng minh độc lập quan hệ chuỗi. Mỗi nhóm có `osm_ids`, `poi_ids` và các nhãn nguồn; quán closed/invalid không nằm trong tập ID dùng cho cạnh tranh. Ánh dùng `osm_ids` với `pipelines.load.grid_indicators.compute(..., excluded_ids=tuple(...))` để kiểm chứng C; không truyền khóa số nội bộ vào tham số này. Sau khi đổi thương hiệu, chạy lại `grid-indicators` để cập nhật metadata đối thủ đã lưu.
+
+Kết quả thử trên DB riêng: 22/141 quán cà phê đã nạp trong phạm vi có tag nhận diện, tạo 7 nhóm ứng viên; 119 quán chưa có nhận diện bằng tag. Cả 596 POI giữ nguyên ID và bằng chứng xác minh. Độ phủ OSM vẫn partial; tỷ lệ có tag trên tập đã nạp không đại diện mức bao phủ mọi quán thực tế. Script kiểm chứng chuỗi của Ánh và xác nhận hoạt động độc lập chưa thực hiện.
+
 ### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)
 
 ```bash

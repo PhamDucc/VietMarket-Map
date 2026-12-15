@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 135 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Đã chuẩn hóa và nạp thử 8 chỉ tiêu báo cáo Q&Me vào market_insights; API thông tin khách hàng đã có code/test và mẫu response; giao diện còn chờ Tùng. Các công việc thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 151 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Đã chuẩn hóa và nạp thử 8 chỉ tiêu báo cáo Q&Me vào market_insights; API thông tin khách hàng đã có code/test và mẫu response; giao diện còn chờ Tùng. Đã nhận diện thương hiệu từ tag OSM cho 22/141 cafe trong phạm vi và chuẩn bị 7 nhóm ID ứng viên; kiểm chứng chuỗi của Ánh còn mở. Các công việc đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 **Quy ước tài liệu:** ghi chú triển khai riêng từng công việc chỉ lưu cục bộ, không commit/push lên GitHub. GitHub giữ kế hoạch này và các tài liệu tổng quan. Nội dung tài liệu gọi công việc bằng tên đầy đủ để mọi thành viên hiểu được, không dùng mã bước viết tắt.
 
@@ -280,12 +280,14 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `backend/pipelines/transform/brands.py`, loader POI hiện có, `run.py`; mapping nguồn và test mới của Tú.
 
-- [ ] Ưu tiên tag brand/brand:wikidata của OSM; giữ ID, giá trị gốc, nguồn và thời điểm dữ liệu.
-- [ ] Mapping tên chỉ khi có bằng chứng rõ; trường hợp mơ hồ để chưa xác định. Không coi quán cùng tên là cùng chuỗi.
-- [ ] Mọi quán chưa có bằng chứng kiểm tra giữ unverified; không tự ghi confirmed_open hay ngày xác minh từ ngày tải OSM.
-- [ ] Nhập lại OSM không mất ID hoặc metadata nguồn. Không bắt buộc thêm quán bằng quan sát thủ công.
-- [ ] Bàn giao tập ID thương hiệu và mức độ thiếu tag cho Ánh kiểm chứng chuỗi. Nêu đây là kiểm tra nội bộ với lớp POI thứ cấp, không phải kiểm chứng thực địa độc lập.
-- [ ] Test tag có/không brand, tên trùng, mapping mơ hồ và nhập lại không đổi trạng thái xác minh.
+- [x] Ưu tiên tag brand/brand:wikidata của OSM; giữ ID, giá trị gốc, nguồn và thời điểm dữ liệu.
+- [x] Mapping tên chỉ khi có bằng chứng rõ; trường hợp mơ hồ để chưa xác định. Không coi quán cùng tên là cùng chuỗi.
+- [x] Mọi quán chưa có bằng chứng kiểm tra giữ unverified; không tự ghi confirmed_open hay ngày xác minh từ ngày tải OSM.
+- [x] Nhập lại OSM không mất ID hoặc metadata nguồn. Không bắt buộc thêm quán bằng quan sát thủ công.
+- [x] Chuẩn bị tập ID thương hiệu và mức độ thiếu tag cho Ánh kiểm chứng chuỗi; chưa xác nhận Ánh chạy kiểm chứng. Nêu đây là kiểm tra nội bộ với lớp POI thứ cấp, không phải kiểm chứng thực địa độc lập.
+- [x] Test tag có/không brand, tên trùng, mapping mơ hồ và nhập lại không đổi trạng thái xác minh.
+
+**Kết quả triển khai 15/12/2026:** CLI `brands` và nạp tag trong `osm` đã có, phương pháp `osm-brand-tags-v1`. Nạp thử/lặp trên DB riêng: 22/141 cafe có nhận diện tag, 119 chưa nhận diện, 7 nhóm ứng viên; cả 596 POI giữ ID và bằng chứng xác minh. Báo cáo ID/nguồn trong data/processed/brands-report.json (bị ignore). Không dùng mapping từ tên thiếu bằng chứng; coverage vẫn partial. Đã chạy lại metadata grid-indicators, không thay chính sách null. 151 test backend qua; kiểm chứng chuỗi của Ánh và xác nhận hoạt động độc lập chưa thực hiện.
 
 **Đạt khi:** thương hiệu truy nguyên được; các quán chưa kiểm tra vẫn unverified; giới hạn kiểm chứng ghi rõ. Không cần thư mục raw/verification.
 
@@ -485,7 +487,7 @@ Ba việc P1 trên đã giao cho Tú trong worklog, tổng **3 giờ ngoài 36 g
 - [ ] tính Q/A/C và độ tin cậy: code/thành phần giải thích đã qua test, có phiên bản phương pháp; chưa đủ độ phủ dữ liệu thật và chưa bàn giao tích hợp với Ánh.
 - [x] chuẩn hóa báo cáo khách hàng phần dữ liệu: 8 chỉ tiêu thứ cấp có nguồn/trang/phạm vi/kỳ, nạp thử/lặp qua trên DB riêng; D null, số phiếu nhóm bằng 0; API tóm tắt đã có ở công việc kế tiếp; giao diện còn chờ tích hợp.
 - [x] API thông tin khách hàng phần backend: API và mẫu response đã chuẩn bị cho Tùng; khảo sát địa phương thiếu, reference_insights và study_sample_size tách biệt. Giao diện/chạy tích hợp với Tùng còn mở.
-- [ ] chuẩn hóa thương hiệu: brand/nguồn bảo toàn, quán chưa kiểm tra giữ unverified; Ánh có tập ID và giới hạn kiểm chứng thứ cấp.
+- [x] chuẩn hóa thương hiệu phần dữ liệu: brand/nguồn bảo toàn, quán chưa kiểm tra giữ unverified; đã chuẩn bị tập ID/giới hạn cho Ánh. Script kiểm chứng của Ánh còn mở.
 - [ ] đo thời gian phản hồi: median/p95 và lỗi được đo trên bản triển khai cuối, bối cảnh đầy đủ.
 - [ ] triển khai HTTPS và vận hành: link HTTPS kiểm tra từ máy ngoài, dữ liệu thật và phương án phục hồi đã kiểm tra.
 - [ ] CI và bảo vệ nhánh: CI thực tế xanh, branch protection được xác nhận bởi người có quyền.

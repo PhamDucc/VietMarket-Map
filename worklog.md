@@ -340,7 +340,7 @@ Mọi ca kiểm thử (tuần 4 mục 10) và tiêu chí nghiệm thu (tuần 5 
 | 14/12 | Tú | | |
 | 15/12 | Tùng | | |
 | 15/12 | Ánh | | |
-| 15/12 | Tú | | Pipeline Q/A/C đã nạp thử 82 ô; OSM partial nên Q/A/C null, D chưa thu thập. Đã nạp thử/lặp 8 chỉ tiêu Q&Me riêng trong market_insights, không tạo phiếu địa phương; API tóm tắt khách hàng đã có code/mẫu và được gọi thử trên DB riêng; 135 test backend qua. Chưa tích hợp điểm S/API lưới và giao diện khách hàng của Tùng. |
+| 15/12 | Tú | | Pipeline Q/A/C đã nạp thử 82 ô; OSM partial nên Q/A/C null, D chưa thu thập. Đã nạp thử/lặp 8 chỉ tiêu Q&Me riêng trong market_insights, không tạo phiếu địa phương; API tóm tắt khách hàng đã có code/mẫu và được gọi thử trên DB riêng; Đã nhận diện tag thương hiệu cho 22/141 cafe, chuẩn bị 7 nhóm ID ứng viên, giữ ID/bằng chứng xác minh; 151 test backend qua. Chưa tích hợp điểm S/API lưới, giao diện khách hàng của Tùng hoặc kiểm chứng chuỗi của Ánh. |
 | 16/12 | Tùng | | |
 | 16/12 | Ánh | | |
 | 16/12 | Tú | | |
