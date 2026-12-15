@@ -171,7 +171,7 @@ Lệnh đầu chỉ xem trước/rollback; lệnh sau ghi vào DB đã chọn. B
 
 Thống kê thứ cấp lưu riêng trong `market_insights`, khóa theo nguồn/phiên bản/chỉ tiêu/phân nhóm/kỳ/phạm vi địa lý/đối tượng. Có đơn vị, trang PDF (đếm từ 1), URL, cỡ mẫu nghiên cứu, mẫu số, phương pháp và giới hạn; metadata ghi checksum PDF/catalog, ngày đối soát và tên chỉ tiêu. Nhập lại upsert, không cộng các mẫu nghiên cứu. Đổi PDF phải đối soát và dùng phiên bản mới; khi sửa catalog cùng PDF, các chỉ tiêu không còn trong catalog không tự bị xóa khỏi DB.
 
-Đã nhập thử 8 chỉ tiêu Q&Me trên DB riêng: chi tiêu, quy mô nhóm, số món, nhóm món mua và khuyến mại. Nguồn mô tả hai thành phố/năm chuỗi, không đại diện riêng cho Cầu Giấy. `study_sample_size` tách khỏi số phiếu địa phương; `denominator` giữ NULL khi chưa rõ. Chi tiêu mỗi khách/lượt không phải giá mỗi ly hoặc mức sẵn lòng trả. Pipeline không ghi `indicator_values`/`grid_metrics`, không tạo dữ liệu D. API `/survey/summary` còn ở bước tích hợp kế tiếp.
+Đã nhập thử 8 chỉ tiêu Q&Me trên DB riêng: chi tiêu, quy mô nhóm, số món, nhóm món mua và khuyến mại. Nguồn mô tả hai thành phố/năm chuỗi, không đại diện riêng cho Cầu Giấy. `study_sample_size` tách khỏi số phiếu địa phương; `denominator` giữ NULL khi chưa rõ. Chi tiêu mỗi khách/lượt không phải giá mỗi ly hoặc mức sẵn lòng trả. Pipeline không ghi `indicator_values`/`grid_metrics`, không tạo dữ liệu D. API `GET /api/v1/survey/summary?geo_code=` đã có; giao diện khách hàng chờ Tùng tích hợp.
 
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Dữ liệu địa bàn được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`); metadata báo cáo thị trường dùng `secondary_report` và `local_survey=false`.
 
@@ -327,6 +327,7 @@ Backend phục vụ tại `/api/v1`. Tài liệu đầy đủ nằm ở `/docs` 
 | GET | `/api/v1/pois?bbox=w,s,e,n&category=cafe,transit&limit=` | Điểm quan tâm trong khung nhìn (GeoJSON) |
 | GET | `/api/v1/search/places?q=&limit=` | Tìm địa bàn theo tên (có/không dấu) hoặc mã |
 | POST | `/api/v1/survey/count` | Đếm điểm và dân số ước tính trong đa giác |
+| GET | `/api/v1/survey/summary?geo_code=` | Trạng thái chưa khảo sát tại phường/ô và báo cáo khách hàng tham khảo riêng |
 | POST | `/api/v1/scoring/rank` | Điểm cơ hội theo trọng số, kèm giải thích và độ tin cậy |
 | GET | `/health` | Kiểm tra backend và database |
 
@@ -338,6 +339,42 @@ curl -X POST http://localhost:8000/api/v1/scoring/rank \
      -H "Content-Type: application/json" \
      -d '{"weights": {"size": 30, "access": 25, "demand": 25, "competition": 20}}'
 ```
+
+### Tóm tắt khách hàng
+
+`GET /api/v1/survey/summary?geo_code=00166` nhận mã phường hoặc `cell_id` tồn tại, yêu cầu schema 0002 trở lên. Với ô, truyền mã nguyên vẹn qua query parameter để client tự mã hóa URL. Tỉnh/cả nước hoặc mã không tồn tại trả 404; thiếu/rỗng mã hoặc dài hơn 250 ký tự trả 422.
+
+Response có `geo_code`, `name`, `level` (`xa_phuong` hoặc `grid`), `parent_code`, `grid_version`. Phường không có phiên bản lưới; ô có `parent_code` là mã phường. `sample_size=0`, `insufficient_sample=true`, `survey_status=not_collected`, `d_raw=null` luôn mô tả khảo sát địa phương chưa thu thập.
+
+Các nhóm khảo sát địa phương luôn có `reason` và giá trị null: `needs.purchase_reasons`; `preferences.preferred_drinks`, `maximum_acceptable_price_vnd`; `behavior.purchases_per_week`, `spending_per_visit_vnd`, `walking_distance_m`. Không lấy chi tiêu hoặc tỷ lệ của báo cáo bên ngoài để điền vào các trường này.
+
+`reference_insights` trả các thống kê trong `market_insights`, dùng chung cho các phường/ô, không nội suy theo vị trí. Mỗi dòng giữ `source_id`, `source_name`, `source_version`, `indicator_id`, `indicator_name`, `segment`, `period`, `geography_scope`, `population_scope`, `study_sample_size`, `denominator`, `value` (JSON number hoặc null), `unit`, `method`, `source_page`, `source_url`, `limitations`, `missing_reason`; luôn có `observation_status=secondary_report` và `is_local_estimate=false`. Các kỳ/phiên bản/phân nhóm giữ riêng, không cộng cỡ mẫu hoặc tỷ lệ. `reference_note` giải thích phạm vi và trường hợp chưa có báo cáo. Schema đầy đủ xem `/docs` hoặc `/openapi.json`.
+
+Ví dụ các phần response để Tùng dựng client/mock (đã rút gọn; response thật còn metadata địa bàn và các trường nguồn nêu trên):
+
+```json
+{
+  "sample_size": 0,
+  "insufficient_sample": true,
+  "survey_status": "not_collected",
+  "d_raw": null,
+  "reference_insights": [
+    {
+      "indicator_id": "average_spending_per_guest",
+      "value": 63000,
+      "unit": "VND/khách/lượt",
+      "study_sample_size": 200,
+      "denominator": null,
+      "geography_scope": "Hà Nội và TP.HCM",
+      "is_local_estimate": false
+    }
+  ]
+}
+```
+
+Nếu chưa nạp báo cáo: HTTP 200, `reference_insights=[]`, vẫn giữ số phiếu bằng 0 và các trường địa phương null; không coi danh sách rỗng là kết quả khảo sát không có nhu cầu. Mã sai: HTTP 404 với `{"detail":"Không tìm thấy phường hoặc ô lưới"}`. Các mẫu response đầy đủ đã lưu cục bộ tại `data/processed/api-examples/survey-summary-*.json` (không commit). Frontend cần hiển thị phần “Chưa khảo sát tại địa bàn” và “Tham khảo nghiên cứu bên ngoài” riêng; không đổi tên chi tiêu thành giá tối đa chấp nhận.
+
+`POST /api/v1/survey/count` vẫn dùng để đếm điểm/dân số trong đa giác, không phải đếm phiếu khách hàng. Chưa tích hợp client/mock hoặc giao diện mới của Tùng trong thay đổi backend này.
 
 ## Triển khai
 

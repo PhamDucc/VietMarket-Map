@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 125 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Đã chuẩn hóa và nạp thử 8 chỉ tiêu báo cáo Q&Me vào market_insights; API thông tin khách hàng, thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 135 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Đã chuẩn hóa và nạp thử 8 chỉ tiêu báo cáo Q&Me vào market_insights; API thông tin khách hàng đã có code/test và mẫu response; giao diện còn chờ Tùng. Các công việc thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 **Quy ước tài liệu:** ghi chú triển khai riêng từng công việc chỉ lưu cục bộ, không commit/push lên GitHub. GitHub giữ kế hoạch này và các tài liệu tổng quan. Nội dung tài liệu gọi công việc bằng tên đầy đủ để mọi thành viên hiểu được, không dùng mã bước viết tắt.
 
@@ -251,7 +251,7 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 - [x] Bàn giao `d_raw=null`, `sample_size=0`, `insufficient_sample=true` cho toàn bộ ô; nguồn thị trường không tạo dữ liệu D. Khi lưu chỉ tiêu D null, nguồn và lý do phải ghi là chưa có dữ liệu, không ghi đã khảo sát.
 - [x] Unit/integration test bản ghi tổng hợp, nguồn/trang, dữ liệu thiếu, nhập lặp và không rò thống kê ngoài địa bàn thành khảo sát địa phương.
 
-**Kết quả triển khai 15/12/2026:** đã đối chiếu trực quan PDF Q&Me trang 2, 6, 9, 11 và 15, khóa catalog bằng SHA-256; CLI `market-reports` mặc định xem trước/rollback. Đã nạp thử/lặp 8 chỉ tiêu trên DB riêng `vmm_t03_test`; dân số, Q/A/C/D và số phiếu không thay đổi. Cỡ mẫu nghiên cứu 200 người lưu riêng, mẫu số chỉ tiêu để null khi nguồn không công bố rõ. 125 test backend qua. API tóm tắt khách hàng chưa triển khai, là công việc kế tiếp; chưa đánh hoàn thành tích hợp API.
+**Kết quả triển khai 15/12/2026:** đã đối chiếu trực quan PDF Q&Me trang 2, 6, 9, 11 và 15, khóa catalog bằng SHA-256; CLI `market-reports` mặc định xem trước/rollback. Đã nạp thử/lặp 8 chỉ tiêu trên DB riêng `vmm_t03_test`; dân số, Q/A/C/D và số phiếu không thay đổi. Cỡ mẫu nghiên cứu 200 người lưu riêng, mẫu số chỉ tiêu để null khi nguồn không công bố rõ. 125 test backend qua. API tóm tắt khách hàng đã triển khai ở mục kế tiếp; tích hợp giao diện còn chờ Tùng.
 
 **Đạt khi:** thống kê thứ cấp truy nguyên được và API phân biệt được tham khảo thị trường với khảo sát địa phương. Không có yêu cầu thu phiếu hay thư mục raw/survey.
 
@@ -263,12 +263,14 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `backend/app/api/v1/endpoints/survey.py`, `app/services/survey.py`, `app/schemas/survey.py`, `app/repositories/survey.py`; integration test mới của Tú. Frontend/client/mock thuộc Tùng.
 
-- [ ] Nhận mã phường hoặc cell_id tồn tại; mã sai trả 404.
-- [ ] Trả `sample_size=0`, `insufficient_sample=true`, `survey_status=not_collected`; các chỉ tiêu khảo sát địa phương trong needs/preferences/behavior là null kèm lý do.
-- [ ] Trả phần `reference_insights` riêng: chỉ tiêu, giá trị/đơn vị, phạm vi thực của nguồn, kỳ, cỡ mẫu nghiên cứu, phương pháp, nguồn/trang và giới hạn. Cỡ mẫu nguồn có tên riêng `study_sample_size`, không gán vào sample_size của địa bàn.
-- [ ] Dữ liệu tham khảo hiển thị như nhau ở các ô nếu dùng cùng báo cáo; ghi rõ không phải ước lượng riêng theo ô. Không trả lý do mua, tỷ lệ mua thường xuyên hay quãng đường đi bộ nếu tài liệu không đo.
-- [ ] Giao mẫu đủ tham khảo/không có tham khảo/mã sai cho Tùng; giao diện ghi rõ chưa khảo sát tại địa bàn và phần tham khảo ngoài nhóm.
-- [ ] Test sample_size luôn bằng 0, D không được suy từ nguồn, phạm vi/cỡ mẫu nguồn tách biệt và không làm hỏng survey/count.
+- [x] Nhận mã phường hoặc cell_id tồn tại; mã sai trả 404.
+- [x] Trả `sample_size=0`, `insufficient_sample=true`, `survey_status=not_collected`; các chỉ tiêu khảo sát địa phương trong needs/preferences/behavior là null kèm lý do.
+- [x] Trả phần `reference_insights` riêng: chỉ tiêu, giá trị/đơn vị, phạm vi thực của nguồn, kỳ, cỡ mẫu nghiên cứu, phương pháp, nguồn/trang và giới hạn. Cỡ mẫu nguồn có tên riêng `study_sample_size`, không gán vào sample_size của địa bàn.
+- [x] Dữ liệu tham khảo hiển thị như nhau ở các ô nếu dùng cùng báo cáo; ghi rõ không phải ước lượng riêng theo ô. Không trả lý do mua, tỷ lệ mua thường xuyên hay quãng đường đi bộ nếu tài liệu không đo.
+- [x] Chuẩn bị mẫu đủ tham khảo/không có tham khảo/mã sai và hợp đồng trong README cho Tùng; chưa xác nhận Tùng tích hợp hoặc hiển thị giao diện.
+- [x] Test sample_size luôn bằng 0, D không được suy từ nguồn, phạm vi/cỡ mẫu nguồn tách biệt và không làm hỏng survey/count.
+
+**Kết quả triển khai 15/12/2026:** endpoint/service/schema/repository đã có; 135 test backend qua. Gọi thử app trên DB riêng `vmm_t03_test`: phường/ô trả 200 với 8 tham khảo, mã sai trả 404; mẫu chưa có nguồn được mô phỏng không xóa dữ liệu. Mọi mẫu giữ số phiếu 0, D null và các trường địa phương null. Hợp đồng công khai trong README, response đầy đủ trong data/processed/api-examples (bị ignore). Chưa tích hợp client/mock/giao diện của Tùng; chưa phải kiểm tra trên bản triển khai HTTPS.
 
 **Đạt khi:** API công khai phản ánh đúng phạm vi thứ cấp; không đánh là đã khảo sát khách hàng Cầu Giấy.
 
@@ -481,8 +483,8 @@ Ba việc P1 trên đã giao cho Tú trong worklog, tổng **3 giờ ngoài 36 g
 - [ ] nạp đường chính OSM: đường có geometry thật, nguồn và độ phủ phục vụ A.
 - [ ] nạp dân số tỉnh và API vùng: dân số cùng kỳ/địa giới, tổng VN chỉ lập khi đủ điều kiện; API vùng lọc đúng cấp/cha, hồ sơ tỉnh/VN có `level` của từng chỉ tiêu.
 - [ ] tính Q/A/C và độ tin cậy: code/thành phần giải thích đã qua test, có phiên bản phương pháp; chưa đủ độ phủ dữ liệu thật và chưa bàn giao tích hợp với Ánh.
-- [x] chuẩn hóa báo cáo khách hàng phần dữ liệu: 8 chỉ tiêu thứ cấp có nguồn/trang/phạm vi/kỳ, nạp thử/lặp qua trên DB riêng; D null, số phiếu nhóm bằng 0; API tóm tắt còn ở công việc kế tiếp.
-- [ ] API thông tin khách hàng: API và mẫu bàn giao Tùng; khảo sát địa phương thiếu, reference_insights và study_sample_size tách biệt.
+- [x] chuẩn hóa báo cáo khách hàng phần dữ liệu: 8 chỉ tiêu thứ cấp có nguồn/trang/phạm vi/kỳ, nạp thử/lặp qua trên DB riêng; D null, số phiếu nhóm bằng 0; API tóm tắt đã có ở công việc kế tiếp; giao diện còn chờ tích hợp.
+- [x] API thông tin khách hàng phần backend: API và mẫu response đã chuẩn bị cho Tùng; khảo sát địa phương thiếu, reference_insights và study_sample_size tách biệt. Giao diện/chạy tích hợp với Tùng còn mở.
 - [ ] chuẩn hóa thương hiệu: brand/nguồn bảo toàn, quán chưa kiểm tra giữ unverified; Ánh có tập ID và giới hạn kiểm chứng thứ cấp.
 - [ ] đo thời gian phản hồi: median/p95 và lỗi được đo trên bản triển khai cuối, bối cảnh đầy đủ.
 - [ ] triển khai HTTPS và vận hành: link HTTPS kiểm tra từ máy ngoài, dữ liệu thật và phương án phục hồi đã kiểm tra.
