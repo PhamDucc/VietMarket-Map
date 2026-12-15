@@ -143,7 +143,7 @@ Quản lý token trong nhóm: chia sẻ qua kênh riêng, không dán vào chat 
 
 ## Nạp dữ liệu
 
-Lưới 250 m: sau khi nạp catalog T03, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem [bàn giao T04](docs/grid-T04.md). API lưới và giao diện được tích hợp riêng.
+Lưới 250 m: sau khi nạp catalog T03, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem bàn giao T04 (tài liệu cục bộ). API lưới và giao diện được tích hợp riêng.
 
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
 
@@ -169,7 +169,7 @@ Tải [tệp GeoTIFF](https://data.worldpop.org/GIS/Population/Global_2015_2030/
 docker compose exec backend python -m pipelines.run worldpop --ward-code 00166 --period 2025
 ```
 
-Chỉ upsert mã/kỳ WorldPop được chọn, không xóa kỳ khác hoặc dữ liệu tỉnh/VN. Số có dữ liệu mang nhãn **"Ước tính"** (`modeled`). Nếu có nodata trong phường, ghi population=null và coverage=partial; tổng ô có giá trị chỉ nằm trong log chẩn đoán. Không tự coi nodata là 0. Chi tiết chạy và bằng chứng: [T02](docs/scoped-imports-T02.md).
+Chỉ upsert mã/kỳ WorldPop được chọn, không xóa kỳ khác hoặc dữ liệu tỉnh/VN. Số có dữ liệu mang nhãn **"Ước tính"** (`modeled`). Nếu có nodata trong phường, ghi population=null và coverage=partial; tổng ô có giá trị chỉ nằm trong log chẩn đoán. Không tự coi nodata là 0. Chi tiết chạy và bằng chứng: T02 (tài liệu cục bộ).
 
 ### 3. Dân số công bố (nếu có nguồn thật; được ưu tiên hơn WorldPop)
 

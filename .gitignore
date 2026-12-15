@@ -24,3 +24,7 @@ Thumbs.db
 
 # Nội dung báo cáo tuần (bản nháp riêng của nhóm, không đưa lên GitHub)
 docs/reports/Nội dung báo cáo*.md
+
+# Ghi chú triển khai riêng từng bước PLAN-TU: chỉ lưu cục bộ.
+docs/*-T[0-9][0-9].md
+docs/data-contract-0002.md

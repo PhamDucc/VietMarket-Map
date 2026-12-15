@@ -2,7 +2,9 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 đã có pipeline theo mã phường, buffer 800 m, backup phục hồi thử và 61 test backend qua; chưa nghiệm thu dữ liệu phủ đủ vì Overpass lỗi và raster có nodata. Xem [bàn giao T02](scoped-imports-T02.md). T04 đã có lưới 82 ô và dân số theo ô có cờ thiếu trên DB riêng, 68 test backend qua; xem [bàn giao T04](grid-T04.md). T04 còn tích hợp consumer và chốt ô kề; T05–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem bàn giao T03 (tài liệu cục bộ). T02 đã có pipeline theo mã phường, buffer 800 m, backup phục hồi thử và 61 test backend qua; chưa nghiệm thu dữ liệu phủ đủ vì Overpass lỗi và raster có nodata. Xem bàn giao T02 (tài liệu cục bộ). T04 đã có lưới 82 ô và dân số theo ô có cờ thiếu trên DB riêng, 68 test backend qua; xem bàn giao T04 (tài liệu cục bộ). T04 còn tích hợp consumer và chốt ô kề; T05 đã hoàn thiện parser/loader và kiểm thử đường, 80 test backend qua; xem bàn giao T05 (tài liệu cục bộ). Độ phủ nguồn vẫn partial; T06–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+
+**Quy ước tài liệu:** các ghi chú triển khai riêng từng T01–T13 chỉ lưu cục bộ, không commit/push lên GitHub. GitHub giữ kế hoạch này và các tài liệu tổng quan; kết quả cần chia sẻ được tóm tắt trực tiếp tại đây hoặc trong tài liệu tổng quan.
 
 ## 1. Phạm vi và kết quả cần bàn giao
 
@@ -109,7 +111,7 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **Bằng chứng:** `alembic history/current`, kết quả test migration, schema và fixture tối thiểu cho Ánh. Ghi chi phí bổ sung nếu xử lý registry/loader vượt 3 giờ; không bớt test migration để giữ ước lượng.
 
-**Kết quả T01 ngày 15/12/2026:** migration `0002_spatial_market.py`, test `backend/tests/integration/test_migrations.py`, fixture seed tương thích và [hợp đồng bàn giao](data-contract-0002.md). Backend ruff/format/mypy qua; toàn bộ **39 test backend qua**, gồm 4 ca migration và các API cũ. DB test `vmm_t01_test` ở revision 0002, Alembic hiện có một head 0002. Không chạy upgrade trên DB dự án. Review/merge, tích hợp 0003 và kiểm tra EXPLAIN dữ liệu thật chưa thực hiện.
+**Kết quả T01 ngày 15/12/2026:** migration `0002_spatial_market.py`, test `backend/tests/integration/test_migrations.py`, fixture seed tương thích và hợp đồng bàn giao (tài liệu cục bộ). Backend ruff/format/mypy qua; toàn bộ **39 test backend qua**, gồm 4 ca migration và các API cũ. DB test `vmm_t01_test` ở revision 0002, Alembic hiện có một head 0002. Không chạy upgrade trên DB dự án. Review/merge, tích hợp 0003 và kiểm tra EXPLAIN dữ liệu thật chưa thực hiện.
 
 ### T02. Phạm vi Cầu Giấy và nạp lại dữ liệu có kiểm soát — P0, 1,5 giờ
 
@@ -129,7 +131,7 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **Đạt khi:** phạm vi hành chính là phường mục tiêu; POI vẫn phủ các vòng 800 m ở mép; nhập lại không nhân bản và không mất `brand`/xác minh; dữ liệu ngoài phạm vi không bị xóa; dân số ghi `modeled`.
 
-**Kết quả T02 ngày 15/12/2026:** xem [bàn giao và lệnh chạy](scoped-imports-T02.md). Trên DB riêng, raw cũ cho 596 POI trong buffer và 981 đường giao vùng tải; coverage=partial do thiếu bằng chứng bbox raw. WorldPop có 476/491 ô hợp lệ nên population=NULL, modeled, coverage=partial. Đã thử tải lại Overpass với POST/GET và endpoint dự phòng nhưng nguồn trả lỗi; không đánh đạt phủ đủ 800 m. Ruff/format/mypy và 61 test qua. DB dự án giữ nguyên và có backup đã thử phục hồi. Chưa nạp chính thức hoặc chốt nghiệm thu T02; T04 có thể chuẩn bị cấu trúc lưới, còn dân số theo ô cần giữ cờ thiếu dữ liệu.
+**Kết quả T02 ngày 15/12/2026:** xem bàn giao và lệnh chạy (tài liệu cục bộ). Trên DB riêng, raw cũ cho 596 POI trong buffer và 981 đường giao vùng tải; coverage=partial do thiếu bằng chứng bbox raw. WorldPop có 476/491 ô hợp lệ nên population=NULL, modeled, coverage=partial. Đã thử tải lại Overpass với POST/GET và endpoint dự phòng nhưng nguồn trả lỗi; không đánh đạt phủ đủ 800 m. Ruff/format/mypy và 61 test qua. DB dự án giữ nguyên và có backup đã thử phục hồi. Chưa nạp chính thức hoặc chốt nghiệm thu T02; T04 có thể chuẩn bị cấu trúc lưới, còn dân số theo ô cần giữ cờ thiếu dữ liệu.
 
 ### T03. Ranh giới tỉnh, mã chính thức và quan hệ hành chính — P0, 4 giờ
 
@@ -151,7 +153,7 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **Đạt khi:** số đơn vị khớp danh mục được kiểm tra; mã, cha, hiệu lực truy ngược được tới nguồn; không mất dữ liệu khi đổi mã; `/regions` lọc cấp đúng; thống kê vùng không đếm trùng các cấp.
 
-**Kết quả T03 ngày 15/12/2026:** xem [bàn giao và hướng dẫn chạy](admin-boundaries-T03.md). Đã nạp thử và chạy lại 36 đơn vị trên DB riêng, không đổi DB dự án. Đã bổ sung `poi_coverage_status` và ghi chú API; phần hiển thị thuộc Tùng còn mở. `valid_from` để NULL vì chưa xác minh hiệu lực hình học OSM; phiên bản ghi riêng mốc danh mục 2025 và mốc tải OSM 2026, chưa khẳng định chúng tương thích lịch sử. Hình `VN` union giữ các phần rời của nguồn; kiểm chứng đầy đủ đảo và diện tích đất liền chưa thực hiện. Vì vậy T03 chưa đánh hoàn tất nghiệm thu; phần nền đủ để tiếp tục T02.
+**Kết quả T03 ngày 15/12/2026:** xem bàn giao và hướng dẫn chạy (tài liệu cục bộ). Đã nạp thử và chạy lại 36 đơn vị trên DB riêng, không đổi DB dự án. Đã bổ sung `poi_coverage_status` và ghi chú API; phần hiển thị thuộc Tùng còn mở. `valid_from` để NULL vì chưa xác minh hiệu lực hình học OSM; phiên bản ghi riêng mốc danh mục 2025 và mốc tải OSM 2026, chưa khẳng định chúng tương thích lịch sử. Hình `VN` union giữ các phần rời của nguồn; kiểm chứng đầy đủ đảo và diện tích đất liền chưa thực hiện. Vì vậy T03 chưa đánh hoàn tất nghiệm thu; phần nền đủ để tiếp tục T02.
 
 ### T04. Lưới 250 m ổn định và dữ liệu dân số theo ô — P0, 3 giờ
 
@@ -171,19 +173,21 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **Đạt khi:** Ánh có ô, điểm đại diện, phiên bản, quan hệ cha và fixture tối thiểu; Tùng có mẫu GeoJSON để phát triển giao diện trong khi API lưới do Ánh hoàn thiện.
 
-**Kết quả T04 ngày 15/12/2026:** [bàn giao và lệnh chạy](grid-T04.md). Đã tạo/nạp lại 82 ô trên DB riêng; 70 ô có dân số, 5 ô nodata, 7 ô không nhận tâm pixel; các ô thiếu giữ NULL. Tổng 491 tâm, 476 hợp lệ, không cộng đôi. Có GeoJSON thật trong processed và fixture tổng hợp nhỏ trong tests/fixtures. Ruff/format/mypy và 68 test backend qua. DB dự án chưa thay đổi; tích hợp API/frontend, chốt ô kề với Ánh và nghiệm thu nguồn đầy đủ còn mở. Phần cấu trúc lưới đủ để tiếp tục T05; không đánh Q toàn vùng đủ dữ liệu.
+**Kết quả T04 ngày 15/12/2026:** bàn giao và lệnh chạy (tài liệu cục bộ). Đã tạo/nạp lại 82 ô trên DB riêng; 70 ô có dân số, 5 ô nodata, 7 ô không nhận tâm pixel; các ô thiếu giữ NULL. Tổng 491 tâm, 476 hợp lệ, không cộng đôi. Có GeoJSON thật trong processed và fixture tổng hợp nhỏ trong tests/fixtures. Ruff/format/mypy và 68 test backend qua. DB dự án chưa thay đổi; tích hợp API/frontend, chốt ô kề với Ánh và nghiệm thu nguồn đầy đủ còn mở. Phần cấu trúc lưới đủ để tiếp tục T05; không đánh Q toàn vùng đủ dữ liệu.
 
 ### T05. Nạp trục đường chính từ OSM — P0, 1 giờ
 
 **Phụ thuộc:** T01, vùng tải T02. **File dự kiến:** mở rộng `backend/pipelines/extract/osm.py`, `transform/osm.py`; thêm `load/roads.py`; nối `run.py`.
 
-- [ ] Chốt tập tag “trục đường chính”, đề xuất `primary`, `secondary`, `tertiary` và nhánh `_link`; ghi đây là quy tắc dự án, không suy ra khả năng đi bộ chỉ từ loại đường.
-- [ ] Tải đầy đủ geometry của way, không dùng `out center` như POI; lưu `osm_id`, `highway`, `name`, nguồn và ngày nguồn.
-- [ ] Chuẩn hóa LineString/MultiLineString, loại đối tượng rỗng/sai tọa độ; upsert theo mã OSM và giữ phạm vi nguồn.
-- [ ] Bảo đảm đường/điểm xe buýt ngoài ranh phường nhưng gần vị trí được tính. Khoảng cách gần nhất chỉ có ý nghĩa trong vùng dữ liệu đã thu thập; nếu cần mở rộng vùng tìm phải ghi lại độ phủ.
-- [ ] Có test parser và test nhập hai lần không tăng số bản ghi.
+- [x] Chốt sáu tag primary/secondary/tertiary và các nhánh _link trong parser; đây là quy tắc dự án, không suy khả năng đi bộ từ highway.
+- [x] Extractor dùng out geom meta, giữ toàn tuyến/ID/tên/loại/nguồn; ngày sửa OSM chỉ ghi khi raw có timestamp, không dùng ngày ETL thay thế.
+- [x] Chuẩn hóa MultiLineString, từ chối batch có tuyến lỗi/trùng trước khi ghi; upsert giữ phạm vi và không ghi đè nguồn khác. Bổ sung lọc giao dạng đoạn bằng ST_Relate thay vì dựa vào hình giao trung gian.
+- [x] Test đường và điểm buýt ngoài phường trong buffer vẫn nạp và đo khoảng cách; bàn giao giới hạn phạm vi T07. Raw vẫn partial, chưa chứng minh nguồn đầy đủ.
+- [x] Có test parser và nhập lặp, bảo toàn tuyến vắng/nguồn khác, tuyến nằm trong/cắt xuyên/dọc cạnh và chỉ chạm điểm.
 
 **Đạt khi:** T07 truy vấn được khoảng cách đến đường; bàn giao loại đường và độ phủ. Lớp line/bật tắt trên bản đồ vẫn là P1, chưa chuyển thành phần giao diện của Tú.
+
+**Kết quả T05 ngày 15/12/2026:** bàn giao T05 (tài liệu cục bộ). Parser đọc 10.167 way raw; nạp lại hai lần giữ 981 tuyến hợp lệ trên DB riêng, không nhân bản. Cả 981 tuyến thiếu timestamp sửa đối tượng trong raw nên observed_at=NULL; coverage vẫn partial. Ruff/format/mypy và 80 test backend qua. DB dự án không đổi. Phần code đủ bàn giao T07, độ phủ đầy đủ còn chờ T02; bước kế tiếp T06.
 
 ## 4. Ngày 2 — Dân số, chỉ số và báo cáo thị trường (15/12, 12,5 giờ)
 
