@@ -145,6 +145,21 @@ Quản lý token trong nhóm: chia sẻ qua kênh riêng, không dán vào chat 
 
 Lưới 250 m: sau khi nạp catalog chuẩn hóa mã và ranh giới hành chính, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem bàn giao dựng lưới 250 m và dân số theo ô (tài liệu cục bộ). API lưới và giao diện được tích hợp riêng.
 
+Đầu vào Q/A/C: chạy sau khi có lưới, dân số theo ô, POI và đường. Lệnh mặc định chỉ xem trước; đặt `DATABASE_URL` đúng DB cần nạp trước khi dùng `--apply`.
+
+```powershell
+docker compose exec backend python -m pipelines.run grid-indicators --ward-code 00166 --grid-version cg250-v1 --period 2025
+docker compose exec backend python -m pipelines.run grid-indicators --ward-code 00166 --grid-version cg250-v1 --period 2025 --apply
+# Phương án kiểm chứng riêng, không ghi đè kết quả gốc; có thể lặp các tùy chọn loại.
+docker compose exec backend python -m pipelines.run grid-indicators --exclude-poi-id node/123 --exclude-brand "Tên thương hiệu" --out /data/processed/grid-indicators-excluded.json
+```
+
+Phương pháp `grid-inputs-rank-min-v1` lưu thành phần vào `grid_metrics` và bốn chỉ tiêu `q_raw/a_raw/c_raw/d_raw` vào `indicator_values`. Consumer phải chọn đúng `cell_id`, `grid_version`, `period` và nguồn `grid-inputs:<mã phường>:<phiên bản lưới>:grid-inputs-rank-min-v1`; đọc metadata cùng chỉ tiêu. Bản ghi dân số WorldPop vẫn giữ phương pháp riêng `worldpop-center-utm48-v1`.
+
+Q kết hợp percentile dân số/trường/văn phòng theo trọng số 0,5/0,25/0,25 trên cùng tập ô đủ dữ liệu. A kết hợp hai khoảng cách gần nhất bằng trung bình của `400/(400+d)`; C cộng `1/(1+d/400)` cho quán cà phê trong 400 m. Đây là các giả thuyết thiết kế có phiên bản. Điểm đại diện được lấy từ lưới đã lưu; khoảng cách dùng geography theo mét. Tìm gần nhất tối đa 800 m, chỉ sáu loại đường chính và POI OSM; không phải khoảng cách đi bộ. Hàm `pipelines.load.grid_indicators.compute` cho phép loại OSM ID hoặc thương hiệu (khớp toàn bộ, bỏ khoảng trắng hai đầu và không phân biệt hoa/thường); chỉ C và tập đối thủ thay đổi.
+
+Coverage chọn lần tải gần nhất của từng lớp cho phường; phải có trạng thái complete và hình phủ toàn vùng tìm kiếm. Thiếu coverage, dân số hoặc khoảng cách cần thiết thì chỉ tiêu tương ứng giữ NULL. Các số đếm tìm thấy vẫn được lưu để đối soát, chỉ có ý nghĩa đầy đủ khi cờ coverage tương ứng hợp lệ. Metadata lưu batch/thời điểm OSM, kỳ/phương pháp dân số, tham số và lý do thiếu. D luôn NULL, `sample_size=0`, `survey_status=not_collected`. Pipeline chưa tính S hoặc phân loại độ tin cậy; Ánh tích hợp phần đó riêng. Kết quả thử hiện có 82 ô, Q/A/C đều NULL do OSM partial.
+
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
 
 ### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)

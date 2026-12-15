@@ -29,7 +29,7 @@ from pipelines.extract import population as population_extract
 from pipelines.extract import population_province as province_extract
 from pipelines.extract import worldpop as worldpop_extract
 from pipelines.load import admin_boundaries as admin_load
-from pipelines.load import common, seed_demo
+from pipelines.load import common, grid_indicators, seed_demo
 from pipelines.load import grid as grid_load
 from pipelines.load import osm as osm_load
 from pipelines.load import population as population_load
@@ -40,6 +40,27 @@ from pipelines.transform import admin_boundaries as admin_transform
 from pipelines.transform import osm as osm_transform
 
 DEFAULT_BBOX = "20.93,105.72,21.06,105.88"
+
+
+def run_grid_indicators(a: argparse.Namespace) -> None:
+    if a.apply and (a.exclude_poi_id or a.exclude_brand):
+        raise ValueError("Loại đối thủ chỉ dùng xem trước, không kết hợp --apply.")
+    with common.connect() as conn, conn.transaction(force_rollback=not a.apply):
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        conn.execute("SELECT pg_advisory_xact_lock(20251215,7)")
+        report = grid_indicators.compute(
+            conn,
+            a.ward_code,
+            a.grid_version,
+            a.period,
+            excluded_ids=tuple(a.exclude_poi_id),
+            excluded_brands=tuple(a.exclude_brand),
+        )
+        if a.apply:
+            grid_indicators.save(conn, report)
+        report["applied"] = a.apply
+    _write_report(a.out, report)
+    print(f"{'Đã nạp' if a.apply else 'Xem trước, rollback'} {len(report['cells'])} ô; log: {a.out}")
 
 
 def run_province_template(a: argparse.Namespace) -> None:
@@ -324,6 +345,16 @@ def main(argv: list[str] | None = None) -> None:
     bbox_default = os.getenv("BBOX") or None
     ward_default = os.getenv("WARD_CODE") or "00166"
     template_path = str(common.DATA_DIR / "population_template.csv")
+
+    p = sub.add_parser("grid-indicators", help="Q/A/C và metadata nguồn; mặc định xem trước")
+    p.add_argument("--ward-code", default=ward_default)
+    p.add_argument("--grid-version", default="cg250-v1")
+    p.add_argument("--period", default="2025")
+    p.add_argument("--exclude-poi-id", action="append", default=[], help="OSM ID, có thể lặp")
+    p.add_argument("--exclude-brand", action="append", default=[], help="thương hiệu, có thể lặp")
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/grid-indicators-report.json"))
+    p.set_defaults(func=run_grid_indicators)
 
     p = sub.add_parser("province-template", help="CSV mẫu dân số 34 tỉnh, số thập phân chuẩn")
     p.add_argument("--out", default=str(common.DATA_DIR / "processed/population-province-template.csv"))

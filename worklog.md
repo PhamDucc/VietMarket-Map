@@ -340,7 +340,7 @@ Mọi ca kiểm thử (tuần 4 mục 10) và tiêu chí nghiệm thu (tuần 5 
 | 14/12 | Tú | | |
 | 15/12 | Tùng | | |
 | 15/12 | Ánh | | |
-| 15/12 | Tú | | |
+| 15/12 | Tú | | Pipeline Q/A/C đã có code/test (107 test backend qua), nạp thử 82 ô trên DB riêng; OSM partial nên Q/A/C null, D chưa thu thập. Chưa tích hợp điểm S/API lưới. |
 | 16/12 | Tùng | | |
 | 16/12 | Ánh | | |
 | 16/12 | Tú | | |

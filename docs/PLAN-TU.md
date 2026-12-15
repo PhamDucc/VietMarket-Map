@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 98 test qua. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Các công việc tính chỉ số, thông tin khách hàng, thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** đã triển khai schema, ranh giới hành chính, phạm vi Cầu Giấy, lưới 250 m, đường chính OSM và dân số cấp tỉnh. Dữ liệu được nạp thử trên DB riêng `vmm_t03_test`; DB dự án chưa thay đổi. Bộ kiểm tra backend hiện có 107 test qua. Đã bổ sung pipeline đầu vào Q/A/C và metadata nguồn, nạp thử 82 ô; cả bốn chỉ số vẫn null do OSM partial và không khảo sát. Độ phủ OSM còn partial, raster có nodata, hiệu lực lịch sử của hình học còn cần đối soát. API lưới và giao diện còn chờ tích hợp; quy tắc ô kề cần thống nhất với Ánh. Phần schema còn chờ review/merge và tích hợp migration 0003. Pipeline tính chỉ số đã có code/test; dữ liệu Q/A/C đủ độ phủ và tích hợp với Ánh còn mở. Các công việc thông tin khách hàng, thương hiệu, đo hiệu năng, triển khai và CI còn mở. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 **Quy ước tài liệu:** ghi chú triển khai riêng từng công việc chỉ lưu cục bộ, không commit/push lên GitHub. GitHub giữ kế hoạch này và các tài liệu tổng quan. Nội dung tài liệu gọi công việc bằng tên đầy đủ để mọi thành viên hiểu được, không dùng mã bước viết tắt.
 
@@ -218,18 +218,20 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **File dự kiến:** `backend/pipelines/transform/grid_indicators.py`, `load/grid_indicators.py`, `pipelines/run.py`; `backend/tests/integration/test_grid_indicators.py`. Nếu cần repository đọc dữ liệu cho API lưới, Ánh viết trong vùng `grid` của mình.
 
-- [ ] Truy vấn theo điểm đại diện đã lưu ở dựng lưới 250 m và dân số theo ô, cùng bán kính và quy tắc trạng thái POI. Dùng `ST_DWithin(...::geography, ...::geography, 400)` để lọc, `ST_Distance` cho khoảng cách mét; đây là bán kính đường thẳng. Nguồn: [ST_DWithin](https://postgis.net/docs/ST_DWithin.html), [ST_Distance](https://postgis.net/docs/ST_Distance.html).
-- [ ] Lưu các thành phần giải thích: `population_cell`, `education_400m`, `office_400m`, `transit_400m`, `nearest_road_m`, `nearest_transit_m`, `competitors_400m`, số quán xác minh, trạng thái độ phủ, kỳ/ngày và nguồn mỗi thành phần.
-- [ ] **Q:** lưu dân số ô và số trường/văn phòng riêng; tính `q_raw` bằng 50% percentile dân số + 25% percentile trường + 25% percentile văn phòng theo mục 2.4. Đây là chỉ số thiết kế không đơn vị, không phải dân số hay số khách đã đo. Ánh percentile rank `q_raw` theo hợp đồng worklog mới trước khi tính S.
-- [ ] **A:** tính `a_raw = 0.5 * 400/(400 + nearest_road_m) + 0.5 * 400/(400 + nearest_transit_m)`, càng gần càng lớn. Hệ số 0,5 và mốc 400 m là giả thuyết thiết kế đã ghi ở mục 2.4; lưu cả hai khoảng cách để đổi cách tính được. Thiếu một lớp thì A null, không tự thay khoảng cách bằng 0.
-- [ ] **C:** tính `c_raw = sum(1/(1 + distance_m/400))` trên các quán còn hoạt động hoặc chưa xác minh trong bán kính 400 m; quán càng gần càng nặng, quán ngoài vùng không tính. Giữ số quán chưa trọng số để API hiển thị.
+- [x] Truy vấn theo điểm đại diện đã lưu ở dựng lưới 250 m và dân số theo ô, cùng bán kính và quy tắc trạng thái POI. Dùng `ST_DWithin(...::geography, ...::geography, 400)` để lọc, `ST_Distance` cho khoảng cách mét; đây là bán kính đường thẳng. Nguồn: [ST_DWithin](https://postgis.net/docs/ST_DWithin.html), [ST_Distance](https://postgis.net/docs/ST_Distance.html).
+- [x] Lưu các thành phần giải thích: `population_cell`, `education_400m`, `office_400m`, `transit_400m`, `nearest_road_m`, `nearest_transit_m`, `competitors_400m`, số quán xác minh, trạng thái độ phủ, kỳ/ngày và nguồn mỗi thành phần.
+- [x] **Q:** lưu dân số ô và số trường/văn phòng riêng; tính `q_raw` bằng 50% percentile dân số + 25% percentile trường + 25% percentile văn phòng theo mục 2.4. Đây là chỉ số thiết kế không đơn vị, không phải dân số hay số khách đã đo. Ánh percentile rank `q_raw` theo hợp đồng worklog mới trước khi tính S.
+- [x] **A:** tính `a_raw = 0.5 * 400/(400 + nearest_road_m) + 0.5 * 400/(400 + nearest_transit_m)`, càng gần càng lớn. Hệ số 0,5 và mốc 400 m là giả thuyết thiết kế đã ghi ở mục 2.4; lưu cả hai khoảng cách để đổi cách tính được. Thiếu một lớp thì A null, không tự thay khoảng cách bằng 0.
+- [x] **C:** tính `c_raw = sum(1/(1 + distance_m/400))` trên các quán còn hoạt động hoặc chưa xác minh trong bán kính 400 m; quán càng gần càng nặng, quán ngoài vùng không tính. Giữ số quán chưa trọng số để API hiển thị.
 - [ ] Thống nhất danh mục đối thủ đồ uống mang đi. Pipeline hiện chỉ có `amenity=cafe`, chưa thể tự coi đã phủ đủ quán trà; ghi độ phủ thực tế hoặc bổ sung tag theo quy tắc đã kiểm tra.
-- [ ] Đếm số quán `confirmed_open` trên tổng quán đang được tính C cho tỷ lệ xác minh; không dùng số trường/văn phòng làm mẫu số. Nếu không có quán, trả cả tử/mẫu và tỷ lệ null để Ánh xử lý, không gán tùy tiện 100%.
-- [ ] Phân biệt “không tìm thấy trong dữ liệu phủ đủ vùng” với “chưa tải nguồn”. A gần nhất trong vùng tải phải có cờ giới hạn phạm vi; không khẳng định đó là điểm gần nhất toàn bộ thực tế.
-- [ ] Tạo một hàm/truy vấn dùng chung hỗ trợ tập POI loại trừ theo ID/brand để Ánh kiểm chứng chuỗi mà không xóa POI thật và không phải tự viết lại công thức C.
-- [ ] Upsert chỉ tiêu đúng ô/kỳ/phiên bản; lưu nguồn tổng hợp và metadata. Tính theo đợt thống nhất, không để nửa số ô có kết quả mới và nửa còn lại giữ kết quả cũ khi lỗi.
-- [ ] Test điểm ở trong/ngoài 400 m, tại tâm, trên biên; một quán không bị nhân lên bởi JOIN với nhiều trường/đường; đường gần hơn tăng A; đối thủ gần hơn tăng C; null/zero; loại chuỗi chỉ ảnh hưởng tập đối thủ yêu cầu.
-- [ ] Test thống kê vùng không cộng trùng tỉnh/phường/VN; test dữ liệu ở mép phường vẫn nhận quán trong vùng đệm.
+- [x] Đếm số quán `confirmed_open` trên tổng quán đang được tính C cho tỷ lệ xác minh; không dùng số trường/văn phòng làm mẫu số. Nếu không có quán, trả cả tử/mẫu và tỷ lệ null để Ánh xử lý, không gán tùy tiện 100%.
+- [x] Phân biệt “không tìm thấy trong dữ liệu phủ đủ vùng” với “chưa tải nguồn”. A gần nhất trong vùng tải phải có cờ giới hạn phạm vi; không khẳng định đó là điểm gần nhất toàn bộ thực tế.
+- [x] Tạo một hàm/truy vấn dùng chung hỗ trợ tập POI loại trừ theo ID/brand để Ánh kiểm chứng chuỗi mà không xóa POI thật và không phải tự viết lại công thức C.
+- [x] Upsert chỉ tiêu đúng ô/kỳ/phiên bản; lưu nguồn tổng hợp và metadata. Tính theo đợt thống nhất, không để nửa số ô có kết quả mới và nửa còn lại giữ kết quả cũ khi lỗi.
+- [x] Test điểm ở trong/ngoài 400 m, tại tâm, trên biên; một quán không bị nhân lên bởi JOIN với nhiều trường/đường; đường gần hơn tăng A; đối thủ gần hơn tăng C; null/zero; loại chuỗi chỉ ảnh hưởng tập đối thủ yêu cầu.
+- [x] Test thống kê vùng không cộng trùng tỉnh/phường/VN; test dữ liệu ở mép phường vẫn nhận quán trong vùng đệm.
+
+**Kết quả triển khai 15/12/2026:** `grid-indicators` đã có chế độ xem trước/ghi DB, phương pháp `grid-inputs-rank-min-v1`; hàm `compute` hỗ trợ loại OSM ID/thương hiệu, chỉ cho xem trước khi loại. Chạy trên DB riêng `vmm_t03_test`: 82 dòng thành phần và 328 chỉ tiêu; cả Q/A/C/D đều null, do OSM partial và D chưa thu thập. Có 70 ô đủ dân số nhưng chưa đủ điều kiện Q. Thành phần đếm được chỉ là tập đã có trong nguồn khi coverage thiếu. 107 test backend qua; chưa tính S, phân loại độ tin cậy hoặc tích hợp API lưới. Danh mục ngoài `amenity=cafe` còn chờ thống nhất; chưa đạt dữ liệu Q/A/C đầy đủ.
 
 **Đạt khi:** Ánh nhận các chỉ số, thành phần, nguồn, phương pháp và metadata tin cậy; có kết quả fixture biết trước; rerun cho cùng đầu vào ra cùng kết quả. Chưa có dữ liệu thật vẫn bàn giao code/test, nhưng tách rõ trạng thái “pipeline xong” và “đã nạp thật”.
 
@@ -407,7 +409,7 @@ docker compose exec frontend mypy
 docker compose exec frontend pytest -m "not backend"
 ```
 
-Các lệnh pipeline mới như `grid`, `market-reports`, `population-province` trong tài liệu này là **đầu ra cần xây dựng**, chưa phải lệnh đã có. CLI hiện chỉ có `osm`, `worldpop`, `population-template`, `population`, `seed-demo`.
+CLI đã có `admin`, `grid`, `grid-indicators`, `province-template`, `province-population`, `osm`, `worldpop`, `population-template`, `population`, `seed-demo`. Lệnh `market-reports` còn là đầu ra cần xây dựng.
 
 ### 7.2. Bằng chứng tối thiểu mỗi lần bàn giao
 
@@ -476,7 +478,7 @@ Ba việc P1 trên đã giao cho Tú trong worklog, tổng **3 giờ ngoài 36 g
 - [ ] dựng lưới 250 m và dân số theo ô: ô 250 m có ID ổn định, phần biên và tổng dân số kiểm tra được.
 - [ ] nạp đường chính OSM: đường có geometry thật, nguồn và độ phủ phục vụ A.
 - [ ] nạp dân số tỉnh và API vùng: dân số cùng kỳ/địa giới, tổng VN chỉ lập khi đủ điều kiện; API vùng lọc đúng cấp/cha, hồ sơ tỉnh/VN có `level` của từng chỉ tiêu.
-- [ ] tính Q/A/C và độ tin cậy: Q/A/C và thành phần giải thích qua test, có phiên bản phương pháp.
+- [ ] tính Q/A/C và độ tin cậy: code/thành phần giải thích đã qua test, có phiên bản phương pháp; chưa đủ độ phủ dữ liệu thật và chưa bàn giao tích hợp với Ánh.
 - [ ] chuẩn hóa báo cáo khách hàng: thống kê thứ cấp có nguồn/trang/phạm vi/kỳ; D null, số phiếu nhóm bằng 0; không tạo phiếu từ báo cáo.
 - [ ] API thông tin khách hàng: API và mẫu bàn giao Tùng; khảo sát địa phương thiếu, reference_insights và study_sample_size tách biệt.
 - [ ] chuẩn hóa thương hiệu: brand/nguồn bảo toàn, quán chưa kiểm tra giữ unverified; Ánh có tập ID và giới hạn kiểm chứng thứ cấp.
