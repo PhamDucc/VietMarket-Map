@@ -26,18 +26,42 @@ from shapely import wkb
 from pipelines.extract import admin_boundaries as admin_extract
 from pipelines.extract import osm as osm_extract
 from pipelines.extract import population as population_extract
+from pipelines.extract import population_province as province_extract
 from pipelines.extract import worldpop as worldpop_extract
 from pipelines.load import admin_boundaries as admin_load
 from pipelines.load import common, seed_demo
 from pipelines.load import grid as grid_load
 from pipelines.load import osm as osm_load
 from pipelines.load import population as population_load
+from pipelines.load import population_province as province_load
 from pipelines.load.roads import load_roads
 from pipelines.load.scope import record_coverage, ward_scope
 from pipelines.transform import admin_boundaries as admin_transform
 from pipelines.transform import osm as osm_transform
 
 DEFAULT_BBOX = "20.93,105.72,21.06,105.88"
+
+
+def run_province_template(a: argparse.Namespace) -> None:
+    province_extract.export_template(Path(a.out))
+    print(f"Đã xuất CSV mẫu 34 mã tỉnh: {a.out}")
+
+
+def run_province(a: argparse.Namespace) -> None:
+    path = Path(a.input)
+    rows, reconciliation = (
+        province_extract.read_nso_xlsx(path)
+        if path.suffix.lower() == ".xlsx"
+        else (province_extract.read_csv(path), {})
+    )
+    provenance = {"file": path.name, "sha256": _sha256(path), "reconciliation": reconciliation}
+    with common.connect() as conn, conn.transaction(force_rollback=not a.apply):
+        report = province_load.load(conn, rows, provenance)
+        report["applied"] = a.apply
+    _write_report(a.out, report)
+    print(
+        f"{'Đã nạp' if a.apply else 'Xem trước, rollback'} {len(rows)} tỉnh; VN={report['national_population']}; log: {a.out}"
+    )
 
 
 def run_grid(a: argparse.Namespace) -> None:
@@ -300,6 +324,15 @@ def main(argv: list[str] | None = None) -> None:
     bbox_default = os.getenv("BBOX") or None
     ward_default = os.getenv("WARD_CODE") or "00166"
     template_path = str(common.DATA_DIR / "population_template.csv")
+
+    p = sub.add_parser("province-template", help="CSV mẫu dân số 34 tỉnh, số thập phân chuẩn")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/population-province-template.csv"))
+    p.set_defaults(func=run_province_template)
+    p = sub.add_parser("province-population", help="dân số cấp tỉnh từ CSV/XLSX NSO; mặc định rollback")
+    p.add_argument("input", nargs="?", default=str(common.RAW_DIR / "population/dan_so_34_tinh_2025.xlsx"))
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/population-province-report.json"))
+    p.set_defaults(func=run_province)
 
     p = sub.add_parser("grid", help="lưới 250 m và dân số theo ô; mặc định dry-run")
     p.add_argument("--ward-code", default=ward_default)

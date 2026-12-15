@@ -1,5 +1,6 @@
 """Nghiệp vụ địa bàn: GeoJSON để tô màu, hồ sơ khu vực kèm ghi chú dữ liệu thiếu."""
 
+import json
 from typing import Any
 
 from app.db.session import Row
@@ -39,6 +40,15 @@ def data_notes(r: Row) -> list[str]:
         notes.append("Dân số là dữ liệu demo, không dùng để kết luận.")
     elif r["pop_status"] == "modeled":
         notes.append("Dân số là ước tính từ mô hình, không phải số kiểm đếm.")
+    if r.get("pop_quality_flag"):
+        quality = json.loads(r["pop_quality_flag"])
+        notes.append("Dân số trung bình theo nguồn công bố; chưa xác nhận trạng thái sơ bộ/chính thức.")
+        if r.get("level") == "quoc_gia":
+            notes.append("Tổng dẫn xuất từ các tỉnh cùng kỳ, không phải bản sao dòng cả nước công bố.")
+            if quality.get("missing_codes"):
+                notes.append(
+                    f"Thiếu {len(quality['missing_codes'])} tỉnh trong batch; không công bố tổng một phần."
+                )
     if r["demand_index"] is None:
         notes.append("Chưa có khảo sát nhu cầu khách hàng.")
     if r["n_poi"] and r["n_verified"] == 0:

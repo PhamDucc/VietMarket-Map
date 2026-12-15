@@ -143,7 +143,7 @@ Quản lý token trong nhóm: chia sẻ qua kênh riêng, không dán vào chat 
 
 ## Nạp dữ liệu
 
-Lưới 250 m: sau khi nạp catalog T03, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem bàn giao T04 (tài liệu cục bộ). API lưới và giao diện được tích hợp riêng.
+Lưới 250 m: sau khi nạp catalog chuẩn hóa mã và ranh giới hành chính, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem bàn giao dựng lưới 250 m và dân số theo ô (tài liệu cục bộ). API lưới và giao diện được tích hợp riêng.
 
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
 
@@ -157,7 +157,7 @@ docker compose exec backend python -m pipelines.run osm --probe   # xem cấp OS
 docker compose exec backend python -m pipelines.run osm
 ```
 
-- `osm` giữ ranh giới T03 theo mã phường, tải POI/đường và lọc vùng đệm 800 m. Upsert giữ ID, brand và bằng chứng xác minh; không xóa đối tượng vắng trong lần tải hoặc dữ liệu ngoài phạm vi. Dữ liệu demo được giữ nguyên để tránh xóa ngầm; xem `has_demo` trước khi chụp kết quả.
+- `osm` giữ ranh giới chuẩn hóa mã và ranh giới hành chính theo mã phường, tải POI/đường và lọc vùng đệm 800 m. Upsert giữ ID, brand và bằng chứng xác minh; không xóa đối tượng vắng trong lần tải hoặc dữ liệu ngoài phạm vi. Dữ liệu demo được giữ nguyên để tránh xóa ngầm; xem `has_demo` trước khi chụp kết quả.
 - BBOX nhỏ hơn vùng đệm được ghi partial. Nạp từ `--input <Overpass JSON>` và `--roads-input <Overpass JSON>` cũng ghi partial vì raw cũ thiếu bằng chứng khung tải. GeoJSON không dùng cho hai tham số này.
 - Overpass quá tải: chạy lại sau; không thu nhỏ BBOX rồi coi vùng đệm đã phủ đủ. Kết quả có `remark` bị từ chối. Báo cáo ở `data/processed/`, raw đợt tải ở `data/raw/osm/`.
 
@@ -169,9 +169,21 @@ Tải [tệp GeoTIFF](https://data.worldpop.org/GIS/Population/Global_2015_2030/
 docker compose exec backend python -m pipelines.run worldpop --ward-code 00166 --period 2025
 ```
 
-Chỉ upsert mã/kỳ WorldPop được chọn, không xóa kỳ khác hoặc dữ liệu tỉnh/VN. Số có dữ liệu mang nhãn **"Ước tính"** (`modeled`). Nếu có nodata trong phường, ghi population=null và coverage=partial; tổng ô có giá trị chỉ nằm trong log chẩn đoán. Không tự coi nodata là 0. Chi tiết chạy và bằng chứng: T02 (tài liệu cục bộ).
+Chỉ upsert mã/kỳ WorldPop được chọn, không xóa kỳ khác hoặc dữ liệu tỉnh/VN. Số có dữ liệu mang nhãn **"Ước tính"** (`modeled`). Nếu có nodata trong phường, ghi population=null và coverage=partial; tổng ô có giá trị chỉ nằm trong log chẩn đoán. Không tự coi nodata là 0. Chi tiết chạy và bằng chứng: giới hạn phạm vi Cầu Giấy và nạp dữ liệu (tài liệu cục bộ).
 
 ### 3. Dân số công bố (nếu có nguồn thật; được ưu tiên hơn WorldPop)
+
+Với dân số **cấp tỉnh**, sau khi đã nạp catalog chuẩn hóa mã và ranh giới hành chính:
+
+```bash
+docker compose exec backend python -m pipelines.run province-template
+docker compose exec backend python -m pipelines.run province-population          # xem trước, rollback
+docker compose exec backend python -m pipelines.run province-population --apply
+```
+
+Input mặc định là `data/raw/population/dan_so_34_tinh_2025.xlsx`. Cũng nhận đường dẫn CSV với cột `geo_code,period,population,unit,source_id,source_url,geography_version,source_note`; giữ mã có số 0 đầu, dấu chấm thập phân, không dấu nhóm nghìn. Template và báo cáo đối soát ở `data/processed/`. Chỉ đủ 34 tỉnh cùng kỳ/nguồn/địa giới mới ghi tổng VN; nguồn tổng dẫn xuất tách riêng và ghi chênh lệch với dòng cả nước công bố. Batch thiếu trả tổng NULL. Không phân bổ dân số tỉnh xuống phường/ô.
+
+API vùng trả cùng một kỳ cho tỉnh/VN, bổ sung `parent_code`, `pop_level`, `pop_unit`, `pop_geography_version`, `pop_quality_flag`. Tỉnh thiếu trong batch mới không được lấp bằng năm hoặc batch cũ; hồ sơ ghi rõ nguồn và lý do thiếu. Số từ bản xuất được đánh observed nhưng trạng thái sơ bộ/chính thức của bộ hiện có chưa được xác nhận. Lệnh nhập tay cũ bên dưới vẫn dành cho dữ liệu theo hợp đồng cũ:
 
 ```bash
 docker compose exec backend python -m pipelines.run population-template
