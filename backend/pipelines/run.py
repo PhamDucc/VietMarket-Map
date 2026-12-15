@@ -16,9 +16,12 @@ import datetime
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
+
+from shapely import wkb
 
 from pipelines.extract import admin_boundaries as admin_extract
 from pipelines.extract import osm as osm_extract
@@ -26,6 +29,7 @@ from pipelines.extract import population as population_extract
 from pipelines.extract import worldpop as worldpop_extract
 from pipelines.load import admin_boundaries as admin_load
 from pipelines.load import common, seed_demo
+from pipelines.load import grid as grid_load
 from pipelines.load import osm as osm_load
 from pipelines.load import population as population_load
 from pipelines.load.roads import load_roads
@@ -34,6 +38,37 @@ from pipelines.transform import admin_boundaries as admin_transform
 from pipelines.transform import osm as osm_transform
 
 DEFAULT_BBOX = "20.93,105.72,21.06,105.88"
+
+
+def run_grid(a: argparse.Namespace) -> None:
+    with common.connect() as conn, conn.transaction(force_rollback=not a.apply):
+        report = grid_load.build_grid(conn, a.ward_code, a.grid_version)
+        report["applied"] = a.apply
+        if not a.skip_population:
+            tif = Path(a.tif)
+            named_year = re.search(r"vnm_pop_(\d{4})_", tif.name)
+            if not re.fullmatch(r"\d{4}", a.period) or (named_year and named_year[1] != a.period):
+                raise ValueError("Kỳ WorldPop phải là năm bốn chữ số và khớp năm trong tên raster nguồn.")
+            geom_row = conn.execute(
+                "SELECT ST_AsBinary(geom) FROM admin_units WHERE geo_code=%s", (a.ward_code,)
+            ).fetchone()
+            assert geom_row is not None
+            groups = worldpop_extract.grid_populations(tif, wkb.loads(bytes(geom_row[0])))
+            common.ensure_sources(conn, ["worldpop"])
+            provenance = {
+                "raster_file": tif.name,
+                "raster_sha256": _sha256(tif),
+                "period": a.period,
+                "grid_source_id": report["source_id"],
+                "method_version": "worldpop-center-utm48-v1",
+            }
+            report["population"] = grid_load.save_population(
+                conn, a.ward_code, a.grid_version, a.period, groups, provenance
+            )
+        geojson = grid_load.export_geojson(conn, a.ward_code, a.grid_version)
+    _write_report(a.out, report)
+    _write_report(a.geojson, geojson)
+    print(f"{'Đã nạp' if a.apply else 'Xem trước, rollback'}: {report['cells']} ô; log: {a.out}")
 
 
 def run_admin(a: argparse.Namespace) -> None:
@@ -265,6 +300,21 @@ def main(argv: list[str] | None = None) -> None:
     bbox_default = os.getenv("BBOX") or None
     ward_default = os.getenv("WARD_CODE") or "00166"
     template_path = str(common.DATA_DIR / "population_template.csv")
+
+    p = sub.add_parser("grid", help="lưới 250 m và dân số theo ô; mặc định dry-run")
+    p.add_argument("--ward-code", default=ward_default)
+    p.add_argument("--grid-version", default="cg250-v1")
+    p.add_argument(
+        "--tif",
+        default=os.getenv("WORLDPOP_TIF")
+        or str(common.RAW_DIR / "population" / worldpop_extract.DEFAULT_TIF_NAME),
+    )
+    p.add_argument("--period", default="2025")
+    p.add_argument("--skip-population", action="store_true")
+    p.add_argument("--apply", action="store_true")
+    p.add_argument("--out", default=str(common.DATA_DIR / "processed/grid-import-report.json"))
+    p.add_argument("--geojson", default=str(common.DATA_DIR / "processed/grid-cau-giay.geojson"))
+    p.set_defaults(func=run_grid)
 
     p = sub.add_parser("admin", help="đối chiếu/nạp 34 tỉnh + Cầu Giấy + VN; mặc định rollback")
     p.add_argument("--raw-dir", default=str(common.RAW_DIR / "admin"))

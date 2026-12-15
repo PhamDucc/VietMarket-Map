@@ -1,0 +1,101 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                105,
+                20.799879377
+              ],
+              [
+                105,
+                20.802138342
+              ],
+              [
+                105.002402341,
+                20.802138325
+              ],
+              [
+                105.002402305,
+                20.79987936
+              ],
+              [
+                105,
+                20.799879377
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "cell_id": "GRID:TEST-WARD:fixture-v1:9200:2000",
+        "geo_code": "TEST-WARD",
+        "grid_version": "fixture-v1",
+        "row_index": 9200,
+        "col_index": 2000,
+        "representative_point": {
+          "type": "Point",
+          "coordinates": [
+            105.001201162,
+            20.801008855
+          ]
+        },
+        "area_m2": 62500,
+        "synthetic": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                105.002402305,
+                20.79987936
+              ],
+              [
+                105.002402341,
+                20.802138325
+              ],
+              [
+                105.003363277,
+                20.802138309
+              ],
+              [
+                105.003363227,
+                20.799879344
+              ],
+              [
+                105.002402305,
+                20.79987936
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "cell_id": "GRID:TEST-WARD:fixture-v1:9200:2001",
+        "geo_code": "TEST-WARD",
+        "grid_version": "fixture-v1",
+        "row_index": 9200,
+        "col_index": 2001,
+        "representative_point": {
+          "type": "Point",
+          "coordinates": [
+            105.002882788,
+            20.801008835
+          ]
+        },
+        "area_m2": 25000,
+        "synthetic": true
+      }
+    }
+  ]
+}

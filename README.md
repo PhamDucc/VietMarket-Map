@@ -143,6 +143,8 @@ Quản lý token trong nhóm: chia sẻ qua kênh riêng, không dán vào chat 
 
 ## Nạp dữ liệu
 
+Lưới 250 m: sau khi nạp catalog T03, dùng `python -m pipelines.run grid` để xem trước và `grid --apply` để ghi vào DB đang chọn. Lệnh xuất GeoJSON và dân số theo ô có cờ thiếu; xem [bàn giao T04](docs/grid-T04.md). API lưới và giao diện được tích hợp riêng.
+
 Mọi pipeline chạy trong container backend theo dạng `python -m pipelines.run <nguồn>`. Mỗi bản ghi được gắn nguồn và trạng thái (`observed`, `modeled`, `survey`, `demo`).
 
 ### 1. Ranh giới xã/phường và điểm quan tâm (OpenStreetMap)

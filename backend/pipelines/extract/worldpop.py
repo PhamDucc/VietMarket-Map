@@ -31,8 +31,8 @@ class RasterCoverageError(ValueError):
         super().__init__(f"WorldPop thiếu ô hợp lệ: {valid}/{total}; không thay nodata bằng 0.")
 
 
-def ward_population(src: DatasetReader, geom: BaseGeometry) -> tuple[float, int]:
-    """Tổng dân số các ô có tâm nằm trong ranh giới, và số ô đã cộng."""
+def read_ward_pixels(src: DatasetReader, geom: BaseGeometry):
+    """Cùng một mask tâm pixel cho tổng phường và phân bổ theo ô."""
     minx, miny, maxx, maxy = geom.bounds
     w = from_bounds(minx, miny, maxx, maxy, src.transform)
     win = Window(
@@ -46,9 +46,37 @@ def ward_population(src: DatasetReader, geom: BaseGeometry) -> tuple[float, int]
     valid = inside & np.isfinite(arr) & (arr >= 0)
     if src.nodata is not None:
         valid &= arr != src.nodata
+    return arr, inside, valid, win
+
+
+def ward_population(src: DatasetReader, geom: BaseGeometry) -> tuple[float, int]:
+    """Tổng dân số các ô có tâm nằm trong ranh giới, và số ô đã cộng."""
+    arr, inside, valid, _ = read_ward_pixels(src, geom)
     if not inside.any() or np.any(inside & ~valid):
         raise RasterCoverageError(int(inside.sum()), int(valid.sum()), float(arr[valid].sum()))
     return float(arr[valid].sum()), int(inside.sum())
+
+
+def grid_populations(tif: Path, geom: BaseGeometry):
+    """Chuyển tâm pixel sang UTM48N một lần rồi gán duy nhất bằng floor."""
+    from rasterio.transform import xy
+    from rasterio.warp import transform
+
+    from pipelines.transform.grid import aggregate_pixels
+
+    with rasterio.open(tif) as src:
+        if not src.crs or src.crs.to_epsg() != 4326 or src.transform.b or src.transform.d:
+            raise ValueError("Cần raster EPSG:4326 không xoay.")
+        arr, inside, valid, win = read_ward_pixels(src, geom)
+        rows, cols = np.nonzero(inside)
+        if not len(rows):
+            return {}
+        xs, ys = xy(src.window_transform(win), rows, cols, offset="center")
+        east, north = transform(src.crs, "EPSG:32648", xs, ys)
+        return aggregate_pixels(
+            (x, y, float(arr[r, c]) if valid[r, c] else None)
+            for x, y, r, c in zip(east, north, rows, cols, strict=True)
+        )
 
 
 def populations(tif: Path, units: list[tuple[str, str, bytes]]) -> Iterator[tuple[str, str, float, int]]:

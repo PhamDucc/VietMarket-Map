@@ -2,7 +2,7 @@
 
 Ngày lập: **14/12/2026**. Nguồn phạm vi: [worklog.md](../worklog.md), mục “Lê Đình Tú: dữ liệu và triển khai”; yêu cầu nghiệm thu: [PLAN.md](../PLAN.md) và [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
-**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 đã có pipeline theo mã phường, buffer 800 m, backup phục hồi thử và 61 test backend qua; chưa nghiệm thu dữ liệu phủ đủ vì Overpass lỗi và raster có nodata. Xem [bàn giao T02](scoped-imports-T02.md). T04–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
+**Trạng thái cập nhật 15/12/2026:** T01 đã triển khai migration 0002. T03 đã có pipeline, catalog mã và kiểm thử; dữ liệu thật đã nạp thử trên DB riêng `vmm_t03_test`, chưa nạp DB dự án. T03 còn đối soát hiệu lực/phiên bản hình học và tích hợp frontend; xem [bàn giao T03](admin-boundaries-T03.md). T02 đã có pipeline theo mã phường, buffer 800 m, backup phục hồi thử và 61 test backend qua; chưa nghiệm thu dữ liệu phủ đủ vì Overpass lỗi và raster có nodata. Xem [bàn giao T02](scoped-imports-T02.md). T04 đã có lưới 82 ô và dân số theo ô có cờ thiếu trên DB riêng, 68 test backend qua; xem [bàn giao T04](grid-T04.md). T04 còn tích hợp consumer và chốt ô kề; T05–T13 còn mở. T01 còn chờ review/merge và tích hợp migration 0003 của Ánh. Những lựa chọn ghi “đề xuất” chưa phải quyết định đã có trong báo cáo.
 
 ## 1. Phạm vi và kết quả cần bàn giao
 
@@ -157,19 +157,21 @@ Hiện `indicator_values.geo_code` có khóa ngoại tới `admin_units.geo_code
 
 **Phụ thuộc:** T01, T03. **File dự kiến:** `backend/pipelines/transform/grid.py`, `load/grid.py`, `run.py`; mở rộng bộ đọc WorldPop; test lưới/raster.
 
-- [ ] Ghi `grid_version`, CRS EPSG:32648, kích thước 250 m và gốc lưới cố định vào metadata; `cell_id` được tạo từ mã phường, phiên bản, hàng/cột, không từ thứ tự chạy hay số thứ tự trong danh sách.
-- [ ] Chuyển ranh giới sang CRS mét bằng `ST_Transform`, tạo ô vuông với `ST_SquareGrid`, lọc ô có phần giao diện tích dương rồi chuyển kết quả về 4326. `ST_SquareGrid` dùng hệ tọa độ của đầu vào; `ST_SetSRID` chỉ gán nhãn, không chuyển tọa độ. Nguồn: [ST_SquareGrid](https://postgis.net/docs/ST_SquareGrid.html), [ST_Transform](https://postgis.net/docs/ST_Transform.html).
-- [ ] Lưu geometry giao với phường để phần biên không tràn ngoài vùng phân tích. Ô bên trong vẫn vuông 250 m; ô biên bị cắt phải có diện tích thực, không bị test ép thành 62.500 m².
-- [ ] Định nghĩa điểm đại diện duy nhất cho Q/A/C: tâm ô đầy đủ nếu nằm trong phần được giữ; nếu không, điểm nằm trong phần ô bị cắt. Lưu điểm đó để Ánh dùng cùng quy tắc.
+- [x] Lưu phiên bản/CRS/gốc (0,0)/kích thước trong metadata nguồn; ID theo mã phường, phiên bản, hàng/cột.
+- [x] ST_Transform → ST_SquareGrid trong EPSG:32648 → cắt phần giao diện tích dương → lưu EPSG:4326.
+- [x] Lưu geometry phần giao, kiểm tra ô trong 250 m và ô biên theo diện tích thực; không ép ô biên đủ 62.500 m².
+- [x] Lưu điểm đại diện: tâm ô đầy đủ nếu được phần giao bao phủ, nếu không PointOnSurface; test điểm nằm trong ô.
 - [ ] Quy định ô kề bằng hàng/cột, đề xuất 8 ô kề chung cạnh hoặc đỉnh cộng ô hiện tại; chỉ lấy ô cùng phiên bản và phường. Thống nhất với Ánh trước khi tính D.
-- [ ] Upsert lưới khi chạy lại cùng phiên bản. Nếu thay đổi ranh giới làm mất/đổi ô đã có phiếu hoặc dự án, tạo phiên bản mới và lập mapping, không xóa âm thầm.
-- [ ] Chuẩn bị tổng hợp WorldPop theo ô. Mỗi pixel có tâm trong phường chỉ được gán vào một ô bằng quy tắc hàng/cột nhất quán, kể cả tâm nằm trên cạnh ô.
-- [ ] Phân biệt pixel dân số bằng 0 với nodata/ngoài raster; lưu tỷ lệ phủ và năm nguồn. Dữ liệu thiếu không trở thành dân số 0.
-- [ ] Chỉ làm tròn khi hiển thị/tổng kết; giữ độ chính xác đủ để kiểm tra tổng dân số các ô so với tổng phường cùng phương pháp.
+- [x] Chạy lại cùng phiên bản không đổi ID; từ chối thay tập ô/hình/metadata. Phiên bản mới giữ ô/chỉ tiêu cũ và xuất mapping diện tích giao trong report; chưa tự chuyển dự án.
+- [x] Chung mask tâm pixel với tổng phường; mỗi pixel gán duy nhất bằng floor theo UTM48N, kể cả tâm đúng cạnh.
+- [x] Lưu dân số/tỷ lệ tâm hợp lệ/kỳ/nguồn/hash/method; pixel 0 hợp lệ khác nodata; ô thiếu hoặc không có tâm nhận NULL.
+- [x] Không làm tròn từng ô; test raster nhỏ và đối chiếu tổng phần pixel hợp lệ giữa lưới/phường.
 
 **Kiểm thử:** cạnh ô bên trong sai số số học trong CRS mét không quá 0,01 m; các ô không chồng diện tích; hợp các phần ô phủ ranh giới trong sai số đã ghi; ID không đổi qua hai lần chạy; dữ liệu raster nhỏ biết trước cho tổng đúng, không đếm đôi pixel biên; null/zero phân biệt được.
 
 **Đạt khi:** Ánh có ô, điểm đại diện, phiên bản, quan hệ cha và fixture tối thiểu; Tùng có mẫu GeoJSON để phát triển giao diện trong khi API lưới do Ánh hoàn thiện.
+
+**Kết quả T04 ngày 15/12/2026:** [bàn giao và lệnh chạy](grid-T04.md). Đã tạo/nạp lại 82 ô trên DB riêng; 70 ô có dân số, 5 ô nodata, 7 ô không nhận tâm pixel; các ô thiếu giữ NULL. Tổng 491 tâm, 476 hợp lệ, không cộng đôi. Có GeoJSON thật trong processed và fixture tổng hợp nhỏ trong tests/fixtures. Ruff/format/mypy và 68 test backend qua. DB dự án chưa thay đổi; tích hợp API/frontend, chốt ô kề với Ánh và nghiệm thu nguồn đầy đủ còn mở. Phần cấu trúc lưới đủ để tiếp tục T05; không đánh Q toàn vùng đủ dữ liệu.
 
 ### T05. Nạp trục đường chính từ OSM — P0, 1 giờ
 
