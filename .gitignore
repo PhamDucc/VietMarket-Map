@@ -66,3 +66,7 @@ tong_hop.json
 pause-crawl
 pause-wemap
 danh_ba.csv.tmp
+danh_ba_tong_hop.csv
+dia_chi_cho_duyet.geojson
+*.csv.tmp
+*.geojson.tmp

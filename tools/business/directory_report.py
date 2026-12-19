@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 import address_index
+import consolidate
 import lay_danh_sach as portal
 import review_queue
 import toa_do
@@ -26,7 +27,7 @@ def status(path):
         return {}
 
 
-def report(source, destination, maps=None):
+def report(source, destination, maps=None, annex=None, approved=None):
     source = source.resolve()
     destination = destination.resolve()
     if source == destination:
@@ -72,11 +73,20 @@ def report(source, destination, maps=None):
         suggested_for_review=counts["uu_tien_duyet"],
         crawl_state=status(source / "crawl_status.json").get("state", "unknown"),
     )
+    candidates = []
     if maps:
         candidates = address_index.matches(destination / "danh_ba.csv", *maps)
         address_index.export(candidates, destination / "doi_chieu_osm.csv")
         data["osm_address_sites"] = len(candidates)
         data["unique_osm_addresses"] = len({r["osm_id"] for r in candidates})
+    data["combined"] = consolidate.write_bundle(
+        destination,
+        annex,
+        approved,
+        maps[1] if maps else None,
+        candidates,
+        {r["site_id"] for r in queue if r["ung_vien_tot_nhat"]},
+    )
     attempts = status(source / "wemap_status.json")
     data["last_wemap_batch_state"] = attempts.get("state", "unknown")
     data["last_wemap_attempts"] = attempts.get("attempts", 0)
@@ -84,13 +94,13 @@ def report(source, destination, maps=None):
     return data
 
 
-def monitor(source, destination, interval, osm=None):
+def monitor(source, destination, interval, osm=None, annex=None, approved=None):
     maps = (address_index.load_index(osm), address_index.boxes()) if osm else None
     destination.mkdir(parents=True, exist_ok=True)
     with single_writer(str(source / "report-lock.sqlite")):
         while True:
             try:
-                summary = report(source, destination, maps)
+                summary = report(source, destination, maps, annex, approved)
             except PermissionError:
                 if not interval:
                     raise
@@ -118,7 +128,15 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path)
     parser.add_argument("--interval", type=int, default=0, help="Seconds between updates. Zero exports once.")
     parser.add_argument("--osm", type=Path, help="Local house-number index from pipelines.hanoi_addresses")
+    parser.add_argument("--annex", type=Path, help="Include the normalized industrial directory CSV")
+    parser.add_argument(
+        "--approved", type=Path, help="Revalidate reviewed GeoJSON against the directory and boundaries"
+    )
     args = parser.parse_args()
+    if args.approved and not args.osm:
+        parser.error("Include --osm with --approved for the reviewed map export")
     if args.interval and args.interval < 30:
         parser.error("Minimum interval is 30 seconds")
-    monitor(args.source.resolve(), args.destination.resolve(), args.interval, args.osm)
+    monitor(
+        args.source.resolve(), args.destination.resolve(), args.interval, args.osm, args.annex, args.approved
+    )
