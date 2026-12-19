@@ -1,0 +1,37 @@
+import pytest
+
+pytestmark = pytest.mark.db
+
+
+def test_rings(client):
+    url = "/api/v1/locations/analyze"
+    rings = client.post(url, json={"lng": 105.785, "lat": 21.025}).json()["rings"]
+    small, big = rings
+    assert (small["radius_m"], big["radius_m"]) == (400, 800)
+    assert small["counts"]["cafe"] == 2
+    assert big["counts"]["cafe"] >= 3
+    assert small["area_km2"] == pytest.approx(0.503, abs=0.005)
+    assert small["verified_sites"] == 0 and 145 < small["nearest_cafe_m"] < 160
+    assert small["population_estimate"] > 0
+    assert client.post(url, json={"lng": 21, "lat": 105}).status_code == 422
+    assert client.post(url, json={"lng": 105.6, "lat": 21}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [[0, 0], [1, 1], [2, 0], [3, 1]],
+        [[0, 0], [1, 1], [0, 1], [1, 0], [0, 0]],
+        [[0, 0], [1, 91], [2, 0], [0, 0]],
+        [[0, 0], [1, 2, 3], [2, 0], [0, 0]],
+    ],
+)
+def test_bad_polygon(client, points):
+    payload = {"polygon": {"type": "Polygon", "coordinates": [points]}}
+    assert client.post("/api/v1/survey/count", json=payload).status_code == 422
+
+
+def test_cross_layer_search(client):
+    res = client.get("/api/v1/search/places", params={"q": "quan mau", "kind": "all"}).json()["results"]
+    assert len(res) == 4 and {r["kind"] for r in res} == {"poi"}
+    assert client.get("/api/v1/regions/TEST-A/profile").json()["population_density"] > 0

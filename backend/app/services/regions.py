@@ -8,6 +8,7 @@ from app.repositories import regions as repo
 
 def _densities(r: Row) -> None:
     area = r["area_km2"] or 0
+    r["population_density"] = r["population"] / area if area and r["population"] is not None else None
     r["cafe_density"] = r["n_cafe"] / area if area else None
     r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if area else None
 
@@ -51,10 +52,10 @@ def profile(geo_code: str) -> Row | None:
     return r
 
 
-def search_places(q: str, limit: int = 8) -> dict[str, Any]:
+def search_places(q: str, limit: int = 8, kind: str = "region") -> dict[str, Any]:
     q = q.strip()
-    results = repo.search(q, limit) if q else []
+    results = repo.search(q, limit, kind) if q else []
     message = None
     if q and not results:
-        message = "Không có địa bàn khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
+        message = "Không có kết quả khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
     return {"query": q, "results": results, "message": message}

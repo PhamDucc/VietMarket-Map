@@ -20,7 +20,7 @@ def normalize(s: str) -> str:
 
 def records(path: Path) -> list[tuple[str, ...]]:
     seen = set()
-    rows = []
+    rows: list[tuple[str, ...]] = []
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         if not {"site_id", "ten", "dia_chi"} <= set(reader.fieldnames or []):
