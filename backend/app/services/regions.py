@@ -28,6 +28,8 @@ def data_notes(r: Row) -> list[str]:
         notes.append("Chưa có dữ liệu dân số cho địa bàn này.")
     elif r["pop_status"] == "demo":
         notes.append("Dân số là dữ liệu demo, không dùng để kết luận.")
+    elif r["pop_status"] == "reference":
+        notes.append("Dân số tham chiếu theo đề án năm 2025.")
     elif r["pop_status"] == "modeled":
         notes.append("Dân số là ước tính từ mô hình, không phải số kiểm đếm.")
     if r["demand_index"] is None:
