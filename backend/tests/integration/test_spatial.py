@@ -35,3 +35,7 @@ def test_cross_layer_search(client):
     res = client.get("/api/v1/search/places", params={"q": "quan mau", "kind": "all"}).json()["results"]
     assert len(res) == 4 and {r["kind"] for r in res} == {"poi"}
     assert client.get("/api/v1/regions/TEST-A/profile").json()["population_density"] > 0
+
+
+def test_other_versions_excluded_from_hanoi_coverage(client):
+    assert client.get("/api/v1/regions/coverage").json()["wards"] == 0

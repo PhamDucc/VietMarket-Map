@@ -1,7 +1,7 @@
 import psycopg
 import pytest
 
-from pipelines.companies import apply_points, import_sites, records
+from pipelines.companies import apply_outcomes, apply_points, import_sites, records
 
 pytestmark = pytest.mark.db
 
@@ -38,3 +38,21 @@ def test_review_and_address_change(db_url, tmp_path):
 def test_directory_is_empty_by_default(client):
     assert client.get("/api/v1/companies?q=abc").json()["total"] == 0
     assert client.get("/api/v1/companies/coverage").json()["verified_share"] is None
+
+
+def test_negative_outcomes_are_idempotent_and_checked(db_url, tmp_path):
+    source = tmp_path / "negative.csv"
+    header = "site_id,ten,dia_chi,review,bang_chung\n"
+    source.write_text(header + "E3,Site,Address,unmatched,No exact point\n", encoding="utf8")
+    with psycopg.connect(db_url) as conn, conn.transaction(force_rollback=True):
+        import_sites(conn, records(source))
+        for _ in range(2):
+            assert apply_outcomes(conn, source) == {"E3"}
+        assert conn.execute("SELECT review,geom FROM company_locations WHERE site_id='E3'").fetchone() == (
+            "unmatched",
+            None,
+        )
+        assert conn.execute("SELECT count(*) FROM location_reviews WHERE site_id='E3'").fetchone()[0] == 1
+        source.write_text(header + "E3,Site,Other,rejected,Mismatch\n", encoding="utf8")
+        with pytest.raises(ValueError):
+            apply_outcomes(conn, source)

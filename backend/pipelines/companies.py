@@ -115,10 +115,46 @@ def apply_points(conn: psycopg.Connection, fc: dict[str, Any]) -> int:
     return len(seen)
 
 
+def apply_outcomes(conn: psycopg.Connection, path: Path) -> set[str]:
+    """Record manual negative decisions, without overwriting a verified location."""
+    done: set[str] = set()
+    with path.open(encoding="utf-8-sig", newline="") as f, conn.cursor() as cur:
+        reader = csv.DictReader(f)
+        if not {"site_id", "ten", "dia_chi", "review", "bang_chung"} <= set(reader.fieldnames or []):
+            raise ValueError("Missing decision columns")
+        for line, row in enumerate(reader, 2):
+            sid = normalize(row["site_id"] or "")
+            decision = row["review"]
+            note = normalize(row["bang_chung"] or "")
+            if not sid or sid in done or not note or decision not in {"unmatched", "rejected"}:
+                raise ValueError(f"Invalid decision on line {line}")
+            done.add(sid)
+            cur.execute(
+                """SELECT address,review,evidence FROM company_locations WHERE site_id=%s
+                 AND name=%s AND address_norm=%s AND review<>'verified' FOR UPDATE""",
+                (sid, normalize(row["ten"] or ""), normalize(row["dia_chi"] or "").casefold()),
+            )
+            site = cur.fetchone()
+            if site is None:
+                raise ValueError(f"Check pending site on line {line}")
+            if site[1:] == (decision, note):
+                continue
+            cur.execute(
+                "UPDATE company_locations SET review=%s,evidence=%s WHERE site_id=%s", (decision, note, sid)
+            )
+            cur.execute(
+                """INSERT INTO location_reviews(site_id,address,review,evidence)
+                    VALUES (%s,%s,%s,%s)""",
+                (sid, site[0], decision, note),
+            )
+    return done
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--approved", type=Path)
+    parser.add_argument("--outcomes", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     rows = records(args.directory)
@@ -126,8 +162,14 @@ def main() -> None:
     if args.apply:
         with connect() as conn:
             import_sites(conn, rows)
-            if args.approved:
-                print("Approved:", apply_points(conn, json.loads(args.approved.read_text("utf8"))))
+            approved = json.loads(args.approved.read_text("utf-8-sig")) if args.approved else None
+            if args.outcomes:
+                done = apply_outcomes(conn, args.outcomes)
+                if approved and any(f["properties"]["site_id"] in done for f in approved["features"]):
+                    raise ValueError("Conflicting review decisions for one site")
+                print("Reviewed without coordinates:", len(done))
+            if approved:
+                print("Approved:", apply_points(conn, approved))
 
 
 if __name__ == "__main__":
