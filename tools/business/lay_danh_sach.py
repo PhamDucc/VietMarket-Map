@@ -78,7 +78,12 @@ def page(src, want):
             raise ValueError("Dòng dữ liệu không đúng định dạng.")
         url = HOST + "/" + unescape(u[1]).lstrip("/")
         rows.append(("HN-" + u[2], names[0], kinds[1], add[0], url, now()))
-    if last - first + 1 != len(rows):
+    if (
+        last != min(total, want * 10)
+        or not rows
+        or last - first + 1 != len(rows)
+        or len(set(r[0] for r in rows)) != len(rows)
+    ):
         raise ValueError(f"Trang {want} chỉ đọc được {len(rows)}/{last - first + 1} dòng.")
     nxt = None
     if last < total:
@@ -156,13 +161,13 @@ def export(db, file):
     Path(file + ".tmp").replace(file)
 
 
-def run(db, pages, details, restart=False):
+def run(db, pages, details, restart=False, *, client=None):
     done, form, total = db.execute("select done,form,total from meta").fetchone()
     if restart:
         done = 0
         form = None
         total = 0
-    api = Portal() if pages or details else None
+    api = client or (Portal() if pages or details else None)
     for n in range(done + 1, done + 1 + pages):
         if n > 1 and not form:
             break

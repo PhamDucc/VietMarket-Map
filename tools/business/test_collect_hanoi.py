@@ -1,0 +1,95 @@
+"""Synthetic directory pages exercise checkpoints without an external service."""
+
+import contextlib
+import csv
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+import collect_hanoi as collect
+import lay_danh_sach as portal
+
+
+def listing(page):
+    first, last = (1, 10) if page == 1 else (11, 12)
+    header = f'<span id="document_page_info">{first} - {last} | 12</span>'
+    body = "".join(
+        f"""<tr>
+    <td><a href="/thong-tin-doanh-nghiep/syn-{i}"><span class="ten-du-an">SYN {i}</span></a></td>
+    <td><span class="kinh-phi">0</span><span class="kinh-phi">Công ty</span></td>
+    <td><span class="chu-dau-tu">Địa chỉ {i}</span></td></tr>"""
+        for i in range(first, last + 1)
+    )
+    return (
+        header
+        + body
+        + """<input type="hidden" name="__VIEWSTATE" value="dummy">
+    <a href="javascript:__doPostBack('c$grvDocument','Page$2')">2</a>"""
+    )
+
+
+class DirectoryTests(unittest.TestCase):
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        path = stack.enter_context(tempfile.TemporaryDirectory())
+        stack.enter_context(contextlib.chdir(path))
+        stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+        self.db = stack.enter_context(contextlib.closing(portal.connect()))
+        self.client = stack.enter_context(patch.object(portal, "Portal")).return_value
+        self.wait = stack.enter_context(patch.object(collect.time, "sleep"))
+
+    def status(self):
+        return json.loads(Path("crawl_status.json").read_text("utf8"))
+
+    def test_resume_from_committed_page(self):
+        self.client.get.side_effect = [listing(1), listing(2)]
+        collect.crawl(self.db, 1)
+        self.assertEqual(self.status()["state"], "paused")
+        self.assertEqual(self.status()["unique_site_ids"], 10)
+        collect.crawl(self.db)
+        self.assertEqual(self.client.get.call_args.args[1]["__EVENTARGUMENT"], "Page$2")
+        self.assertEqual(self.status()["state"], "listing_finished")
+        with open("danh_ba.csv", encoding="utf-8-sig") as f:
+            self.assertEqual(len(list(csv.DictReader(f))), 12)
+        collect.crawl(self.db)
+        self.assertEqual(self.client.get.call_count, 2)
+
+    def test_transient_failure_and_cursor_integrity(self):
+        self.client.get.side_effect = [TimeoutError(), listing(1), listing(1)]
+        with self.assertRaises(ValueError):
+            collect.crawl(self.db)
+        self.wait.assert_called_once_with(30)
+        self.assertEqual(self.db.execute("SELECT done FROM meta").fetchone()[0], 1)
+
+    def test_block_does_not_retry(self):
+        self.client.get.side_effect = HTTPError(portal.INDEX, 429, "slow", {}, None)
+        with self.assertRaises(SystemExit):
+            collect.crawl(self.db)
+        self.wait.assert_not_called()
+        self.assertEqual(self.status()["reason"], "HTTP 429")
+        self.assertEqual(self.status()["page"], 0)
+
+    def test_no_partial_page_or_repeated_id(self):
+        for broken in [listing(1).replace("1 - 10", "1 - 5"), listing(1).replace("syn-2", "syn-1")]:
+            with self.assertRaises(ValueError):
+                portal.page(broken, 1)
+
+    def test_pause_and_single_writer(self):
+        Path("pause-crawl").touch()
+        collect.crawl(self.db)
+        self.client.get.assert_not_called()
+        with (
+            collect.single_writer("lock.sqlite"),
+            self.assertRaises(SystemExit),
+            collect.single_writer("lock.sqlite"),
+        ):
+            self.fail("Two concurrent writers")
+
+
+if __name__ == "__main__":
+    unittest.main()
