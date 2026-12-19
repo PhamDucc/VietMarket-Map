@@ -100,7 +100,7 @@ def apply_points(conn: psycopg.Connection, fc: dict[str, Any]) -> int:
                 UPDATE company_locations s SET review='verified',geom=point.geom,ward_code=a.geo_code,
                 evidence=%s,attribution=%s FROM admin_units a,point
                 WHERE s.site_id=%s AND s.address_norm=%s AND s.name=%s
-                AND a.geo_code=%s AND a.parent_code='01' AND a.level='xa_phuong' AND ST_Contains(a.geom,point.geom)
+                AND COALESCE(s.registration_code,'')=%s AND a.geo_code=%s AND a.parent_code='01' AND a.level='xa_phuong' AND ST_Contains(a.geom,point.geom)
                 RETURNING s.site_id""",
                 (
                     x,
@@ -110,6 +110,7 @@ def apply_points(conn: psycopg.Connection, fc: dict[str, Any]) -> int:
                     sid,
                     normalize(p["dia_chi"]).casefold(),
                     normalize(p["ten"]),
+                    normalize(p.get("ma_so") or "").replace("-", ""),
                     p["ma_xa_gis"],
                 ),
             )

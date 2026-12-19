@@ -16,6 +16,12 @@ def test_review_and_address_change(db_url, tmp_path):
         props = {"site_id": "1", "ten": "Quán 1", "dia_chi": "A", "ma_xa_gis": "TEST-A", "bang_chung": "test"}
         point = {"type": "Point", "coordinates": [105.785, 21.025]}
         batch = {"features": [{"geometry": point, "properties": props}]}
+        with pytest.raises(ValueError):
+            apply_points(conn, batch)
+        props["ma_so"] = "0000000002"
+        with pytest.raises(ValueError):
+            apply_points(conn, batch)
+        props["ma_so"] = "0000000001"
         assert apply_points(conn, batch) == 1
         import_sites(conn, records(f))
         assert (

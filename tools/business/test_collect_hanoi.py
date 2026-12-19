@@ -87,6 +87,20 @@ class DirectoryTests(unittest.TestCase):
         self.assertEqual(self.status()["reason"], "HTTP 429")
         self.assertEqual(self.status()["page"], 0)
 
+    def test_changed_record_discards_stale_registration(self):
+        self.client.get.return_value = listing(1)
+        portal.run(self.db, 1, 0, client=self.client)
+        self.db.execute(
+            "UPDATE rows SET ma_so='0000000011',chi_tiet='da_lay',nganh='prior',tinh_trang='active',ngay_dang_ky='prior'"
+        )
+        self.db.execute("UPDATE rows SET dia_chi='old' WHERE rowid=1")
+        portal.run(self.db, 1, 0, restart=True, client=self.client)
+        rows = self.db.execute(
+            "SELECT ma_so,chi_tiet,nganh,tinh_trang,ngay_dang_ky FROM rows ORDER BY rowid LIMIT 2"
+        ).fetchall()
+        self.assertEqual(rows[0], ("", "can_cap_nhat", "", "", ""))
+        self.assertEqual(rows[1], ("0000000011", "da_lay", "prior", "active", "prior"))
+
     def test_no_partial_page_or_repeated_id(self):
         for broken in [listing(1).replace("1 - 10", "1 - 5"), listing(1).replace("syn-2", "syn-1")]:
             with self.assertRaises(ValueError):

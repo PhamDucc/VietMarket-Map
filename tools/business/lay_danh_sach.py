@@ -179,7 +179,12 @@ def run(db, pages, details, restart=False, *, client=None):
         with db:
             db.executemany(
                 """INSERT INTO rows(site_id,ten,loai_hinh,dia_chi,nguon,ngay_lay) VALUES(?,?,?,?,?,?)
-            ON CONFLICT(site_id) DO UPDATE SET chi_tiet=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN 'can_cap_nhat' ELSE chi_tiet END,
+            ON CONFLICT(site_id) DO UPDATE SET
+              ma_so=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN '' ELSE ma_so END,
+              nganh=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN '' ELSE nganh END,
+              tinh_trang=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN '' ELSE tinh_trang END,
+              ngay_dang_ky=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN '' ELSE ngay_dang_ky END,
+              ngay_lay=excluded.ngay_lay,chi_tiet=CASE WHEN ten<>excluded.ten OR dia_chi<>excluded.dia_chi THEN 'can_cap_nhat' ELSE chi_tiet END,
             ten=excluded.ten,loai_hinh=excluded.loai_hinh,dia_chi=excluded.dia_chi,nguon=excluded.nguon""",
                 rows,
             )
