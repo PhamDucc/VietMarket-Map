@@ -75,7 +75,12 @@ def address_candidates(
     limit: int = Query(100, ge=1, le=2000),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
-    terms = ["s.review='pending'"]
+    terms = [
+        "s.review='pending'",
+        """NOT EXISTS (SELECT 1 FROM company_locations v
+        WHERE v.review='verified' AND v.registration_code=s.registration_code
+        AND v.address_norm=s.address_norm AND v.address_norm<>'')""",
+    ]
     args: list[Any] = []
     for key, value in (("c.provider", provider), ("c.ward_code", ward), ("c.site_id", site_id)):
         if value:
