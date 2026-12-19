@@ -3,7 +3,7 @@ from typing import Any
 from app.repositories import layers
 from app.repositories import pois as repo
 
-CATEGORIES = (*repo.CATEGORIES, "health", "finance", "food", "retail")
+CATEGORIES = (*repo.CATEGORIES, "health", "finance", "food", "retail", "market")
 
 
 class BadRequest(ValueError):

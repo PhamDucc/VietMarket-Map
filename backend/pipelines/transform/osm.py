@@ -70,7 +70,9 @@ def categorize(tags: dict[str, str]) -> str | None:
         return "finance"
     if amenity == "restaurant":
         return "food"
-    if amenity == "marketplace" or tags.get("shop") in (
+    if amenity == "marketplace":
+        return "market"
+    if tags.get("shop") in (
         "supermarket",
         "convenience",
         "mall",

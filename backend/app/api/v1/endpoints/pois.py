@@ -11,7 +11,7 @@ router = APIRouter(prefix="/pois", tags=["pois"])
 def list_pois(
     bbox: str | None = Query(None, description="west,south,east,north"),
     category: str | None = Query(
-        None, description="cafe,education,office,transit,retail,health,finance,food"
+        None, description="cafe,education,office,transit,retail,health,finance,food,market"
     ),
     offset: int = Query(0, ge=0),
     ward: str | None = None,
