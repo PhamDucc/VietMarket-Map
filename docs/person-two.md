@@ -1,6 +1,6 @@
 # VietMarket Map · Bàn giao backend và dữ liệu Hà Nội
 
-Nhánh `Anh/10-handoff` chứa toàn bộ thay đổi từ `Anh/01-safe-ingestion` đến `Anh/09-data-quality`. Các nhánh nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Để chạy bản tổng hợp, chỉ cần lấy nhánh cuối. Người 1 giữ mã frontend, SDK và tương tác bản đồ.
+Nhánh `Anh/21-hanoi-handoff` chứa mã tích hợp. Các nhánh `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình dữ liệu Hà Nội và tra WeMap theo hạn mức](hanoi-fieldwork.md).
 
 ## Dựng bản minh họa
 
@@ -11,8 +11,7 @@ docker compose up -d --build db backend
 docker compose exec backend alembic upgrade head
 docker compose exec backend python -m pipelines.admin
 docker compose exec backend python -m pipelines.admin --apply
-docker compose exec backend python -m pipelines.streetmap roads --file /data/raw/roads.json
-docker compose exec backend python -m pipelines.streetmap pois --file /data/raw/pois.json
+docker compose exec backend python -m pipelines.hanoi_import
 ```
 
 Mở [Swagger](http://localhost:8000/docs) và [kiểm tra kết nối](http://localhost:8000/health) nếu dùng cổng mặc định. `docker compose up -d --build frontend` khởi động giao diện hiện có. Các tính năng mới của API cần được nối vào frontend.
@@ -22,9 +21,9 @@ Mở [Swagger](http://localhost:8000/docs) và [kiểm tra kết nối](http://l
 | Việt Nam, tỉnh/thành | `vn_34.geojson`, mã tỉnh dạng chuỗi 2 chữ số. Hợp nhất để tạo lớp `VN`. |
 | Hà Nội | `hn_126_danso_2025.geojson`, kiểm 51 phường và 75 xã, mã 5 chữ số. Mã cha `01`, phiên bản `VN-2025`. |
 | Dân số | 8.807.523 người theo bộ tham chiếu 2025. Trường nguồn và kỳ đi kèm từng xã. Mật độ tính bằng người/km². |
-| Mạng đường | Tệp mẫu có 4.288 đối tượng đường sau cắt ranh, giao 7 xã/phường ở khu vực Cầu Giấy. Một tuyến có thể giao nhiều đơn vị. |
-| POI | 11.667 đối tượng sau cắt ranh, có điểm trong 126 đơn vị. Số lượng theo từng loại phụ thuộc phạm vi đóng góp vào OSM. |
-| Doanh nghiệp | Mẫu riêng 100 hồ sơ, 87 địa chỉ và 8 mã doanh nghiệp 10 chữ số khác nhau. Chưa duyệt tọa độ. Văn phòng OSM là POI. |
+| Mạng đường | Gói GIS Hà Nội có 208.148 đối tượng đường sau cắt ranh, có đường giao cả 126 xã/phường. Một tuyến có thể giao nhiều đơn vị. |
+| POI | 14.729 đối tượng thuộc các nhóm đang hỗ trợ, phân bố trong 126 đơn vị. Số lượng từng loại phụ thuộc phạm vi đóng góp vào OSM. |
+| Doanh nghiệp | Danh bạ công khai toàn thành phố và phụ lục khu công nghiệp. Đợt thử có 2 địa chỉ đăng ký được duyệt. Xem thống kê của từng lần xuất. |
 | Khảo sát | Chưa có phiếu thật. Xem [bảng hỏi và quy tắc xử lý](customer-survey.md). |
 
 Ranh giới cộng đồng lấy từ [Vietnamese Provinces Database v5.2.0](https://github.com/thanglequoc/vietnamese-provinces-database/releases/tag/v5.2.0). Đối chiếu với [danh mục hành chính](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm). Dân số lấy từ [đề án sắp xếp 2025](https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2025/3/danh-muc-dvhc-du-kien.pdf). Nêu rõ giới hạn về hình học và thời điểm khi trình bày.
@@ -39,31 +38,9 @@ Lệnh trên dùng thứ tự **nam, tây, bắc, đông** của Overpass. Thay 
 
 ## Danh bạ và WeMap
 
-Trên máy có Python 3.12, đặt mẫu vào `data/raw/danh_ba.csv` hoặc dùng công cụ đọc [danh bạ công khai của Hà Nội](https://hanoi.gov.vn/thong-tin-doanh-nghiep) theo từng đợt. Dùng thư mục làm việc riêng cho từng nguồn. Khi dùng công cụ lấy danh sách, tệp danh_ba.csv được xuất lại từ SQLite trong thư mục hiện tại. Tránh ghi đè CSV do nhóm tự quản lý.
+Thực hiện theo [hướng dẫn thu thập, nhập và duyệt](hanoi-fieldwork.md). Dùng gói dữ liệu đã xuất khi trình diễn. Chỉ tra địa chỉ mới khi có ngân sách riêng. Công cụ có chế độ kiểm tra ngoại tuyến và dừng khi đạt giới hạn.
 
-```sh
-cd data/raw
-python ../../tools/business/lay_danh_sach.py --pages 1 --details 2
-python ../../tools/business/toa_do.py danh_ba.csv
-```
-
-Kiểm tra điều kiện khai thác, quyền lưu kết quả, hạn mức và [WeMap Search v2](https://docs.wemap.asia/api-docs/geocode/v2/search) trước khi chạy trực tuyến. Công cụ danh bạ kiểm tra robots, lưu tiến độ và dừng khi bị chặn. Dừng nếu cấu trúc trang thay đổi. Đối chiếu số hồ sơ, mã số thuế và ngành còn thiếu. Địa chỉ đăng ký chưa chứng minh cơ sở đang bán hàng tại đó.
-
-```sh
-python ../../tools/business/toa_do.py danh_ba.csv --live --limit 5 --delay 2
-python ../../tools/business/toa_do.py --publish duyet.csv
-cd ../..
-```
-
-1. Lệnh ngoại tuyến chỉ đếm và lập danh sách. Lệnh có `--live` hỏi khóa ẩn tại máy, tra từng địa chỉ duy nhất, lưu kết quả vào SQLite và tạm dừng nếu nhận 429. Chỉ đặt hạn mức phù hợp với gói của nhóm. Thử nghiệm phần này dùng phản hồi mô phỏng.
-2. Đối chiếu file `ung_vien.csv` theo số nhà, ngõ, đường, địa danh cũ và mới, mã xã dự kiến và ranh GIS. Giữ riêng cơ sở chung địa chỉ. Cần thêm bằng chứng khi thiếu số nhà. Tránh lấy tâm phường làm điểm doanh nghiệp.
-3. Tự tạo `duyet.csv` gồm `site_id,ung_vien,bang_chung` cho các điểm đã kiểm tra. Chạy lệnh xuất ở trên để tạo `da_duyet.geojson`. Lưu chuỗi mã có số 0 đầu. Mỗi cơ sở chỉ chọn một điểm.
-4. Nạp danh bạ trước khi có kết quả bằng lệnh đầu bên dưới. Dùng lệnh thứ hai khi đã có file duyệt. Có thể thêm `--outcomes /data/raw/outcomes.csv` với các cột `site_id,ten,dia_chi,review,bang_chung` để ghi nhận `unmatched` hoặc `rejected`. Bỏ `--apply` để chỉ kiểm tra số dòng và địa chỉ trong danh bạ.
-
-```sh
-docker compose exec backend python -m pipelines.companies /data/raw/danh_ba.csv --apply
-docker compose exec backend python -m pipelines.companies /data/raw/danh_ba.csv --approved /data/raw/da_duyet.geojson --apply
-```
+Khi ghi nhận kết quả âm, thêm `--outcomes /data/raw/outcomes.csv` cho lệnh `pipelines.companies`. Tệp có các cột `site_id,ten,dia_chi,review,bang_chung`. Trường `review` nhận `unmatched` hoặc `rejected`.
 
 CSV đầu vào yêu cầu `site_id,ten,dia_chi`. Các cột thêm gồm `ma_so,loai_hinh,nganh,tinh_trang,nguon`. Mã 13 chữ số lưu ở hồ sơ cơ sở. Số pháp nhân xác định được tính theo mã 10 chữ số riêng biệt. Khi tên, địa chỉ chuẩn hóa hoặc mã đăng ký thay đổi, hệ thống bỏ điểm đã duyệt và giữ lịch sử duyệt. Danh sách mặc định có cả hồ sơ thiếu vị trí. Chỉ đưa `review=verified` lên bản đồ. Tỷ lệ xác minh là tỷ lệ trong tập đã nhập. Thống kê theo phường chỉ gồm hồ sơ đã gán mã.
 
@@ -77,6 +54,7 @@ Dùng tiền tố `/api/v1`. [28 ví dụ JSON](api-examples.json) được sinh
 | GET `/regions/00166/profile`, `/regions/coverage` | Hồ sơ Cầu Giấy, bảng đối soát độ phủ toàn Hà Nội. |
 | GET `/roads`, `/pois` | `bbox`, `ward`, `q`, `limit`, `offset`. Nhóm đường qua `highway`, POI qua `category`. Tải tiếp khi `has_more`, kiểm tra `total`. |
 | GET `/companies`, `/companies/coverage` | Tìm theo tên, mã số hoặc ID với `q`. Lọc theo ngành, loại, mã phường, trạng thái duyệt, bbox. Hình học có thể là null. |
+| GET `/companies/candidates` | Lớp ứng viên tắt mặc định. Lọc theo `provider=osm` hoặc `provider=wemap`, `site_id`, `ward` và `bbox`. |
 | GET `/search/places` | `q=cau giay&kind=all`. Các loại gồm `region` (mặc định), `road`, `poi`, `company`. Định danh dùng cặp kind và id. |
 | POST `/locations/analyze` | `{"lng":105.785,"lat":21.025}` trả hai vùng 400 m và 800 m cùng tâm theo đường thẳng. Đường tính theo chiều dài giao vùng. Khoảng cách quán gần nhất tính trong vùng. |
 | POST `/survey/count` | Truyền `polygon` dạng GeoJSON Polygon khép kín. Dân số ước tính theo diện tích giao. |
