@@ -1,6 +1,6 @@
 # VietMarket Map · Bàn giao backend và dữ liệu Hà Nội
 
-Nhánh `Anh/21-hanoi-handoff` chứa mã tích hợp. Các nhánh `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình dữ liệu Hà Nội và tra WeMap theo hạn mức](hanoi-fieldwork.md).
+Nhánh `Anh/22-directory-details` chứa mã tích hợp. Các nhánh `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình dữ liệu Hà Nội và tra WeMap theo hạn mức](hanoi-fieldwork.md).
 
 ## Dựng bản minh họa
 

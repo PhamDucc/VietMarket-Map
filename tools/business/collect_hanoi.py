@@ -43,7 +43,9 @@ def atomic_status(file, values):
 
 def report(db, state, reason="", *, snapshot=False):
     page, total = db.execute("SELECT done,total FROM meta").fetchone()
-    count = db.execute("SELECT count(*) FROM rows").fetchone()[0]
+    count, detailed = db.execute(
+        "SELECT count(*),count(*) FILTER (WHERE chi_tiet='da_lay') FROM rows"
+    ).fetchone()
     if snapshot:
         try:
             portal.export(db, "danh_ba.csv")
@@ -59,6 +61,7 @@ def report(db, state, reason="", *, snapshot=False):
             page=page,
             reported_rows=total,
             unique_site_ids=count,
+            details_fetched=detailed,
             unaccounted_rows=max(0, total - count),
         ),
     )
@@ -69,7 +72,11 @@ def priority_details(db, file, client):
     """Enrich selected directory IDs using only URLs previously seen in the public listing."""
     with file.open(encoding="utf-8-sig", newline="") as stream:
         ids = list(dict.fromkeys(r["site_id"] for r in csv.DictReader(stream)))
+    last_report = time.monotonic()
     for sid in ids:
+        if time.monotonic() - last_report >= 60:
+            report(db, "collecting")
+            last_report = time.monotonic()
         if Path("pause-crawl").exists():
             return
         row = db.execute("SELECT nguon,chi_tiet FROM rows WHERE site_id=?", (sid,)).fetchone()
@@ -98,6 +105,9 @@ def crawl(db, cap=None, priority=None):
         report(db, "collecting", snapshot=True)
         client = portal.Portal()
         priority_details(db, priority, client)
+        if Path("pause-crawl").exists():
+            report(db, "paused", snapshot=True)
+            return
     while True:
         page, form, total = db.execute("SELECT done,form,total FROM meta").fetchone()
         if page and not form:

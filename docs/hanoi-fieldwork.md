@@ -1,6 +1,6 @@
 # Hà Nội · Quy trình thu thập, kiểm tra và bàn giao dữ liệu
 
-Nhánh `Anh/21-hanoi-handoff` tích hợp các nhánh tính năng `Anh/01` đến `Anh/20`. Mã frontend do người 1 phụ trách. Xem thêm [hợp đồng API, khảo sát và xếp hạng](person-two.md). Tất cả lệnh PowerShell dưới đây bắt đầu từ gốc dự án. Công cụ danh bạ dùng Python 3.12 trở lên. Tệp dữ liệu, khóa, bộ nhớ đệm và kết quả duyệt chỉ lưu cục bộ.
+Nhánh `Anh/22-directory-details` tích hợp các nhánh tính năng `Anh/01` đến `Anh/21`. Mã frontend do người 1 phụ trách. Xem thêm [hợp đồng API, khảo sát và xếp hạng](person-two.md). Tất cả lệnh PowerShell dưới đây bắt đầu từ gốc dự án. Công cụ danh bạ dùng Python 3.12 trở lên. Tệp dữ liệu, khóa, bộ nhớ đệm và kết quả duyệt chỉ lưu cục bộ.
 
 ## 1. Nạp bộ bản đồ
 
@@ -46,9 +46,9 @@ Get-Content crawl_status.json
 Pop-Location
 ```
 
-Bỏ `--max-pages 2` để tiếp tục từ trang đã lưu tới cuối danh sách. Giữ nguyên `danh_ba.sqlite` khi chạy lại. Mỗi lần chỉ có một tiến trình ghi. Công cụ đọc [robots.txt](https://hanoi.gov.vn/robots.txt), nghỉ ít nhất 5,5 giây giữa hai yêu cầu thành công, tạm lùi khi lỗi mạng và dừng khi bị từ chối. Tạo tệp rỗng `pause-crawl` trong thư mục chạy để dừng sau yêu cầu hiện tại. Đổi tên tệp đó trước khi chạy tiếp. Khi trạng thái là `listing_finished`, kiểm tra tổng và số ID trùng trước khi báo cáo. Hoàn tất danh sách vẫn có thể thiếu chi tiết.
+Bỏ `--max-pages 2` để tiếp tục từ trang đã lưu tới cuối danh sách. Giữ nguyên `danh_ba.sqlite` khi chạy lại. Mỗi lần chỉ có một tiến trình ghi. Công cụ đọc [robots.txt](https://hanoi.gov.vn/robots.txt), nghỉ ít nhất 5,5 giây giữa hai yêu cầu, tạm lùi khi lỗi mạng và dừng khi bị từ chối. Tạo tệp rỗng `pause-crawl` trong thư mục chạy để dừng sau yêu cầu hiện tại. Đổi tên tệp đó trước khi chạy tiếp. Khi trạng thái là `listing_finished`, kiểm tra tổng và số ID trùng trước khi báo cáo. Hoàn tất danh sách vẫn có thể thiếu chi tiết.
 
-Để bổ sung thông tin cho một nhóm, tạo tệp `priority.csv` có cột `site_id` lấy từ danh bạ. Chạy lại trong thư mục trên với `--priority priority.csv` sau khi tiến trình trước kết thúc. Công cụ chỉ đọc URL đã thấy ở nguồn và bỏ qua hồ sơ đã lấy chi tiết. Sau nhóm ưu tiên, việc quét trang sẽ tiếp tục nếu còn trang.
+Để bổ sung thông tin cho một nhóm, tạo tệp `priority.csv` có cột `site_id` lấy từ danh bạ. Chạy lại trong thư mục trên với `--priority priority.csv` sau khi tiến trình trước kết thúc. Công cụ chỉ đọc URL đã thấy ở nguồn và bỏ qua hồ sơ đã lấy chi tiết. Sau nhóm ưu tiên, việc quét trang sẽ tiếp tục nếu còn trang. Trường `details_fetched` theo dõi số trang chi tiết đã lấy. Một cách chọn nhóm ưu tiên là dùng bản sao của `doi_chieu_osm.csv` sau lần xuất đầu tiên. Đợt này chỉ truy cập các URL công khai của danh bạ. Xuất lại sau khi hoàn tất để cập nhật mã đăng ký, ngành, ngày đăng ký và tình trạng theo nguồn.
 
 ### Nguồn bổ sung trong khu công nghiệp
 
@@ -75,7 +75,10 @@ Bỏ `--annex` và đường dẫn của nó nếu chưa có phụ lục. Bỏ `
 | `danh_ba_tong_hop.csv` | Gộp nguồn theo từng ID, giữ liên kết gốc. Cờ nghi trùng theo tên và địa chỉ, cờ cùng mã và địa chỉ. Chỉ dòng đã duyệt mới có tọa độ. |
 | `tong_hop.json` | Các trường cấp đầu theo dõi cổng Hà Nội. `combined` tổng hợp cả phụ lục, số mã 10 chữ số, mã cơ sở và số dòng theo trạng thái. `last_wemap_attempts` chỉ là phiên cuối. |
 | `doi_chieu_osm.csv`, `dia_chi_cho_duyet.geojson` | Các cặp hồ sơ và điểm OSM, cùng lớp xem trước gộp theo số hiệu OSM. Có thể có nhiều ID hồ sơ tại một tòa nhà. |
+| `doanh_nghiep_cho_duyet.csv` | Từng hồ sơ còn chờ duyệt có điểm OSM, kèm tên, mã, trạng thái, ngành, hai đường dẫn nguồn. `lon_osm`, `lat_osm` và `ma_xa_osm` là dữ liệu tham khảo. `combined.pending_osm_sites`, `pending_osm_wards` và `pending_osm_parent_codes` đếm hồ sơ, địa bàn và mã 10 chữ số trong bảng này. |
 | `ung_vien.csv`, `hang_doi_duyet.csv` | Kết quả WeMap đã lưu và lý do ưu tiên kiểm tra từng hồ sơ. Một địa chỉ có thể có nhiều kết quả. |
+
+Mã số sai định dạng được giữ trong danh bạ nguồn, để trống và gắn cờ `kiem_tra_ma_so` trong bản tổng hợp. Ngày và trạng thái đăng ký phản ánh nội dung trang nguồn tại thời điểm truy cập. Các nhóm đã tải chi tiết được chọn vì có điểm tham khảo, do đó có thể thiên về các phố đã có địa chỉ số hóa.
 
 Bộ đối chiếu chỉ chọn một số nhà và tên đường tương ứng duy nhất trong chỉ mục, sau đó kiểm tra ranh xã/phường. Có xử lý dấu phẩy và phần tầng, tòa nhà. Trường hợp ngõ, ngách, nhiều số nhà hoặc sát biên cần kiểm tra riêng. Kết quả là ứng viên. Không tự chuyển thành địa điểm đã duyệt.
 

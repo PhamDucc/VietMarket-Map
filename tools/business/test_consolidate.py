@@ -63,6 +63,15 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(sum(summary["address_status"].values()), 5)
         self.assertEqual(summary["possible_duplicate_name_address_groups"], 1)
         self.assertEqual(summary["pending_osm_features"], 1)
+        self.assertEqual(summary["pending_osm_parent_codes"], 1)
+        self.assertEqual(summary["pending_osm_wards"], 1)
+        self.assertEqual(summary["pending_osm_sites"], 2)
+        with (self.folder / "doanh_nghiep_cho_duyet.csv").open(encoding="utf-8-sig", newline="") as stream:
+            pending = list(csv.DictReader(stream))
+        self.assertEqual([r["site_id"] for r in pending], ["C", "D"])
+        self.assertEqual(pending[0]["ma_so"], "0000000002")
+        self.assertEqual(pending[0]["ma_xa_osm"], "00292")
+        self.assertNotIn("lon", pending[0])
         with (self.folder / "danh_ba_tong_hop.csv").open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         self.assertEqual([r["site_id"] for r in rows if r["lon"]], ["A"])
@@ -83,6 +92,18 @@ class SummaryTests(unittest.TestCase):
             c.points(rows, self.review, [])
         with self.assertRaises(ValueError):
             c.directory([self.base, self.base])
+
+    def test_invalid_registration_stays_in_source_but_is_never_inferred(self):
+        self.base.write_text(
+            self.header + "A,Cafe,X,123456789\nB,Shop,Y,0000000002-007\nC,Unit,Z,000-000-0001\n",
+            encoding="utf8",
+        )
+        data = c.directory([self.base])
+        self.assertEqual(data["A"]["ma_so"], "")
+        self.assertIn("kiem_tra_ma_so", data["A"]["ghi_chu"])
+        self.assertEqual(data["B"]["ma_so"], "0000000002007")
+        self.assertEqual(data["C"]["ma_so"], "")
+        self.assertIn("123456789", self.base.read_text("utf8"))
 
     def test_no_review_or_coordinates_by_default(self):
         s = c.write_bundle(self.folder, None, None, None, [], set())

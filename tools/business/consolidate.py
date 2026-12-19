@@ -10,7 +10,7 @@ from pathlib import Path
 import gis
 from toa_do import cleanq, normal, safe
 
-FIELDS = [
+SOURCE_FIELDS = [
     "site_id",
     "ten",
     "ma_so",
@@ -24,6 +24,10 @@ FIELDS = [
     "khu",
     "ngay_cong_bo",
     "ghi_chu",
+    "ngay_dang_ky",
+]
+FIELDS = [
+    *SOURCE_FIELDS,
     "nghi_trung_ten_dia_chi",
     "cung_ma_va_dia_chi",
     "trang_thai_vi_tri",
@@ -42,16 +46,13 @@ def directory(paths):
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
             for row in csv.DictReader(stream):
                 sid = normal(row["site_id"])
-                code = normal(row.get("ma_so")).replace("-", "")
-                if (
-                    not sid
-                    or sid in rows
-                    or not normal(row["ten"])
-                    or None in row
-                    or (code and not re.fullmatch(r"[0-9]{10}(?:[0-9]{3})?", code))
-                ):
+                raw = normal(row.get("ma_so"))
+                code = raw.replace("-", "") if re.fullmatch(r"[0-9]{10}(?:-?[0-9]{3})?", raw) else ""
+                if not sid or sid in rows or not normal(row["ten"]) or None in row:
                     raise ValueError("Check company identity and CSV structure")
-                rows[sid] = {k: normal(row.get(k)) for k in FIELDS[:13]}
+                rows[sid] = {k: normal(row.get(k)) for k in SOURCE_FIELDS}
+                if raw and not code:
+                    rows[sid]["ghi_chu"] = (rows[sid]["ghi_chu"] + "|kiem_tra_ma_so").strip("|")
                 rows[sid].update(site_id=sid, ma_so=code)
     return rows
 
@@ -135,6 +136,50 @@ def summarize(rows, accepted, osm, wemap):
     )
 
 
+def pending_sites(folder, rows, candidates):
+    """Give reviewers the evidence side by side. No point here is approved."""
+    fields = [
+        "site_id",
+        "ten",
+        "ma_so",
+        "loai_hinh",
+        "dia_chi",
+        "nganh",
+        "tinh_trang",
+        "ngay_dang_ky",
+        "nghi_trung_ten_dia_chi",
+        "cung_ma_va_dia_chi",
+        "ghi_chu",
+        "nguon",
+        "trang_thai_vi_tri",
+    ]
+    extra = ["osm_id", "dia_chi_osm", "lon_osm", "lat_osm", "ma_xa_osm", "nguon_osm", "ghi_cong"]
+    dst = folder / "doanh_nghiep_cho_duyet.csv"
+    tmp = dst.with_suffix(".csv.tmp")
+    pending = []
+    with tmp.open("w", encoding="utf-8-sig", newline="") as out:
+        writer = csv.DictWriter(out, fieldnames=[*fields, *extra])
+        writer.writeheader()
+        for candidate in candidates:
+            row = rows[candidate["site_id"]]
+            if row["trang_thai_vi_tri"] not in {"cho_duyet_osm", "cho_duyet_wemap"}:
+                continue
+            item = {k: row[k] for k in fields}
+            item.update(
+                osm_id=candidate["osm_id"],
+                dia_chi_osm=candidate["query"],
+                lon_osm=candidate["lon"],
+                lat_osm=candidate["lat"],
+                ma_xa_osm=candidate["ma_xa_gis"],
+                nguon_osm=candidate["nguon"],
+                ghi_cong=candidate["ghi_cong"],
+            )
+            writer.writerow({k: safe(v) for k, v in item.items()})
+            pending.append(candidate)
+    tmp.replace(dst)
+    return pending
+
+
 def write_bundle(folder: Path, annex, approved, boundaries, candidates, wemap):
     paths = [folder / "danh_ba.csv"]
     if annex:
@@ -152,10 +197,14 @@ def write_bundle(folder: Path, annex, approved, boundaries, candidates, wemap):
     tmp.replace(dst)
     # A map feature represents a house number, with zero claims of business activity.
     by_address = {}
-    for c in candidates:
+    pending = pending_sites(folder, rows, candidates)
+    stats["pending_osm_sites"] = len(pending)
+    stats["pending_osm_wards"] = len({r["ma_xa_gis"] for r in pending})
+    stats["pending_osm_parent_codes"] = len(
+        {rows[r["site_id"]]["ma_so"] for r in pending if len(rows[r["site_id"]]["ma_so"]) == 10}
+    )
+    for c in pending:
         sid = c["site_id"]
-        if rows[sid]["trang_thai_vi_tri"] not in {"cho_duyet_osm", "cho_duyet_wemap"}:
-            continue
         feature = by_address.setdefault(
             c["osm_id"],
             dict(

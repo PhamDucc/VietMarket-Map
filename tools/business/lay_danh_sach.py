@@ -136,10 +136,11 @@ class Portal:
             data=parse.urlencode(data).encode() if data else None,
             headers={"User-Agent": UA, "Accept": "text/html,text/plain", "Referer": INDEX},
         )
-        with self.op.open(req, timeout=30) as r:
-            result = r.read(3500000).decode("utf-8-sig")
-        self.last = time.monotonic()
-        return result
+        try:
+            with self.op.open(req, timeout=30) as r:
+                return r.read(3500000).decode("utf-8-sig")
+        finally:
+            self.last = time.monotonic()
 
 
 def connect():

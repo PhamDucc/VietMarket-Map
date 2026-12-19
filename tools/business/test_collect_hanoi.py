@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 
 import collect_hanoi as collect
 import lay_danh_sach as portal
+from lay_danh_sach import Portal
 
 
 def listing(page):
@@ -59,6 +60,21 @@ class DirectoryTests(unittest.TestCase):
             self.db.execute("SELECT ma_so FROM rows WHERE site_id='HN-1'").fetchone()[0], "0123456789"
         )
 
+    def test_pause_during_details_does_not_signal_finished(self):
+        self.client.get.side_effect = [listing(1), listing(2)]
+        collect.crawl(self.db)
+        self.assertEqual(self.status()["state"], "listing_finished")
+        Path("list.csv").write_text("site_id\nHN-1\nHN-2\n", encoding="utf8")
+
+        def pause(*args):
+            Path("pause-crawl").touch()
+            return "<td>Mã số doanh nghiệp</td><td>0000000001</td>"
+
+        self.client.get.side_effect = pause
+        collect.crawl(self.db, priority=Path("list.csv"))
+        self.assertEqual(self.status()["state"], "paused")
+        self.assertEqual(self.status()["details_fetched"], 1)
+
     def test_resume_from_committed_page(self):
         self.client.get.side_effect = [listing(1), listing(2)]
         collect.crawl(self.db, 1)
@@ -105,6 +121,19 @@ class DirectoryTests(unittest.TestCase):
         for broken in [listing(1).replace("1 - 10", "1 - 5"), listing(1).replace("syn-2", "syn-1")]:
             with self.assertRaises(ValueError):
                 portal.page(broken, 1)
+
+    def test_missing_detail_also_starts_the_request_delay(self):
+        client = object.__new__(Portal)
+        client.last = 0
+        client.wait = 5.5
+        client.rules = unittest.mock.Mock()
+        client.op = unittest.mock.Mock()
+        client.op.open.side_effect = HTTPError(portal.INDEX, 404, "gone", {}, None)
+        with patch.object(portal.time, "monotonic", side_effect=[100, 101, 102, 104]):
+            for _ in range(2):
+                with self.assertRaises(HTTPError):
+                    client.get(portal.INDEX)
+        self.wait.assert_called_with(4.5)
 
     def test_transient_file_lock_does_not_lose_progress(self):
         original = Path.replace
