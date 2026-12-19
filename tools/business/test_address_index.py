@@ -13,9 +13,30 @@ import toa_do
 class AddressTests(unittest.TestCase):
     def test_exact_street_and_house(self):
         self.assertEqual(idx.address_key("Số nhà 25A đường Duy Tân, Hà Nội"), ("25a", "duy tân"))
+        self.assertEqual(idx.address_key("Số 144 Đội Cấn, Phường Đội Cấn"), ("144", "đội cấn"))
+        self.assertEqual(idx.address_key("Số 15, Xã Đàn, Hà Nội"), ("15", "xã đàn"))
+        self.assertEqual(idx.address_key("Số 15, Lý Thường Kiệt, Hà Nội"), ("15", "lý thường kiệt"))
         self.assertIsNone(idx.address_key("Số 25 ngõ 8, Hà Nội"))
         self.assertIsNone(idx.address_key("Tầng 1, Căn 25, Hà Nội"))
         self.assertNotEqual(idx.address_key("25B Duy Tân, Hà Nội"), idx.address_key("25 Duy Tân, Hà Nội"))
+
+    def test_offices_and_comma_separated_house_numbers(self):
+        for address in [
+            "Số 39A, Phố Ngô Quyền, Hà Nội",
+            "Tầng 3, Tòa nhà A, 39A Ngô Quyền, Phường X",
+            "Phòng 8, số 39A, đường Ngô Quyền, Quận X",
+        ]:
+            self.assertEqual(idx.address_key(address), ("39a", "ngô quyền"))
+        for address in [
+            "Ngõ 18, 39A Ngô Quyền, Hà Nội",
+            "Số 3, ngách 5, 39A Ngô Quyền",
+            "Tầng 8, ngõ 25, 39A Ngô Quyền",
+            "Số 35 Ngô Quyền, 39A Ngô Quyền",
+            "Tầng 1, 35/39A Ngô Quyền",
+            "Số 3, Phường Tân Mai, Hà Nội",
+            "Thôn 2, 39A Ngô Quyền",
+        ]:
+            self.assertIsNone(idx.address_key(address), address)
 
     def test_duplicate_osm_keys_and_missing_ward(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -14,7 +14,7 @@ from gis import boxes, locate
 NUMBER = re.compile(r"^\d{1,5}[a-z]?$", re.I)
 SIMPLE = re.compile(r"^(?:số(?: nhà)?\s+)?(\d{1,5}[a-z]?)\s+(.+)$", re.I)
 STREET = re.compile(r"^(?:đường|phố|phố|đ\.)\s+", re.I)
-EXCLUDE = re.compile(r"^(?:ngõ|ngách|hẻm|tầng|nhà|tòa|toà|lô|khu|thôn|xóm|tổ|phường|xã)\b", re.I)
+EXCLUDE = re.compile(r"^(?:ngõ|ngách|hẻm|tầng|nhà|tòa|toà|lô|khu|thôn|xóm|tổ|phường|xã(?!\s+đàn\b))\b", re.I)
 
 
 def key(number, street):
@@ -22,14 +22,52 @@ def key(number, street):
     street = STREET.sub("", toa_do.normal(street))
     if not NUMBER.fullmatch(number) or len(street) < 3 or EXCLUDE.match(street):
         return None
-    if not all(c.isalnum() or c in " -." for c in street):
+    if not street[0].isalnum() or not all(c.isalnum() or c in " -." for c in street):
         return None
     return number, street.casefold()
 
 
+UNIT = re.compile(
+    r"^(?:tầng|tòa|toà|cao ốc|văn phòng|phòng|căn|sảnh|ki[ -]?ốt|gian hàng|khối|tháp|trung tâm thương mại|tttm|lầu|p\.|vp|tổ hợp|chung cư)\b",
+    re.I,
+)
+ALLEY = re.compile(r"\b(?:ngõ|ngách|hẻm|kiệt\s+\d+|xóm|thôn|đội\s+\d+|tổ dân phố|dãy|khu tập thể)\b", re.I)
+HOUSE_ONLY = re.compile(r"^(?:số(?: nhà)?\s*)?(\d{1,5}[a-z]?)$", re.I)
+AREA = re.compile(
+    r"^(?:phường|xã(?!\s+đàn\b)|thị trấn|quận|huyện|thị xã|thành phố|tp[ .]|p\.|q\.|tp$|hà nội|việt nam)\b",
+    re.I,
+)
+
+
 def address_key(address):
-    match = SIMPLE.fullmatch(toa_do.normal(address.split(",")[0]))
-    return key(*match.groups()) if match else None
+    """Match a single street number, never use an alley's entrance as a house."""
+    parts = [toa_do.normal(p) for p in address.split(",") if p.strip()]
+    if not parts:
+        return None
+    where = next((i for i, p in enumerate(parts) if AREA.match(p)), len(parts))
+    parts = parts[:where]
+    if any(ALLEY.search(p) for p in parts):
+        return None
+    for i, part in enumerate(parts[:5]):
+        if i and not UNIT.match(parts[0]):
+            return None
+        simple = SIMPLE.fullmatch(part)
+        if simple:
+            result = key(*simple.groups())
+            end = i + 1
+        elif (n := HOUSE_ONLY.fullmatch(part)) and i + 1 < len(parts):
+            result = key(n[1], parts[i + 1])
+            end = i + 2
+        else:
+            if not i and not UNIT.match(part):
+                return None
+            if re.search(r"^(?:số\b|[0-9])", part, re.I):
+                return None
+            continue
+        if not result or any(SIMPLE.fullmatch(p) or HOUSE_ONLY.fullmatch(p) for p in parts[end:]):
+            return None
+        return result
+    return None
 
 
 def load_index(path):
