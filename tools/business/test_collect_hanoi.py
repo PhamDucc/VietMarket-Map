@@ -46,6 +46,19 @@ class DirectoryTests(unittest.TestCase):
     def status(self):
         return json.loads(Path("crawl_status.json").read_text("utf8"))
 
+    def test_priority_uses_directory_url_only(self):
+        self.client.get.return_value = listing(1)
+        collect.crawl(self.db, 1)
+        self.client.get.return_value = "<td>Mã số doanh nghiệp</td><td>0123456789</td>"
+        selected = Path("selected.csv")
+        selected.write_text("site_id,nguon\nHN-1,wrong\nHN-1,other\n", encoding="utf8")
+        collect.priority_details(self.db, selected, self.client)
+        self.client.get.assert_called_with(portal.INDEX + "/syn-1")
+        self.assertEqual(self.client.get.call_count, 2)
+        self.assertEqual(
+            self.db.execute("SELECT ma_so FROM rows WHERE site_id='HN-1'").fetchone()[0], "0123456789"
+        )
+
     def test_resume_from_committed_page(self):
         self.client.get.side_effect = [listing(1), listing(2)]
         collect.crawl(self.db, 1)
@@ -78,6 +91,21 @@ class DirectoryTests(unittest.TestCase):
         for broken in [listing(1).replace("1 - 10", "1 - 5"), listing(1).replace("syn-2", "syn-1")]:
             with self.assertRaises(ValueError):
                 portal.page(broken, 1)
+
+    def test_transient_file_lock_does_not_lose_progress(self):
+        original = Path.replace
+        events = []
+
+        def interrupted(src, target):
+            events.append(src)
+            if len(events) == 1:
+                raise PermissionError("temporarily busy")
+            return original(src, target)
+
+        with patch.object(Path, "replace", interrupted):
+            collect.atomic_status("crawl_status.json", {"page": 76})
+        self.assertEqual(self.status()["page"], 76)
+        self.assertEqual(len(events), 2)
 
     def test_pause_and_single_writer(self):
         Path("pause-crawl").touch()

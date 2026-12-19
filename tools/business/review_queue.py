@@ -327,10 +327,10 @@ def _evaluate_street(query_addr: str, q_street: str, c_street: str, c_nhan: str)
     if q_street and c_street:
         q_pad = f" {q_street} "
         c_pad = f" {c_street} "
-        if q_street == c_street or (
-            min(len(q_street), len(c_street)) >= 4 and (q_pad in c_pad or c_pad in q_pad)
-        ):
+        if q_street == c_street:
             return (25, "khop_duong")
+        if min(len(q_street), len(c_street)) >= 4 and (q_pad in c_pad or c_pad in q_pad):
+            return (10, "khop_duong_mot_phan")
         q_tokens = set(_TOKEN_RE.findall(q_street))
         c_tokens = set(_TOKEN_RE.findall(c_street))
         if q_tokens and (len(q_tokens & c_tokens) / len(q_tokens)) >= 0.75:

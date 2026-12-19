@@ -398,5 +398,12 @@ class TestReviewQueue(unittest.TestCase):
                 rq.read_candidates(extra_col)
 
 
+class AlleyTests(unittest.TestCase):
+    def test_alley_is_not_a_main_street_match(self):
+        self.assertNotEqual(
+            rq._evaluate_street("25 Duy Tân", "duy tan", "ngach 123 duy tan", "")[1], "khop_duong"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

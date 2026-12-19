@@ -73,7 +73,19 @@ def matches(file, index, boundaries):
 
 
 def export(records, output):
-    fields = ["site_id", "ten", "dia_chi", "query", "osm_id", "lon", "lat", "ma_xa_gis", "nguon", "ghi_cong", "trang_thai"]
+    fields = [
+        "site_id",
+        "ten",
+        "dia_chi",
+        "query",
+        "osm_id",
+        "lon",
+        "lat",
+        "ma_xa_gis",
+        "nguon",
+        "ghi_cong",
+        "trang_thai",
+    ]
     tmp = output.with_name(output.name + ".tmp")
     with tmp.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)

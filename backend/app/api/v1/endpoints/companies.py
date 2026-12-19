@@ -64,3 +64,36 @@ def coverage(ward: str | None = None) -> dict[str, Any]:
     )
     assert row is not None
     return row
+
+
+@router.get("/candidates", summary="Lớp tọa độ tham khảo chưa được duyệt")
+def address_candidates(
+    provider: Literal["osm", "wemap"] | None = None,
+    ward: str | None = None,
+    site_id: str | None = None,
+    bbox: str | None = None,
+    limit: int = Query(100, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    terms = ["s.review='pending'"]
+    args: list[Any] = []
+    for key, value in (("c.provider", provider), ("c.ward_code", ward), ("c.site_id", site_id)):
+        if value:
+            terms.append(key + "=%s")
+            args.append(value)
+    try:
+        bounds = parse_bbox(bbox)
+    except BadRequest as e:
+        raise HTTPException(400, str(e)) from e
+    if bounds:
+        terms.append("ST_Intersects(c.geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
+        args.extend(bounds)
+    return feature_page(
+        """SELECT c.id,c.site_id,c.external_id,c.provider,c.ward_code,c.attribution,
+      c.label,c.geom,s.name,s.address,s.review,false AS verified
+      FROM address_candidates c JOIN company_locations s USING(site_id) WHERE """
+        + " AND ".join(terms),
+        args,
+        limit,
+        offset,
+    )
