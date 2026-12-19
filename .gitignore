@@ -59,6 +59,9 @@ crawl_status.json
 wemap_status.json
 hang_doi_duyet.csv
 outcomes.csv
+selected.csv
+doi_chieu_osm.csv
+tong_hop.json
 pause-crawl
 pause-wemap
 danh_ba.csv.tmp

@@ -8,6 +8,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
+import address_index
 import lay_danh_sach as portal
 import review_queue
 import toa_do
@@ -25,7 +26,7 @@ def status(path):
         return {}
 
 
-def report(source, destination):
+def report(source, destination, maps=None):
     source = source.resolve()
     destination = destination.resolve()
     if source == destination:
@@ -38,7 +39,10 @@ def report(source, destination):
             count(distinct CASE WHEN length(ma_so)=10 AND ma_so NOT GLOB '*[^0-9]*' THEN ma_so END),
             count(*) FILTER(WHERE chi_tiet='da_lay') FROM rows""").fetchone()
         portal.export(db, str(destination / "danh_ba.csv"))
-    sites, queries = toa_do.data(destination / "danh_ba.csv")
+    selected = source / "selected.csv"
+    sites, queries = toa_do.data(
+        destination / "danh_ba.csv", selected=selected if selected.exists() else None
+    )
     file = source / "tra_cuu.sqlite"
     if file.exists():
         cache = readonly(file)
@@ -68,16 +72,25 @@ def report(source, destination):
         suggested_for_review=counts["uu_tien_duyet"],
         crawl_state=status(source / "crawl_status.json").get("state", "unknown"),
     )
+    if maps:
+        candidates = address_index.matches(destination / "danh_ba.csv", *maps)
+        address_index.export(candidates, destination / "doi_chieu_osm.csv")
+        data["osm_address_sites"] = len(candidates)
+        data["unique_osm_addresses"] = len({r["osm_id"] for r in candidates})
+    attempts = status(source / "wemap_status.json")
+    data["last_wemap_batch_state"] = attempts.get("state", "unknown")
+    data["last_wemap_attempts"] = attempts.get("attempts", 0)
     atomic_status(str(destination / "tong_hop.json"), data)
     return data
 
 
-def monitor(source, destination, interval):
+def monitor(source, destination, interval, osm=None):
+    maps = (address_index.load_index(osm), address_index.boxes()) if osm else None
     destination.mkdir(parents=True, exist_ok=True)
     with single_writer(str(source / "report-lock.sqlite")):
         while True:
             try:
-                summary = report(source, destination)
+                summary = report(source, destination, maps)
             except PermissionError:
                 if not interval:
                     raise
@@ -104,7 +117,8 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--interval", type=int, default=0, help="Seconds between updates. Zero exports once.")
+    parser.add_argument("--osm", type=Path, help="Local house-number index from pipelines.hanoi_addresses")
     args = parser.parse_args()
     if args.interval and args.interval < 30:
         parser.error("Minimum interval is 30 seconds")
-    monitor(args.source.resolve(), args.destination.resolve(), args.interval)
+    monitor(args.source.resolve(), args.destination.resolve(), args.interval, args.osm)

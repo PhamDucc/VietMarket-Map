@@ -56,7 +56,15 @@ def key(q):
     return digest("vn2|" + BOX + "|" + q.casefold())
 
 
-def data(file):
+def data(file, *, selected=None):
+    edits = {}
+    if selected is not None:
+        with open(selected, encoding="utf-8-sig", newline="") as choices:
+            for pick in csv.DictReader(choices):
+                sid = normal(pick["site_id"])
+                if sid in edits or not normal(pick["query"]):
+                    raise ValueError("Duplicate or empty address override")
+                edits[sid] = pick
     ids = set()
     sites = []
     queries = {}
@@ -72,6 +80,10 @@ def data(file):
             if not sid or sid in ids or sid.startswith(("=", "+", "-", "@")):
                 raise ValueError(f"Dòng {i} thiếu hoặc trùng site_id hoặc ID không hợp lệ.")
             ids.add(sid)
+            pick = edits.get(sid)
+            if pick and normal(pick["dia_chi"]).casefold() == r["dia_chi"].casefold():
+                r["query"] = normal(pick["query"])
+                r["ma_xa_du_kien"] = normal(pick.get("ma_xa_gis") or r.get("ma_xa_du_kien"))
             q = cleanq(r.get("query") or r["dia_chi"])
             reason = ""
             if not q:

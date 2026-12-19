@@ -114,6 +114,8 @@ def more_input():
 
 
 def work(db, token, limit, delay, *, send=geo.fetch, wait=time.sleep):
+    if not 1 <= limit <= 100000 or not math.isfinite(delay) or delay < 1:
+        raise ValueError("Invalid budget")
     attempts = 0
     bounds = geo.boxes()
     while True:
@@ -122,7 +124,7 @@ def work(db, token, limit, delay, *, send=geo.fetch, wait=time.sleep):
         if Path("pause-wemap").exists():
             report(db, sites, "paused", attempts, limit)
             return
-        if not pending and more_input():
+        if not pending and INPUT.name == "danh_ba.csv" and more_input():
             report(db, sites, "waiting_for_listing", attempts, limit)
             wait(30)
             continue
@@ -159,14 +161,20 @@ def work(db, token, limit, delay, *, send=geo.fetch, wait=time.sleep):
 
 
 def main():
+    global INPUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--local-form", action="store_true", help="Use a single-use IPv4 loopback form instead of Tk"
     )
+    parser.add_argument(
+        "--selection", type=Path, help="Only submit the selected CSV. Do not follow the active directory."
+    )
     args = parser.parse_args()
+    if args.selection:
+        INPUT = args.selection
     with single_writer("wemap-lock.sqlite"), contextlib.closing(geo.database()) as db:
         sites, pending = snapshot(db)
-        if not pending and not more_input():
+        if not pending and (args.selection or not more_input()):
             report(db, sites, "queue_empty", 0, 0, export=True)
             return
         report(db, sites, "waiting_for_key", 0, 0, export=True)
