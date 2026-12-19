@@ -54,3 +54,11 @@ da_duyet.tmp
 duyet.csv
 tools/business/*.csv
 tools/business/*.geojson
+tools/business/*.tmp
+crawl_status.json
+wemap_status.json
+hang_doi_duyet.csv
+outcomes.csv
+pause-crawl
+pause-wemap
+danh_ba.csv.tmp
