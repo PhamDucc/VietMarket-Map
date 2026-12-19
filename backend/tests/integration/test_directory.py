@@ -56,3 +56,21 @@ def test_negative_outcomes_are_idempotent_and_checked(db_url, tmp_path):
         source.write_text(header + "E3,Site,Other,rejected,Mismatch\n", encoding="utf8")
         with pytest.raises(ValueError):
             apply_outcomes(conn, source)
+
+
+def test_supplement_does_not_erase_known_company_status(db_url, tmp_path):
+    path = tmp_path / "sources.csv"
+    path.write_text(
+        "site_id,ten,dia_chi,ma_so,tinh_trang\n1,Company,Original,0100000001,active\n2,Branch,Annex,0100000001,\n",
+        encoding="utf8",
+    )
+    with psycopg.connect(db_url) as conn, conn.transaction(force_rollback=True):
+        import_sites(conn, records(path))
+        assert conn.execute("SELECT name,status FROM companies WHERE tax_code='0100000001'").fetchone() == (
+            "Company",
+            "active",
+        )
+        assert (
+            conn.execute("SELECT count(*) FROM company_locations WHERE tax_code='0100000001'").fetchone()[0]
+            == 2
+        )

@@ -61,6 +61,7 @@ hang_doi_duyet.csv
 outcomes.csv
 selected.csv
 doi_chieu_osm.csv
+danh_ba_kcn.csv
 tong_hop.json
 pause-crawl
 pause-wemap

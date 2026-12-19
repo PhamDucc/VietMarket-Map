@@ -59,7 +59,10 @@ def import_sites(conn: psycopg.Connection, rows: list[tuple[str, ...]]) -> None:
     with conn.cursor() as cur:
         cur.executemany(
             """INSERT INTO companies(tax_code,name,industry,status) VALUES(%s,%s,%s,%s)
-            ON CONFLICT(tax_code) DO UPDATE SET name=excluded.name,industry=excluded.industry,status=excluded.status""",
+            ON CONFLICT(tax_code) DO UPDATE SET
+                name=CASE WHEN companies.status<>'' AND excluded.status='' THEN companies.name ELSE excluded.name END,
+                industry=COALESCE(NULLIF(excluded.industry,''),companies.industry),
+                status=COALESCE(NULLIF(excluded.status,''),companies.status)""",
             [(t, n, ind, status) for _, t, n, _, _, _, ind, status, _ in rows if len(t) == 10],
         )
         cur.executemany(
