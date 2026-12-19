@@ -2,11 +2,12 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import meta, pois, regions, roads, scoring, search, survey
+from app.api.v1.endpoints import companies, meta, pois, regions, roads, scoring, search, survey
 
 api_router = APIRouter(prefix="/api/v1")
 for r in (
     meta.router,
+    companies.router,
     regions.router,
     pois.router,
     roads.router,

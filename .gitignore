@@ -44,3 +44,13 @@ Thumbs.db
 
 # Nội dung báo cáo tuần (bản nháp riêng của nhóm, không đưa lên GitHub)
 docs/reports/Nội dung báo cáo*.md
+
+# Local business data and reviewed exports
+danh_ba.csv
+ung_vien.csv
+ung_vien.tmp
+da_duyet.geojson
+da_duyet.tmp
+duyet.csv
+tools/business/*.csv
+tools/business/*.geojson
