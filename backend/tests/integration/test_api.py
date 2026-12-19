@@ -110,7 +110,17 @@ def test_rank_and_weights(client):
     r = client.post("/api/v1/scoring/rank", json={}).json()
     assert len(r["results"]) == 2
     assert r["weights"]["competition"] == 20
-    assert {x["rank"] for x in r["results"]} == {1, 2}
+    assert [(x["geo_code"], x["eligible"], x["rank"]) for x in r["results"]] == [
+        ("TEST-A", True, 1),
+        ("TEST-B", False, 0),
+    ]
+    zero = dict.fromkeys(r["weights"], 0)
+    assert client.post("/api/v1/scoring/rank", json={"weights": zero}).status_code == 422
+    assert client.post("/api/v1/scoring/rank", json={"codes": []}).json()["results"] == []
+    body = {"weights": {"size": 0, "demand": 0}}
+    all_scores = client.post("/api/v1/scoring/rank", json=body).json()["results"]
+    subset = client.post("/api/v1/scoring/rank", json={**body, "codes": ["TEST-A"]}).json()["results"]
+    assert subset == [x for x in all_scores if x["geo_code"] == "TEST-A"]
     r0 = client.post("/api/v1/scoring/rank", json={"weights": {"competition": 0}}).json()
     assert r0["weights"]["competition"] == 0
     only_b = client.post("/api/v1/scoring/rank", json={"codes": ["TEST-B"]}).json()

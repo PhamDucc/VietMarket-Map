@@ -1,14 +1,23 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.scoring import resolve_weights
 
 
 class RankIn(BaseModel):
     weights: dict[str, float] = Field(default_factory=dict)
     codes: list[str] | None = None
 
+    @field_validator("weights")
+    @classmethod
+    def validate_weights(cls, v: dict[str, float]) -> dict[str, float]:
+        resolve_weights(v)
+        return v
+
 
 class RankRow(BaseModel):
     geo_code: str
     name: str
+    eligible: bool = True
     score: float
     rank: int
     rank_default: int
