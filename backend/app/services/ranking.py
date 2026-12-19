@@ -6,9 +6,7 @@ from typing import Any
 from app.repositories import regions as regions_repo
 from app.services.scoring import DEFAULT_WEIGHTS, LABELS, SHORT_LABELS, clean_weights, rank_with_sensitivity
 
-DISCLAIMER = (
-    "Công thức thử nghiệm, chưa được xác thực. Điểm cao + độ tin cậy thấp nghĩa là cần khảo sát tiếp."
-)
+DISCLAIMER = "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Điểm cao + độ tin cậy thấp nghĩa là cần khảo sát tiếp."
 MAX_COMPARE = 5
 
 

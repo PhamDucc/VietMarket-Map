@@ -57,5 +57,9 @@ def search_places(q: str, limit: int = 8, kind: str = "region") -> dict[str, Any
     results = repo.search(q, limit, kind) if q else []
     message = None
     if q and not results:
-        message = "Không có kết quả khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
+        message = (
+            "Không có địa bàn khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
+            if kind == "region"
+            else "Không có kết quả phù hợp với bộ lọc."
+        )
     return {"query": q, "results": results, "message": message}

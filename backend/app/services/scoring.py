@@ -38,7 +38,7 @@ SHORT_LABELS = {
     "size": "Quy mô khách",
     "access": "Tiếp cận",
     "demand": "Bằng chứng nhu cầu",
-    "competition": "Cạnh tranh thấp",
+    "competition": "Cạnh tranh (trừ điểm)",
 }
 
 Area = Mapping[str, Any]
