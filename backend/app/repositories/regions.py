@@ -7,8 +7,11 @@ from app.db.session import Row, query, query_one
 
 def overview(codes: Sequence[str] | None = None) -> list[Row]:
     if codes:
-        return query("SELECT * FROM area_overview WHERE geo_code = ANY(%s) ORDER BY name", (list(codes),))
-    return query("SELECT * FROM area_overview ORDER BY name")
+        return query(
+            "SELECT * FROM area_overview WHERE level IN ('xa_phuong','demo') AND geo_code = ANY(%s) ORDER BY name",
+            (list(codes),),
+        )
+    return query("SELECT * FROM area_overview WHERE level IN ('xa_phuong','demo') ORDER BY name")
 
 
 def with_geometry(level: str | None = None, parent: str | None = None) -> list[Row]:

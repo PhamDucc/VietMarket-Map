@@ -11,14 +11,14 @@ import psycopg
 def replace_worldpop(conn: psycopg.Connection, rows: list[tuple[str, str, int, str]]) -> None:
     """rows: (geo_code, period, dân số, ghi chú chất lượng)."""
     with conn.cursor() as cur:
-        cur.execute("DELETE FROM indicator_values WHERE indicator_id='population' AND source_id='worldpop'")
         cur.executemany(
             """INSERT INTO indicator_values
                (indicator_id,geo_code,period,value,unit,source_id,observation_status,quality_flag)
-               VALUES ('population',%s,%s,%s,'người','worldpop','modeled',%s)""",
+               VALUES ('population',%s,%s,%s,'người','worldpop','modeled',%s)
+               ON CONFLICT (indicator_id,geo_code,period,source_id)
+               DO UPDATE SET value=EXCLUDED.value,quality_flag=EXCLUDED.quality_flag""",
             rows,
         )
-    conn.commit()
 
 
 def upsert_manual(conn: psycopg.Connection, rows: Iterable[dict[str, Any]], status: str) -> tuple[int, int]:
@@ -31,12 +31,13 @@ def upsert_manual(conn: psycopg.Connection, rows: Iterable[dict[str, Any]], stat
                 continue
             cur.execute("SELECT geo_code FROM admin_units WHERE geo_code=%s", (row.get("geo_code"),))
             hit = cur.fetchone()
-            if not hit:
+            if not hit and not row.get("geo_code"):
                 cur.execute(
-                    "SELECT geo_code FROM admin_units WHERE unaccent(lower(name))=unaccent(lower(%s))",
+                    "SELECT geo_code FROM admin_units WHERE unaccent(lower(name))=unaccent(lower(%s)) LIMIT 2",
                     (row.get("name", ""),),
                 )
-                hit = cur.fetchone()
+                matches = cur.fetchall()
+                hit = matches[0] if len(matches) == 1 else None
             if not hit:
                 print("Không khớp địa bàn:", row)
                 skipped += 1
@@ -57,7 +58,6 @@ def upsert_manual(conn: psycopg.Connection, rows: Iterable[dict[str, Any]], stat
                 ),
             )
             ok += 1
-    conn.commit()
     return ok, skipped
 
 

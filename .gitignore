@@ -1,5 +1,25 @@
 # Bí mật
 .env
+.env.*
+*.env
+*.env.*
+.envrc
+*.pem
+*.key
+*.pfx
+*.sqlite*
+*.db
+*.log
+*.local
+secrets/
+credentials*.json
+data/private/
+data/exports/
+data/*.csv
+data/*.geojson
+data/*.json
+.antigravity/
+.gemini/
 
 # Dữ liệu tải về và đã xử lý (chỉ .gitkeep được commit; dữ liệu mẫu cho test ở backend/tests/fixtures/)
 data/raw/*
