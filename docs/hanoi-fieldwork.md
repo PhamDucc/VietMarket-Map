@@ -81,7 +81,7 @@ Bỏ `--annex` và đường dẫn của nó nếu chưa có phụ lục. Bỏ `
 
 Mã số sai định dạng được giữ trong danh bạ nguồn, để trống và gắn cờ `kiem_tra_ma_so` trong bản tổng hợp. Ngày và trạng thái đăng ký phản ánh nội dung trang nguồn tại thời điểm truy cập. Các nhóm đã tải chi tiết được chọn vì có điểm tham khảo, do đó có thể thiên về các phố đã có địa chỉ số hóa.
 
-Bộ đối chiếu chỉ chọn một số nhà và tên đường tương ứng duy nhất trong chỉ mục, sau đó kiểm tra ranh xã/phường. Có xử lý dấu phẩy và phần tầng, tòa nhà. Trường hợp ngõ, ngách, nhiều số nhà hoặc sát biên cần kiểm tra riêng. Kết quả là ứng viên. Không tự chuyển thành địa điểm đã duyệt.
+Khi dùng --landmarks, bước ghép số nhà giữ cả ngõ và ngách, cho phép nhiều biểu diễn OSM cách nhau tối đa 25 m rồi kiểm tra ranh. Khi không đủ căn cứ ghép trực tiếp, hệ thống thử tên tòa nhà và đối chiếu đường nếu có. Ứng viên cần được duyệt riêng. Kết quả nội suy theo số nhà chỉ nằm trong uoc_tinh_noi_suy.csv. Xem [phương pháp](research-hanoi.md).
 
 ## 4. Tùy chọn WeMap đã tắt trong đợt này
 
@@ -128,7 +128,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/companies/coverage
 
 | GET, tiền tố `/api/v1` | Hiển thị |
 | --- | --- |
-| `/companies?review=verified` | Điểm địa chỉ đã duyệt theo thứ tự [kinh độ, vĩ độ]. Hiển thị bằng chứng và ghi công. Cần khảo sát để xác nhận hoạt động tại chỗ. |
+| `/companies?review=verified` | Điểm địa chỉ đã duyệt theo thứ tự [kinh độ, vĩ độ]. Hiển thị review và attribution. Chỉ xem bằng chứng trong tệp nội bộ có quyền truy cập. Địa chỉ đăng ký chưa xác nhận cửa hàng đang mở. |
 | `/companies?q=...` | Danh sách cả hồ sơ chưa gán vị trí. Hình học có thể là null. |
 | `/companies/candidates?provider=osm` | Lớp tham khảo tắt mặc định. Có thể đổi provider thành `wemap`. Lọc bằng `site_id`, `ward`, `bbox`. Nhóm theo nhà cung cấp và mã điểm khi hiển thị. |
 | `/companies/coverage` | Tổng số hồ sơ, số mã 10 chữ số riêng biệt, số địa chỉ và số điểm được duyệt trên tập đã nạp. |
@@ -136,4 +136,4 @@ Invoke-RestMethod http://localhost:8000/api/v1/companies/coverage
 
 API ứng viên trả mỗi cặp hồ sơ và điểm. Một địa chỉ có thể có nhiều cặp. Khi cùng mã đăng ký và cùng địa chỉ chuẩn hóa đã có điểm được duyệt, ẩn đề xuất lặp. Mỗi lần sửa định danh phải kiểm tra lại bằng chứng. Tuyệt đối không lấy số điểm chờ duyệt làm số cơ sở trong báo cáo xếp hạng.
 
-Dùng [hướng dẫn kiểm tra chỉ số và trọng số](person-two.md#xếp-hạng-theo-đợt-thu-thập) và [bảng hỏi](customer-survey.md) cho bước phân tích nhu cầu. Đoạn đường có thể đóng, POI có thể đã đổi ngành, địa chỉ đăng ký có thể chỉ là văn phòng. Trước khi khuyến nghị mặt bằng, cần kiểm tra mẫu tại các khu vực ứng viên, đo lưu lượng và ghi nhận nhu cầu thực tế.
+Dùng GET /api/v1/scoring/secondary và POST /api/v1/locations/analyze theo [báo cáo phân tích](research-hanoi.md). Đối chiếu giá thuê, thực đơn và giờ mở cửa từ nguồn công khai. POI có thể đã đổi ngành. Chưa có số liệu quan sát lưu lượng hoặc nhu cầu cụ thể ở từng vị trí.

@@ -24,14 +24,12 @@ ALL_INDICATORS = ("size", "access", "demand", "competition")
 
 PRIORITY_MIN_SCORE = 60.0
 PRIORITY_MIN_CONFIDENCE = 0.6
-NO_DEMAND_SCENARIO_FLAG = (
-    "Cả tập chưa có dữ liệu khảo sát nhu cầu; tạm chấm theo kịch bản chung không có demand"
-)
+NO_DEMAND_SCENARIO_FLAG = "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn."
 
 LABELS = {
     "size": "Quy mô khách mục tiêu (dân số)",
     "access": "Khả năng tiếp cận (trường, văn phòng, giao thông / km²)",
-    "demand": "Bằng chứng nhu cầu (khảo sát)",
+    "demand": "Nhu cầu ghi nhận trực tiếp",
     "competition": "Cạnh tranh thấp (đảo chiều quán cà phê / km²)",
 }
 SHORT_LABELS = {
@@ -132,12 +130,10 @@ def _round_contributions(raw_contrib: Mapping[str, float]) -> tuple[float, dict[
 def _recommendation(eligible: bool, missing: Sequence[str], score: float, conf: float) -> str:
     if not eligible:
         return "Thiếu dữ liệu, chưa xếp hạng"
-    if missing:
-        return "Khảo sát tiếp"
     if score < PRIORITY_MIN_SCORE:
         return "Không đề xuất (điểm thấp)"
-    if conf < PRIORITY_MIN_CONFIDENCE:
-        return "Khảo sát tiếp"
+    if missing or conf < PRIORITY_MIN_CONFIDENCE:
+        return "Đối chiếu nguồn thứ cấp"
     return "Ưu tiên đối chiếu nguồn bổ sung"
 
 

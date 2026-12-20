@@ -489,10 +489,10 @@
             "road_length_m": null,
             "nearest_cafe_m": 151.8700237,
             "counts": {
-              "cafe": 2,
               "transit": 0,
-              "education": 1,
-              "office": 0
+              "office": 0,
+              "cafe": 2,
+              "education": 1
             },
             "area_km2": 0.5028846742890574,
             "population_estimate": 8738.670161972312,
@@ -505,8 +505,8 @@
             "road_length_m": null,
             "nearest_cafe_m": 151.8700237,
             "counts": {
-              "cafe": 3,
               "transit": 2,
+              "cafe": 3,
               "education": 2,
               "office": 1
             },
@@ -621,7 +621,7 @@
         "labels": {
           "size": "Quy mô khách mục tiêu (dân số)",
           "access": "Khả năng tiếp cận (trường, văn phòng, giao thông / km²)",
-          "demand": "Bằng chứng nhu cầu (khảo sát)",
+          "demand": "Nhu cầu ghi nhận trực tiếp",
           "competition": "Cạnh tranh thấp (đảo chiều quán cà phê / km²)"
         },
         "short_labels": {
@@ -631,7 +631,7 @@
           "competition": "Cạnh tranh (trừ điểm)"
         },
         "max_compare": 5,
-        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Điểm cao + độ tin cậy thấp nghĩa là cần khảo sát tiếp.",
+        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Đối chiếu thêm nguồn thứ cấp khi độ tin cậy thấp.",
         "results": [
           {
             "geo_code": "TEST-A",
@@ -643,7 +643,7 @@
             "rank_change": 0,
             "confidence": 0.45,
             "confidence_label": "thấp",
-            "recommendation": "Khảo sát tiếp",
+            "recommendation": "Không đề xuất (điểm thấp)",
             "contributions": {
               "size": 20.0,
               "access": 16.7,
@@ -654,9 +654,9 @@
               "demand"
             ],
             "flags": [
-              "Cả tập chưa có dữ liệu khảo sát nhu cầu; tạm chấm theo kịch bản chung không có demand",
+              "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn.",
               "Dân số là ước tính từ mô hình",
-              "Thiếu dữ liệu: Bằng chứng nhu cầu (khảo sát)"
+              "Thiếu dữ liệu: Nhu cầu ghi nhận trực tiếp"
             ],
             "raw": {
               "size": 20000.0,
@@ -683,9 +683,9 @@
               "demand"
             ],
             "flags": [
-              "Cả tập chưa có dữ liệu khảo sát nhu cầu; tạm chấm theo kịch bản chung không có demand",
+              "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn.",
               "Thiếu dữ liệu: Quy mô khách mục tiêu (dân số)",
-              "Thiếu dữ liệu: Bằng chứng nhu cầu (khảo sát)",
+              "Thiếu dữ liệu: Nhu cầu ghi nhận trực tiếp",
               "Không đủ dữ liệu để xếp hạng cùng tập",
               "Điểm bán chưa được xác minh thực địa"
             ],
@@ -716,7 +716,7 @@
         "labels": {
           "size": "Quy mô khách mục tiêu (dân số)",
           "access": "Khả năng tiếp cận (trường, văn phòng, giao thông / km²)",
-          "demand": "Bằng chứng nhu cầu (khảo sát)",
+          "demand": "Nhu cầu ghi nhận trực tiếp",
           "competition": "Cạnh tranh thấp (đảo chiều quán cà phê / km²)"
         },
         "short_labels": {
@@ -726,7 +726,7 @@
           "competition": "Cạnh tranh (trừ điểm)"
         },
         "max_compare": 5,
-        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Điểm cao + độ tin cậy thấp nghĩa là cần khảo sát tiếp.",
+        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Đối chiếu thêm nguồn thứ cấp khi độ tin cậy thấp.",
         "results": []
       }
     },

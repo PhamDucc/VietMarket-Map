@@ -24,7 +24,7 @@ def analyze(body: Location) -> dict[str, Any]:
       zones AS (
         SELECT pt,r,ST_Buffer(pt::geography,r,48)::geometry g
         FROM c CROSS JOIN (VALUES (400),(800)) AS radii(r)
-        WHERE EXISTS (SELECT 1 FROM admin_units a WHERE a.level='xa_phuong' AND ST_Covers(a.geom,pt)))
+        WHERE EXISTS (SELECT 1 FROM admin_units a WHERE (a.level='xa_phuong' OR (a.level='demo' AND NOT EXISTS (SELECT 1 FROM admin_units real_ward WHERE real_ward.level='xa_phuong'))) AND ST_Covers(a.geom,pt)))
       SELECT r AS radius_m, ST_AsGeoJSON(g)::json AS geometry,
         (SELECT count(*) FROM company_locations s WHERE s.review='verified' AND s.geom && ST_Expand(g,0.0001)
           AND ST_DWithin(s.geom::geography,pt::geography,r)) AS verified_sites,

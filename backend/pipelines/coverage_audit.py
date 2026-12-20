@@ -63,7 +63,23 @@ def export(conn: psycopg.Connection, folder: Path) -> None:
         with (folder / "ma_tran_126.csv").open("w", encoding="utf-8-sig", newline="") as f:
             w = csv.writer(f)
             w.writerow(
-                ["ma_xa", "ten", "km2", "dan_so_2025", "so_doan", "duong_m", "ngo_co_ten", "poi", "cafe", "giao_duc", "van_phong", "giao_thong", "da_duyet", "cho_duyet_osm", "canh_bao"]
+                [
+                    "ma_xa",
+                    "ten",
+                    "km2",
+                    "dan_so_2025",
+                    "so_doan",
+                    "duong_m",
+                    "ngo_co_ten",
+                    "poi",
+                    "cafe",
+                    "giao_duc",
+                    "van_phong",
+                    "giao_thong",
+                    "da_duyet",
+                    "cho_duyet_osm",
+                    "canh_bao",
+                ]
             )
             for r in records:
                 warnings = []

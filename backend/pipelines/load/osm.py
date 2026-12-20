@@ -13,6 +13,8 @@ def load_boundaries(conn: psycopg.Connection, units: list[dict[str, Any]]) -> No
     today = datetime.date.today().isoformat()
     if not units:
         raise ValueError("No boundaries to import")
+    if conn.execute("SELECT 1 FROM admin_units WHERE geography_version='VN-2025' LIMIT 1").fetchone():
+        raise ValueError("Use a separate database for OSM administrative boundaries")
     clear_source(conn, "demo")
     with conn.cursor() as cur:
         for u in units:

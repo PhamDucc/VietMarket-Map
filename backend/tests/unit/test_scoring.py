@@ -274,6 +274,25 @@ def test_demo_and_modeled_population_lower_confidence_without_changing_score():
     assert res["obs"]["confidence"] > res["mod"]["confidence"] > res["demo"]["confidence"]
 
 
+def test_unobserved_cafes_are_missing_for_hanoi(monkeypatch):
+    from app.services import ranking
+
+    rows = [
+        {
+            **area(str(i), population=100 * i, cafe=c, edu=i, office=i, transit=i),
+            "geography_version": "VN-2025",
+        }
+        for i, c in [(1, 0), (2, 8), (3, 1)]
+    ]
+    monkeypatch.setattr(ranking.regions_repo, "overview", lambda: rows)
+    by_code = {x["geo_code"]: x for x in ranking.rank(None)["results"]}
+    assert not by_code["1"]["eligible"]
+    assert "competition" in by_code["1"]["missing"]
+    assert by_code["2"]["recommendation"] == "Không đề xuất (điểm thấp)"
+    assert by_code["3"]["recommendation"] == "Đối chiếu nguồn thứ cấp"
+    assert rows[0]["n_cafe"] == 0
+
+
 def test_recommendations_respect_score_and_confidence():
     high = area("high", population=50000, edu=10, cafe=0, verified=10, demand=1.0)
     low = area("low", population=10000, edu=1, cafe=20, verified=21, demand=0.0)
@@ -290,7 +309,7 @@ def test_recommendations_respect_score_and_confidence():
     res_hlc = {r["geo_code"]: r for r in score_all([high_low_conf, low])}
     assert res_hlc["hlc"]["score"] == 100.0
     assert res_hlc["hlc"]["confidence"] < 0.6
-    assert res_hlc["hlc"]["recommendation"] == "Khảo sát tiếp"
+    assert res_hlc["hlc"]["recommendation"] == "Đối chiếu nguồn thứ cấp"
 
 
 # a đông khách hơn b một chút nhưng nhiều đối thủ; c là khu nhỏ để chuẩn hóa không đẩy a, b về hai cực
