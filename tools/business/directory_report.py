@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import csv
 import json
 import sqlite3
 import time
@@ -75,7 +76,45 @@ def report(source, destination, maps=None, annex=None, approved=None):
     )
     candidates = []
     if maps:
-        candidates = address_index.matches(destination / "danh_ba.csv", *maps)
+        if len(maps) == 3:
+            from place_index import match_all
+
+            inputs = [destination / "danh_ba.csv"]
+            if annex:
+                inputs.append(annex)
+            candidates, estimates = match_all(inputs, maps[2], maps[1])
+            data["osm_methods"] = dict(Counter(r["phuong_phap"] for r in candidates))
+            approved_ids = (
+                {f["properties"]["site_id"] for f in json.loads(approved.read_text("utf-8-sig"))["features"]}
+                if approved
+                else set()
+            )
+            estimates = [r for r in estimates if r["site_id"] not in approved_ids]
+            data["estimates_only"] = len(estimates)
+            with (destination / "uoc_tinh_noi_suy.csv").open("w", encoding="utf-8-sig", newline="") as f:
+                writer = csv.DictWriter(
+                    f,
+                    fieldnames=[
+                        "site_id",
+                        "ten",
+                        "dia_chi",
+                        "so_nha",
+                        "duong",
+                        "lon",
+                        "lat",
+                        "ma_xa_gis",
+                        "moc_truoc",
+                        "moc_sau",
+                        "khoang_cach_m",
+                        "trang_thai",
+                        "ghi_cong",
+                    ],
+                )
+                writer.writeheader()
+                for r in estimates:
+                    writer.writerow({k: toa_do.safe(v) for k, v in r.items()})
+        else:
+            candidates = address_index.matches(destination / "danh_ba.csv", *maps)
         address_index.export(candidates, destination / "doi_chieu_osm.csv")
         data["osm_address_sites"] = len(candidates)
         data["unique_osm_addresses"] = len({r["osm_id"] for r in candidates})
@@ -94,8 +133,12 @@ def report(source, destination, maps=None, annex=None, approved=None):
     return data
 
 
-def monitor(source, destination, interval, osm=None, annex=None, approved=None):
+def monitor(source, destination, interval, osm=None, annex=None, approved=None, landmarks=None):
     maps = (address_index.load_index(osm), address_index.boxes()) if osm else None
+    if landmarks:
+        from place_index import Places
+
+        maps = (None, address_index.boxes(), Places(osm, landmarks))
     destination.mkdir(parents=True, exist_ok=True)
     with single_writer(str(source / "report-lock.sqlite")):
         while True:
@@ -132,11 +175,22 @@ if __name__ == "__main__":
     parser.add_argument(
         "--approved", type=Path, help="Revalidate reviewed GeoJSON against the directory and boundaries"
     )
+    parser.add_argument(
+        "--landmarks", type=Path, help="Use named buildings and offline civic number matching"
+    )
     args = parser.parse_args()
+    if args.landmarks and not args.osm:
+        parser.error("--landmarks requires --osm")
     if args.approved and not args.osm:
         parser.error("Include --osm with --approved for the reviewed map export")
     if args.interval and args.interval < 30:
         parser.error("Minimum interval is 30 seconds")
     monitor(
-        args.source.resolve(), args.destination.resolve(), args.interval, args.osm, args.annex, args.approved
+        args.source.resolve(),
+        args.destination.resolve(),
+        args.interval,
+        args.osm,
+        args.annex,
+        args.approved,
+        args.landmarks,
     )

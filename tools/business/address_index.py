@@ -123,6 +123,7 @@ def export(records, output):
         "nguon",
         "ghi_cong",
         "trang_thai",
+        "phuong_phap",
     ]
     tmp = output.with_name(output.name + ".tmp")
     with tmp.open("w", encoding="utf-8-sig", newline="") as stream:

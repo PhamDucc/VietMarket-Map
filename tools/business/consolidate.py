@@ -153,7 +153,16 @@ def pending_sites(folder, rows, candidates):
         "nguon",
         "trang_thai_vi_tri",
     ]
-    extra = ["osm_id", "dia_chi_osm", "lon_osm", "lat_osm", "ma_xa_osm", "nguon_osm", "ghi_cong"]
+    extra = [
+        "osm_id",
+        "dia_chi_osm",
+        "lon_osm",
+        "lat_osm",
+        "ma_xa_osm",
+        "nguon_osm",
+        "ghi_cong",
+        "phuong_phap",
+    ]
     dst = folder / "doanh_nghiep_cho_duyet.csv"
     tmp = dst.with_suffix(".csv.tmp")
     pending = []
@@ -173,6 +182,7 @@ def pending_sites(folder, rows, candidates):
                 ma_xa_osm=candidate["ma_xa_gis"],
                 nguon_osm=candidate["nguon"],
                 ghi_cong=candidate["ghi_cong"],
+                phuong_phap=candidate.get("phuong_phap", "house_number"),
             )
             writer.writerow({k: safe(v) for k, v in item.items()})
             pending.append(candidate)
@@ -217,6 +227,7 @@ def write_bundle(folder: Path, annex, approved, boundaries, candidates, wemap):
                     nguon=c["nguon"],
                     ghi_cong=c["ghi_cong"],
                     review="pending",
+                    phuong_phap=c.get("phuong_phap", "house_number"),
                     site_ids=[],
                 ),
             ),
