@@ -1,0 +1,114 @@
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Query
+
+from app.db.session import query_one
+from app.repositories.layers import feature_page
+from app.services.pois import BadRequest, parse_bbox
+
+router = APIRouter(prefix="/companies", tags=["companies"])
+
+
+@router.get("")
+def companies(
+    q: str = "",
+    ward: str | None = None,
+    industry: str | None = None,
+    kind: str | None = None,
+    review: Literal["pending", "verified", "unmatched", "rejected"] | None = None,
+    bbox: str | None = None,
+    limit: int = Query(100, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    terms = ["true"]
+    args: list[Any] = []
+    if q.strip():
+        terms.append(
+            "(strpos(unaccent(lower(name)),unaccent(lower(%s)))>0 OR registration_code=%s OR site_id=%s)"
+        )
+        args.extend([q.strip(), q.strip().replace("-", ""), q.strip()])
+    for col, value in (("ward_code", ward), ("kind", kind), ("review", review), ("industry", industry)):
+        if value:
+            terms.append(col + "=%s")
+            args.append(value)
+    try:
+        bounds = parse_bbox(bbox)
+    except BadRequest as e:
+        raise HTTPException(400, str(e)) from e
+    if bounds:
+        terms.append("ST_Intersects(geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
+        args.extend(bounds)
+    return feature_page(
+        """SELECT site_id AS id,tax_code,registration_code,name,kind,address,industry,status,
+                       review,ward_code,poi_id,attribution,imported_at,geom FROM company_locations WHERE """
+        + " AND ".join(terms),
+        args,
+        limit,
+        offset,
+    )
+
+
+@router.get("/coverage")
+def coverage(ward: str | None = None) -> dict[str, Any]:
+    row = query_one(
+        """SELECT count(*) AS sites,count(DISTINCT tax_code) AS identified_companies,
+                    count(DISTINCT nullif(address_norm,'')) AS addresses,
+                    count(*) FILTER (WHERE review='verified') AS verified,
+                    count(*) FILTER (WHERE review='pending') AS pending,
+                    count(*) FILTER (WHERE review='unmatched') AS unmatched,
+                    count(*) FILTER (WHERE review='rejected') AS rejected,
+                    count(*) FILTER (WHERE ward_code IS NULL) AS unassigned,
+                    avg((review='verified')::int)::float8 AS verified_share
+                    FROM company_locations WHERE (%s::text IS NULL OR ward_code=%s)""",
+        (ward, ward),
+    )
+    assert row is not None
+    return row
+
+
+@router.get("/candidates", summary="Lớp tọa độ tham khảo chưa được duyệt")
+def address_candidates(
+    provider: Literal["osm", "wemap"] | None = None,
+    ward: str | None = None,
+    site_id: str | None = None,
+    method: str | None = None,
+    industry: str | None = None,
+    kind: str | None = None,
+    bbox: str | None = None,
+    limit: int = Query(100, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    terms = [
+        "s.review='pending'",
+        """NOT EXISTS (SELECT 1 FROM company_locations v
+        WHERE v.review='verified' AND v.registration_code=s.registration_code
+        AND v.address_norm=s.address_norm AND v.address_norm<>'')""",
+    ]
+    args: list[Any] = []
+    for key, value in (
+        ("c.provider", provider),
+        ("c.ward_code", ward),
+        ("c.site_id", site_id),
+        ("c.method", method),
+        ("s.industry", industry),
+        ("s.kind", kind),
+    ):
+        if value:
+            terms.append(key + "=%s")
+            args.append(value)
+    try:
+        bounds = parse_bbox(bbox)
+    except BadRequest as e:
+        raise HTTPException(400, str(e)) from e
+    if bounds:
+        terms.append("ST_Intersects(c.geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
+        args.extend(bounds)
+    return feature_page(
+        """SELECT c.id,c.site_id,c.external_id,c.provider,c.method,c.ward_code,c.attribution,
+      c.label,c.geom,s.name,s.address,s.review,false AS verified
+      FROM address_candidates c JOIN company_locations s USING(site_id) WHERE """
+        + " AND ".join(terms),
+        args,
+        limit,
+        offset,
+    )

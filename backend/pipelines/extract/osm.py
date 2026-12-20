@@ -24,6 +24,8 @@ def overpass(query: str) -> dict[str, Any]:
                 r = requests.post(url, data={"data": query}, headers=HEADERS, timeout=300)
                 r.raise_for_status()
                 data: dict[str, Any] = r.json()
+                if data.get("remark") or "elements" not in data:
+                    raise ValueError("Incomplete Overpass response")
                 return data
             except Exception as e:  # noqa: BLE001
                 last = e

@@ -44,22 +44,28 @@ def run_osm(a: argparse.Namespace) -> None:
         print("\nChọn cấp có tên xã/phường rồi chạy lại với --admin-level N")
         return
 
-    conn = common.connect()
-    common.ensure_sources(conn, ["osm_boundaries", "osm_pois"])
+    units = []
+    pois = {}
     if not a.skip_boundaries:
         print(f"Tải ranh giới admin_level={a.admin_level} trong khung {a.bbox} ...")
         units = osm_transform.parse_boundaries(osm_extract.fetch_boundaries(bbox, a.admin_level), bbox)
         if not units:
             raise SystemExit("Không có địa bàn nào. Chạy với --probe để xem admin_level đúng.")
-        osm_load.load_boundaries(conn, units)
         print(f"  -> {len(units)} xã/phường")
     if not a.skip_pois:
         print("Tải điểm quan tâm (quán cà phê, trường, văn phòng, giao thông) ...")
         pois = osm_transform.parse_pois(osm_extract.fetch_pois(bbox))
-        osm_load.load_pois(conn, pois)
+        if not pois:
+            raise SystemExit("Không nhận được điểm. Giữ nguyên dữ liệu cũ.")
         cnt = collections.Counter(v[1] for v in pois.values())
         print(f"  -> {len(pois)} điểm: {dict(cnt)}")
-    common.refresh(conn)
+    with common.connect() as conn:
+        common.ensure_sources(conn, ["osm_boundaries", "osm_pois"])
+        if units:
+            osm_load.load_boundaries(conn, units)
+        if pois:
+            osm_load.load_pois(conn, pois)
+        common.refresh(conn)
     print("Xong. Tải lại trang http://localhost:8000")
 
 
@@ -74,7 +80,7 @@ def run_worldpop(a: argparse.Namespace) -> None:
     with conn.cursor() as cur:
         cur.execute(
             "SELECT geo_code, name, ST_AsBinary(geom) FROM admin_units "
-            "WHERE source_id <> 'demo' ORDER BY name"
+            "WHERE level='xa_phuong' AND source_id <> 'demo' ORDER BY name"
         )
         units = cur.fetchall()
     if not units:

@@ -28,7 +28,7 @@ def population_in_polygon(geojson: str) -> Row | None:
                count(*) FILTER (WHERE o.population IS NULL)::int AS n_missing,
                count(*)::int AS n_wards,
                ST_Area(g.geom::geography)::float8 / 1e6 AS area_km2
-        FROM g JOIN admin_units a ON ST_Intersects(a.geom, g.geom) AND NOT ST_Touches(a.geom, g.geom)
+        FROM g JOIN admin_units a ON (a.level='xa_phuong' OR (a.level='demo' AND NOT EXISTS (SELECT 1 FROM admin_units real_ward WHERE real_ward.level='xa_phuong'))) AND ST_Intersects(a.geom, g.geom) AND NOT ST_Touches(a.geom, g.geom)
         JOIN area_overview o USING (geo_code)
         GROUP BY g.geom""",
         (geojson,),

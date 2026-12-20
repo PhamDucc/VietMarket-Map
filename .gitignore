@@ -1,5 +1,25 @@
 # Bí mật
 .env
+.env.*
+*.env
+*.env.*
+.envrc
+*.pem
+*.key
+*.pfx
+*.sqlite*
+*.db
+*.log
+*.local
+secrets/
+credentials*.json
+data/private/
+data/exports/
+data/*.csv
+data/*.geojson
+data/*.json
+.antigravity/
+.gemini/
 
 # Dữ liệu tải về và đã xử lý (chỉ .gitkeep được commit; dữ liệu mẫu cho test ở backend/tests/fixtures/)
 data/raw/*
@@ -24,3 +44,30 @@ Thumbs.db
 
 # Nội dung báo cáo tuần (bản nháp riêng của nhóm, không đưa lên GitHub)
 docs/reports/Nội dung báo cáo*.md
+
+# Local business data and reviewed exports
+danh_ba.csv
+ung_vien.csv
+ung_vien.tmp
+da_duyet.geojson
+da_duyet.tmp
+duyet.csv
+tools/business/*.csv
+tools/business/*.geojson
+tools/business/*.tmp
+crawl_status.json
+wemap_status.json
+hang_doi_duyet.csv
+outcomes.csv
+selected.csv
+doi_chieu_osm.csv
+danh_ba_kcn.csv
+tong_hop.json
+pause-crawl
+pause-wemap
+danh_ba.csv.tmp
+danh_ba_tong_hop.csv
+doanh_nghiep_cho_duyet.csv
+dia_chi_cho_duyet.geojson
+*.csv.tmp
+*.geojson.tmp

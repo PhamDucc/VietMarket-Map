@@ -60,10 +60,27 @@ def parse_boundaries(data: dict[str, Any], bbox: Bbox) -> list[dict[str, Any]]:
 
 def categorize(tags: dict[str, str]) -> str | None:
     amenity = tags.get("amenity")
-    if amenity == "cafe":
+    if amenity == "cafe" or set(tags.get("cuisine", "").split(";")) & {"bubble_tea", "coffee_shop"}:
         return "cafe"
     if amenity in ("school", "university", "college"):
         return "education"
+    if amenity in ("hospital", "pharmacy", "clinic"):
+        return "health"
+    if amenity == "bank":
+        return "finance"
+    if amenity == "restaurant":
+        return "food"
+    if amenity == "marketplace":
+        return "market"
+    if tags.get("shop") in (
+        "supermarket",
+        "convenience",
+        "mall",
+        "tea",
+        "coffee",
+        "beverages",
+    ):
+        return "retail"
     if "office" in tags:
         return "office"
     if tags.get("highway") == "bus_stop":

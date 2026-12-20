@@ -29,6 +29,7 @@ class AreaOverview(BaseModel):
     pop_period: str | None = None
     pop_source: str | None = None
     demand_index: float | None = None
+    population_density: float | None = None
     cafe_density: float | None = None
     anchor_density: float | None = None
 
@@ -39,10 +40,12 @@ class ProfileOut(AreaOverview):
 
 
 class PlaceResult(BaseModel):
-    geo_code: str
+    kind: str
+    id: str
+    geo_code: str | None
     name: str
-    lng: float
-    lat: float
+    lng: float | None
+    lat: float | None
 
 
 class PlaceSearchOut(BaseModel):

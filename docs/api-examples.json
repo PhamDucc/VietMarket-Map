@@ -1,0 +1,1174 @@
+{
+  "description": "Synthetic API examples from tests/fixtures/test_areas.geojson. Do not use these as observations.",
+  "examples": [
+    {
+      "method": "GET",
+      "url": "/api/v1/regions?level=xa_phuong",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    105.78,
+                    21.02
+                  ],
+                  [
+                    105.79,
+                    21.02
+                  ],
+                  [
+                    105.79,
+                    21.03
+                  ],
+                  [
+                    105.78,
+                    21.03
+                  ],
+                  [
+                    105.78,
+                    21.02
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "geo_code": "TEST-A",
+              "name": "Khu mẫu Á",
+              "level": "xa_phuong",
+              "geography_version": "TEST",
+              "area_km2": 1.1509409669160844,
+              "lng": 105.785,
+              "lat": 21.025,
+              "n_cafe": 3,
+              "n_education": 2,
+              "n_office": 1,
+              "n_transit": 1,
+              "n_poi": 7,
+              "n_verified": 1,
+              "population": 20000.0,
+              "pop_status": "modeled",
+              "pop_period": "2025",
+              "pop_source": "test",
+              "demand_index": null,
+              "population_density": 17377.08585835594,
+              "cafe_density": 2.6065628787533908,
+              "anchor_density": 3.4754171716711877
+            }
+          },
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    105.79,
+                    21.02
+                  ],
+                  [
+                    105.8,
+                    21.02
+                  ],
+                  [
+                    105.8,
+                    21.03
+                  ],
+                  [
+                    105.79,
+                    21.03
+                  ],
+                  [
+                    105.79,
+                    21.02
+                  ]
+                ]
+              ]
+            },
+            "properties": {
+              "geo_code": "TEST-B",
+              "name": "Khu mẫu Bình",
+              "level": "xa_phuong",
+              "geography_version": "TEST",
+              "area_km2": 1.150940966914177,
+              "lng": 105.795,
+              "lat": 21.025,
+              "n_cafe": 1,
+              "n_education": 1,
+              "n_office": 0,
+              "n_transit": 2,
+              "n_poi": 4,
+              "n_verified": 0,
+              "population": null,
+              "pop_status": null,
+              "pop_period": null,
+              "pop_source": null,
+              "demand_index": null,
+              "population_density": null,
+              "cafe_density": 0.8688542929192368,
+              "anchor_density": 2.6065628787577104
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/regions?level=tinh",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "features": []
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/regions/TEST-A/profile",
+      "body": null,
+      "status": 200,
+      "response": {
+        "geo_code": "TEST-A",
+        "name": "Khu mẫu Á",
+        "level": "xa_phuong",
+        "geography_version": "TEST",
+        "area_km2": 1.1509409669160844,
+        "lng": 105.785,
+        "lat": 21.025,
+        "n_cafe": 3,
+        "n_education": 2,
+        "n_office": 1,
+        "n_transit": 1,
+        "n_poi": 7,
+        "n_verified": 1,
+        "population": 20000.0,
+        "pop_status": "modeled",
+        "pop_period": "2025",
+        "pop_source": "test",
+        "demand_index": null,
+        "population_density": 17377.08585835594,
+        "cafe_density": 2.6065628787533908,
+        "anchor_density": 3.4754171716711877,
+        "notes": [
+          "Dân số là ước tính từ mô hình, không phải số kiểm đếm.",
+          "Nhu cầu khách hàng được xem xét gián tiếp qua dữ liệu thứ cấp."
+        ],
+        "sources": [
+          {
+            "source_id": "test",
+            "name": "Dữ liệu mẫu tổng hợp cho test",
+            "license": "Không áp dụng",
+            "geo_level": "mẫu",
+            "url": null,
+            "note": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/regions/missing/profile",
+      "body": null,
+      "status": 404,
+      "response": {
+        "detail": "Không tìm thấy địa bàn"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/regions/coverage",
+      "body": null,
+      "status": 200,
+      "response": {
+        "wards": 0,
+        "with_population": 0,
+        "with_pois": 0,
+        "with_roads": 0,
+        "with_verified_sites": 0,
+        "note": "Số 0 có thể do lớp chưa được thu thập. Một đường có thể giao nhiều xã, phường.",
+        "results": []
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/roads?limit=1",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 0,
+        "features": [],
+        "offset": 0,
+        "limit": 1,
+        "has_more": false
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/roads?bbox=bad",
+      "body": null,
+      "status": 400,
+      "response": {
+        "detail": "bbox phải dạng west,south,east,north"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/pois?limit=1",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 12,
+        "features": [
+          {
+            "type": "Feature",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                105.782,
+                21.022
+              ]
+            },
+            "properties": {
+              "id": 1,
+              "name": "Quán mẫu 1",
+              "category": "cafe",
+              "verified": true,
+              "source_id": "test",
+              "observed_at": null
+            }
+          }
+        ],
+        "offset": 0,
+        "limit": 1,
+        "has_more": true
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/pois?category=unknown",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 0,
+        "features": [],
+        "offset": 0,
+        "limit": 8000,
+        "has_more": false
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/pois?bbox=invalid",
+      "body": null,
+      "status": 400,
+      "response": {
+        "detail": "bbox phải dạng west,south,east,north"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/scoring/secondary?codes=00166",
+      "body": null,
+      "status": 200,
+      "response": {
+        "study": null,
+        "weights": {
+          "residents": 30.0,
+          "business": 0.0,
+          "access": 20.0,
+          "anchors": 15.0,
+          "competition": 15.0
+        },
+        "active": [
+          "residents",
+          "access",
+          "anchors",
+          "competition"
+        ],
+        "total": 0,
+        "eligible_count": 0,
+        "population_source": "hn_plan",
+        "period": "2025",
+        "geography_version": "VN-2025",
+        "note": "Mật độ dân cư tham chiếu 2025 và dữ liệu OSM. Thiếu quan sát được để trống. Không suy ra doanh thu, sở thích hay số khách từ mật độ.",
+        "results": [],
+        "method": "secondary",
+        "survey_used": false,
+        "units": {
+          "residents": "người/km²",
+          "access": "km/km²",
+          "anchors": "POI/km²",
+          "competition": "POI/km²"
+        },
+        "hypotheses": [
+          {
+            "segment": "Người học và người đi lại",
+            "signal": "anchors",
+            "test": "So sánh số trường, chợ và trạm với nguồn cung đồ uống trong 400 m. Thử giả thuyết cần phục vụ nhanh."
+          },
+          {
+            "segment": "Cư dân",
+            "signal": "residents",
+            "test": "Đối chiếu mật độ dân số và đường tiếp cận với giá niêm yết và giờ mở cửa công khai."
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/companies/candidates?provider=osm&limit=2",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 0,
+        "features": [],
+        "offset": 0,
+        "limit": 2,
+        "has_more": false
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/companies?limit=1",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 0,
+        "features": [],
+        "offset": 0,
+        "limit": 1,
+        "has_more": false
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/companies/coverage",
+      "body": null,
+      "status": 200,
+      "response": {
+        "sites": 0,
+        "identified_companies": 0,
+        "addresses": 0,
+        "verified": 0,
+        "pending": 0,
+        "unmatched": 0,
+        "rejected": 0,
+        "unassigned": 0,
+        "verified_share": null
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/companies?review=unknown",
+      "body": null,
+      "status": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "literal_error",
+            "loc": [
+              "query",
+              "review"
+            ],
+            "msg": "Input should be 'pending', 'verified', 'unmatched' or 'rejected'",
+            "input": "unknown",
+            "ctx": {
+              "expected": "'pending', 'verified', 'unmatched' or 'rejected'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/search/places?q=quan&kind=all&limit=1",
+      "body": null,
+      "status": 200,
+      "response": {
+        "query": "quan",
+        "results": [
+          {
+            "kind": "poi",
+            "id": "1",
+            "geo_code": null,
+            "name": "Quán mẫu 1",
+            "lng": 105.782,
+            "lat": 21.022
+          }
+        ],
+        "message": null
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/search/places?q=zzzz",
+      "body": null,
+      "status": 200,
+      "response": {
+        "query": "zzzz",
+        "results": [],
+        "message": "Không có địa bàn khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/search/places?kind=other&q=test",
+      "body": null,
+      "status": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "literal_error",
+            "loc": [
+              "query",
+              "kind"
+            ],
+            "msg": "Input should be 'region', 'road', 'poi', 'company' or 'all'",
+            "input": "other",
+            "ctx": {
+              "expected": "'region', 'road', 'poi', 'company' or 'all'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/survey/summary",
+      "body": null,
+      "status": 200,
+      "response": {
+        "status": "unavailable",
+        "sample": {
+          "total_rows": 0,
+          "valid_rows": 0,
+          "excluded_rows": 0,
+          "excluded_reasons": {
+            "duplicate": 0,
+            "missing_consent": 0,
+            "invalid_age": 0
+          }
+        },
+        "age_range": {
+          "min": 18,
+          "max": 35
+        },
+        "overall": null,
+        "by_segment": {},
+        "by_cluster": {}
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/locations/analyze",
+      "body": {
+        "lng": 105.785,
+        "lat": 21.025
+      },
+      "status": 200,
+      "response": {
+        "center": [
+          105.785,
+          21.025
+        ],
+        "rings": [
+          {
+            "radius_m": 400,
+            "verified_sites": 0,
+            "road_length_m": null,
+            "nearest_cafe_m": 151.8700237,
+            "counts": {
+              "transit": 0,
+              "office": 0,
+              "cafe": 2,
+              "education": 1
+            },
+            "area_km2": 0.5028846742890574,
+            "population_estimate": 8738.670161972312,
+            "population_note": "Ước tính theo tỷ lệ diện tích giao với từng phường, không phải số kiểm đếm",
+            "wards_touched": 1
+          },
+          {
+            "radius_m": 800,
+            "verified_sites": 0,
+            "road_length_m": null,
+            "nearest_cafe_m": 151.8700237,
+            "counts": {
+              "transit": 2,
+              "cafe": 3,
+              "education": 2,
+              "office": 1
+            },
+            "area_km2": 2.0115386630439134,
+            "population_estimate": 20000.0,
+            "population_note": "Ước tính theo tỷ lệ diện tích giao với từng phường, không phải số kiểm đếm; một số phường chưa có dữ liệu dân số nên con số thấp hơn thực tế",
+            "wards_touched": 2
+          }
+        ],
+        "note": "Hai vùng tính từ cùng tâm theo khoảng cách thẳng. Số đếm chỉ phản ánh dữ liệu đã nạp. Không cộng hai vùng."
+      },
+      "omitted": "rings[].geometry (GeoJSON Polygon)"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/locations/analyze",
+      "body": {
+        "lng": 0,
+        "lat": 0
+      },
+      "status": 422,
+      "response": {
+        "detail": "Tâm nằm ngoài địa bàn đã nạp."
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/survey/count",
+      "body": {
+        "polygon": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                105.78,
+                21.02
+              ],
+              [
+                105.79,
+                21.02
+              ],
+              [
+                105.79,
+                21.03
+              ],
+              [
+                105.78,
+                21.02
+              ]
+            ]
+          ]
+        }
+      },
+      "status": 200,
+      "response": {
+        "counts": {
+          "cafe": 1,
+          "education": 1,
+          "office": 0,
+          "transit": 0
+        },
+        "area_km2": 0.5754896732945443,
+        "population_estimate": 10000.333463436504,
+        "population_note": "Ước tính theo tỷ lệ diện tích giao với từng phường, không phải số kiểm đếm",
+        "wards_touched": 1
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/survey/count",
+      "body": {
+        "polygon": {}
+      },
+      "status": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "polygon",
+              "type"
+            ],
+            "msg": "Field required",
+            "input": {}
+          },
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "polygon",
+              "coordinates"
+            ],
+            "msg": "Field required",
+            "input": {}
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/rank",
+      "body": {},
+      "status": 200,
+      "response": {
+        "weights": {
+          "size": 30.0,
+          "access": 25.0,
+          "demand": 25.0,
+          "competition": 20.0
+        },
+        "labels": {
+          "size": "Quy mô khách mục tiêu (dân số)",
+          "access": "Khả năng tiếp cận (trường, văn phòng, giao thông / km²)",
+          "demand": "Nhu cầu ghi nhận trực tiếp",
+          "competition": "Cạnh tranh thấp (đảo chiều quán cà phê / km²)"
+        },
+        "short_labels": {
+          "size": "Quy mô khách",
+          "access": "Tiếp cận",
+          "demand": "Bằng chứng nhu cầu",
+          "competition": "Cạnh tranh (trừ điểm)"
+        },
+        "max_compare": 5,
+        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Đối chiếu thêm nguồn thứ cấp khi độ tin cậy thấp.",
+        "results": [
+          {
+            "geo_code": "TEST-A",
+            "name": "Khu mẫu Á",
+            "eligible": true,
+            "score": 50.0,
+            "rank": 1,
+            "rank_default": 1,
+            "rank_change": 0,
+            "confidence": 0.45,
+            "confidence_label": "thấp",
+            "recommendation": "Không đề xuất (điểm thấp)",
+            "contributions": {
+              "size": 20.0,
+              "access": 16.7,
+              "competition": 13.3
+            },
+            "base": 0.0,
+            "missing": [
+              "demand"
+            ],
+            "flags": [
+              "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn.",
+              "Dân số là ước tính từ mô hình",
+              "Thiếu dữ liệu: Nhu cầu ghi nhận trực tiếp"
+            ],
+            "raw": {
+              "size": 20000.0,
+              "access": 3.4754171716711877,
+              "demand": null,
+              "competition": 2.6065628787533908
+            }
+          },
+          {
+            "geo_code": "TEST-B",
+            "name": "Khu mẫu Bình",
+            "eligible": false,
+            "score": 0.0,
+            "rank": 0,
+            "rank_default": 0,
+            "rank_change": 0,
+            "confidence": 0.32,
+            "confidence_label": "thấp",
+            "recommendation": "Thiếu dữ liệu, chưa xếp hạng",
+            "contributions": {},
+            "base": 0.0,
+            "missing": [
+              "size",
+              "demand"
+            ],
+            "flags": [
+              "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn.",
+              "Thiếu dữ liệu: Quy mô khách mục tiêu (dân số)",
+              "Thiếu dữ liệu: Nhu cầu ghi nhận trực tiếp",
+              "Không đủ dữ liệu để xếp hạng cùng tập",
+              "Điểm bán chưa được xác minh thực địa"
+            ],
+            "raw": {
+              "size": null,
+              "access": 2.6065628787577104,
+              "demand": null,
+              "competition": 0.8688542929192368
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/rank",
+      "body": {
+        "codes": []
+      },
+      "status": 200,
+      "response": {
+        "weights": {
+          "size": 30.0,
+          "access": 25.0,
+          "demand": 25.0,
+          "competition": 20.0
+        },
+        "labels": {
+          "size": "Quy mô khách mục tiêu (dân số)",
+          "access": "Khả năng tiếp cận (trường, văn phòng, giao thông / km²)",
+          "demand": "Nhu cầu ghi nhận trực tiếp",
+          "competition": "Cạnh tranh thấp (đảo chiều quán cà phê / km²)"
+        },
+        "short_labels": {
+          "size": "Quy mô khách",
+          "access": "Tiếp cận",
+          "demand": "Bằng chứng nhu cầu",
+          "competition": "Cạnh tranh (trừ điểm)"
+        },
+        "max_compare": 5,
+        "disclaimer": "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Đối chiếu thêm nguồn thứ cấp khi độ tin cậy thấp.",
+        "results": []
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/rank",
+      "body": {
+        "weights": {
+          "access": -1
+        }
+      },
+      "status": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "value_error",
+            "loc": [
+              "body",
+              "weights"
+            ],
+            "msg": "Value error, Trọng số 'access' phải là số hữu hạn và không âm.",
+            "input": {
+              "access": -1
+            },
+            "ctx": {
+              "error": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/screen",
+      "body": {},
+      "status": 200,
+      "response": {
+        "study": null,
+        "weights": {
+          "residents": 30.0,
+          "business": 20.0,
+          "access": 20.0,
+          "anchors": 15.0,
+          "competition": 15.0
+        },
+        "active": [
+          "residents",
+          "business",
+          "access",
+          "anchors",
+          "competition"
+        ],
+        "total": 0,
+        "eligible_count": 0,
+        "population_source": "hn_plan",
+        "period": "2025",
+        "geography_version": "VN-2025",
+        "note": "Chỉ số gián tiếp trên mỗi km², dùng sàng lọc địa bàn. Cần đối chiếu lưu lượng, giá thuê và nhu cầu thực tế.",
+        "results": []
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/screen",
+      "body": {
+        "codes": []
+      },
+      "status": 200,
+      "response": {
+        "study": null,
+        "weights": {
+          "residents": 30.0,
+          "business": 20.0,
+          "access": 20.0,
+          "anchors": 15.0,
+          "competition": 15.0
+        },
+        "active": [
+          "residents",
+          "business",
+          "access",
+          "anchors",
+          "competition"
+        ],
+        "total": 0,
+        "eligible_count": 0,
+        "population_source": "hn_plan",
+        "period": "2025",
+        "geography_version": "VN-2025",
+        "note": "Chỉ số gián tiếp trên mỗi km², dùng sàng lọc địa bàn. Cần đối chiếu lưu lượng, giá thuê và nhu cầu thực tế.",
+        "results": []
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/scoring/screen",
+      "body": {
+        "weights": {
+          "access": -1
+        }
+      },
+      "status": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "value_error",
+            "loc": [
+              "body",
+              "weights"
+            ],
+            "msg": "Value error, Unknown indicator or invalid non-negative weight",
+            "input": {
+              "access": -1
+            },
+            "ctx": {
+              "error": {}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/survey/summary",
+      "body": null,
+      "status": 200,
+      "response": {
+        "status": "available",
+        "sample": {
+          "total_rows": 5,
+          "valid_rows": 5,
+          "excluded_rows": 0,
+          "excluded_reasons": {
+            "duplicate": 0,
+            "missing_consent": 0,
+            "invalid_age": 0
+          }
+        },
+        "age_range": {
+          "min": 18,
+          "max": 35
+        },
+        "overall": {
+          "valid_rows": 5,
+          "question_sample_sizes": {
+            "segment": 5,
+            "cluster": 5,
+            "frequency_per_week": 0,
+            "peak_time_slot": 0,
+            "usual_price_vnd": 0,
+            "max_price_vnd": 0,
+            "wait_time_min": 0,
+            "unmet_needs": 0,
+            "wants": 5
+          },
+          "segment_distribution": {
+            "student": {
+              "count": 5,
+              "rate": 1.0
+            }
+          },
+          "frequency": {
+            "n": 0,
+            "mean_per_week": null,
+            "median_per_week": null,
+            "frequent_buyers_count": 0,
+            "frequent_buyers_rate": null,
+            "distribution": {
+              "0": 0,
+              "1_2": 0,
+              "3_4": 0,
+              "5_plus": 0
+            }
+          },
+          "price_vnd": {
+            "usual": {
+              "n": 0,
+              "median": null,
+              "min": null,
+              "max": null
+            },
+            "max_willing": {
+              "n": 0,
+              "median": null,
+              "min": null,
+              "max": null
+            }
+          },
+          "wait_time_min": {
+            "n": 0,
+            "mean": null,
+            "median": null,
+            "max": null,
+            "within_5_min_rate": null
+          },
+          "peak_time_slots": {
+            "n": 0,
+            "items": []
+          },
+          "unmet_needs": {
+            "n": 0,
+            "items": []
+          },
+          "wants": {
+            "n": 5,
+            "items": [
+              {
+                "code": "fast_service",
+                "count": 5,
+                "rate": 1.0
+              }
+            ]
+          }
+        },
+        "by_cluster": {
+          "xuan_thuy_dai_hoc": {
+            "label": "Xuân Thủy – ĐH Quốc gia / ĐH Sư phạm",
+            "valid_rows": 5,
+            "question_sample_sizes": {
+              "segment": 5,
+              "cluster": 5,
+              "frequency_per_week": 0,
+              "peak_time_slot": 0,
+              "usual_price_vnd": 0,
+              "max_price_vnd": 0,
+              "wait_time_min": 0,
+              "unmet_needs": 0,
+              "wants": 5
+            },
+            "segment_distribution": {
+              "student": {
+                "count": 5,
+                "rate": 1.0
+              }
+            },
+            "frequency": {
+              "n": 0,
+              "mean_per_week": null,
+              "median_per_week": null,
+              "frequent_buyers_count": 0,
+              "frequent_buyers_rate": null,
+              "distribution": {
+                "0": 0,
+                "1_2": 0,
+                "3_4": 0,
+                "5_plus": 0
+              }
+            },
+            "price_vnd": {
+              "usual": {
+                "n": 0,
+                "median": null,
+                "min": null,
+                "max": null
+              },
+              "max_willing": {
+                "n": 0,
+                "median": null,
+                "min": null,
+                "max": null
+              }
+            },
+            "wait_time_min": {
+              "n": 0,
+              "mean": null,
+              "median": null,
+              "max": null,
+              "within_5_min_rate": null
+            },
+            "peak_time_slots": {
+              "n": 0,
+              "items": []
+            },
+            "unmet_needs": {
+              "n": 0,
+              "items": []
+            },
+            "wants": {
+              "n": 5,
+              "items": [
+                {
+                  "code": "fast_service",
+                  "count": 5,
+                  "rate": 1.0
+                }
+              ]
+            },
+            "by_segment": {
+              "student": {
+                "label": "Sinh viên",
+                "share": 1.0,
+                "valid_rows": 5,
+                "question_sample_sizes": {
+                  "segment": 5,
+                  "cluster": 5,
+                  "frequency_per_week": 0,
+                  "peak_time_slot": 0,
+                  "usual_price_vnd": 0,
+                  "max_price_vnd": 0,
+                  "wait_time_min": 0,
+                  "unmet_needs": 0,
+                  "wants": 5
+                },
+                "segment_distribution": {
+                  "student": {
+                    "count": 5,
+                    "rate": 1.0
+                  }
+                },
+                "frequency": {
+                  "n": 0,
+                  "mean_per_week": null,
+                  "median_per_week": null,
+                  "frequent_buyers_count": 0,
+                  "frequent_buyers_rate": null,
+                  "distribution": {
+                    "0": 0,
+                    "1_2": 0,
+                    "3_4": 0,
+                    "5_plus": 0
+                  }
+                },
+                "price_vnd": {
+                  "usual": {
+                    "n": 0,
+                    "median": null,
+                    "min": null,
+                    "max": null
+                  },
+                  "max_willing": {
+                    "n": 0,
+                    "median": null,
+                    "min": null,
+                    "max": null
+                  }
+                },
+                "wait_time_min": {
+                  "n": 0,
+                  "mean": null,
+                  "median": null,
+                  "max": null,
+                  "within_5_min_rate": null
+                },
+                "peak_time_slots": {
+                  "n": 0,
+                  "items": []
+                },
+                "unmet_needs": {
+                  "n": 0,
+                  "items": []
+                },
+                "wants": {
+                  "n": 5,
+                  "items": [
+                    {
+                      "code": "fast_service",
+                      "count": 5,
+                      "rate": 1.0
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "by_segment": {
+          "student": {
+            "label": "Sinh viên",
+            "share": 1.0,
+            "valid_rows": 5,
+            "question_sample_sizes": {
+              "segment": 5,
+              "cluster": 5,
+              "frequency_per_week": 0,
+              "peak_time_slot": 0,
+              "usual_price_vnd": 0,
+              "max_price_vnd": 0,
+              "wait_time_min": 0,
+              "unmet_needs": 0,
+              "wants": 5
+            },
+            "segment_distribution": {
+              "student": {
+                "count": 5,
+                "rate": 1.0
+              }
+            },
+            "frequency": {
+              "n": 0,
+              "mean_per_week": null,
+              "median_per_week": null,
+              "frequent_buyers_count": 0,
+              "frequent_buyers_rate": null,
+              "distribution": {
+                "0": 0,
+                "1_2": 0,
+                "3_4": 0,
+                "5_plus": 0
+              }
+            },
+            "price_vnd": {
+              "usual": {
+                "n": 0,
+                "median": null,
+                "min": null,
+                "max": null
+              },
+              "max_willing": {
+                "n": 0,
+                "median": null,
+                "min": null,
+                "max": null
+              }
+            },
+            "wait_time_min": {
+              "n": 0,
+              "mean": null,
+              "median": null,
+              "max": null,
+              "within_5_min_rate": null
+            },
+            "peak_time_slots": {
+              "n": 0,
+              "items": []
+            },
+            "unmet_needs": {
+              "n": 0,
+              "items": []
+            },
+            "wants": {
+              "n": 5,
+              "items": [
+                {
+                  "code": "fast_service",
+                  "count": 5,
+                  "rate": 1.0
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

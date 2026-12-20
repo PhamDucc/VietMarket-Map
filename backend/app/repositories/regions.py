@@ -7,8 +7,11 @@ from app.db.session import Row, query, query_one
 
 def overview(codes: Sequence[str] | None = None) -> list[Row]:
     if codes:
-        return query("SELECT * FROM area_overview WHERE geo_code = ANY(%s) ORDER BY name", (list(codes),))
-    return query("SELECT * FROM area_overview ORDER BY name")
+        return query(
+            "SELECT * FROM area_overview WHERE level IN ('xa_phuong','demo') AND geo_code = ANY(%s) ORDER BY name",
+            (list(codes),),
+        )
+    return query("SELECT * FROM area_overview WHERE level IN ('xa_phuong','demo') ORDER BY name")
 
 
 def with_geometry(level: str | None = None, parent: str | None = None) -> list[Row]:
@@ -47,15 +50,21 @@ def sources_for(geo_code: str) -> list[Row]:
     )
 
 
-def search(q: str, limit: int) -> list[Row]:
-    """Tìm theo tên (không phân biệt dấu) hoặc theo mã địa bàn."""
+def search(q: str, limit: int, kind: str = "region") -> list[Row]:
     return query(
         """
-        SELECT geo_code, name, lng, lat FROM area_overview
-        WHERE unaccent(lower(name)) LIKE '%%' || unaccent(lower(%(q)s)) || '%%'
-           OR lower(geo_code) = lower(%(q)s)
-        ORDER BY (lower(geo_code) = lower(%(q)s)) DESC,
-                 (unaccent(lower(name)) LIKE unaccent(lower(%(q)s)) || '%%') DESC, name
-        LIMIT %(limit)s""",
-        {"q": q, "limit": limit},
+        WITH catalog AS (
+          SELECT 'region' kind,geo_code AS id,geo_code,name,geom,NULL::text registration FROM admin_units
+          UNION ALL SELECT 'road',osm_id::text,NULL,name,geom,NULL FROM road_segments
+          UNION ALL SELECT 'poi',id::text,NULL,name,geom,NULL FROM pois
+          UNION ALL SELECT 'company',site_id,ward_code,name,geom,registration_code FROM company_locations
+        ), matches AS (
+          SELECT *, ST_PointOnSurface(geom) AS pt,
+            lower(id)=lower(%(q)s) OR COALESCE(registration=%(tax)s,false) AS exact
+          FROM catalog WHERE (%(kind)s='all' OR kind=%(kind)s))
+        SELECT kind,id,geo_code,coalesce(name,id) name,ST_X(pt) lng,ST_Y(pt) lat
+        FROM matches WHERE exact OR strpos(unaccent(lower(name)),unaccent(lower(%(q)s)))>0
+        ORDER BY exact DESC, (kind='region') DESC, (unaccent(lower(name))=unaccent(lower(%(q)s))) DESC,
+          name,kind,id LIMIT %(limit)s""",
+        {"kind": kind, "q": q, "tax": q.replace("-", ""), "limit": limit},
     )

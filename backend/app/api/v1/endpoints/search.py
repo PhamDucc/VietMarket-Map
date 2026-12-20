@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query
 
@@ -11,7 +11,11 @@ router = APIRouter(prefix="/search", tags=["search"])
 @router.get(
     "/places",
     response_model=PlaceSearchOut,
-    summary="Tìm địa bàn theo tên (gõ có hoặc không dấu) hoặc mã địa bàn",
+    summary="Tìm địa bàn, đường, POI và cơ sở theo tên hoặc mã",
 )
-def search_places(q: str = Query(..., min_length=1), limit: int = Query(8, ge=1, le=50)) -> dict[str, Any]:
-    return svc.search_places(q, limit)
+def search_places(
+    q: str = Query(..., min_length=1),
+    limit: int = Query(8, ge=1, le=50),
+    kind: Literal["region", "road", "poi", "company", "all"] = "region",
+) -> dict[str, Any]:
+    return svc.search_places(q, limit, kind)

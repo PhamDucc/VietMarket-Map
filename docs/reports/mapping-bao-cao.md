@@ -1,4 +1,6 @@
-# Ánh xạ báo cáo – mã nguồn – bằng chứng
+# Đối chiếu lịch sử của bản ban đầu
+
+Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp. Xem [báo cáo cập nhật tuần 1–5](../research-hanoi.md) để lấy kết quả hiện tại. Nhóm thay phần phiếu bằng phân tích thứ cấp.
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 

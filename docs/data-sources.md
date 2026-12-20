@@ -1,5 +1,7 @@
 # Bảng đánh giá nguồn dữ liệu
 
+Bản Hà Nội sử dụng các nguồn, kỳ và giới hạn nêu trong [báo cáo thứ cấp](research-hanoi.md) và [bộ dữ liệu](person-two.md). Các phương án khảo sát và nguồn bên dưới là tài liệu tham khảo.
+
 Số liệu dưới đây lấy từ lần nạp ngày **12/12/2026**, khung bản đồ `BBOX=20.93,105.72,21.06,105.88` (khu vực Cầu Giấy, Thanh Xuân, Từ Liêm, Hà Đông, Hoàng Mai, Ba Đình, Hoàn Kiếm, Đống Đa, Hai Bà Trưng cũ). Ô ghi "chưa làm" nghĩa là chưa kiểm tra.
 
 | Nguồn | Cấp địa lý nhỏ nhất | Kỳ dữ liệu | Giấy phép | Số bản ghi nạp được | Hạn chế đã thấy | Tự động hóa |
