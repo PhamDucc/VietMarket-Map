@@ -15,6 +15,22 @@ SOURCE = "OSM-Hanoi-proxy-v1"
 NOTE = "Secondary observations only. No customer responses or verified operating sites."
 
 
+def poi_counts(conn: psycopg.Connection) -> dict[tuple[str, str], float]:
+    """Group nearby like-named venues within each ward, retaining separate transit stops."""
+    rows = conn.execute("""WITH local AS (
+        SELECT a.geo_code,p.category,
+          CASE WHEN p.category='transit' OR coalesce(btrim(p.name),'')=''
+              THEN 'id:'||p.id::text ELSE 'name:'||lower(btrim(p.name)) END AS label,
+          ST_Transform(p.geom,32648) AS geom
+        FROM admin_units a JOIN pois p ON ST_Contains(a.geom,p.geom)
+        WHERE a.parent_code='01' AND a.level='xa_phuong' AND a.geography_version='VN-2025'
+        AND p.category IN ('cafe','transit','market','education')),
+      places AS (SELECT DISTINCT geo_code,category,label,
+        ST_ClusterDBSCAN(geom,eps:=20,minpoints:=1) OVER(PARTITION BY geo_code,category,label) AS cluster FROM local)
+      SELECT geo_code,CASE WHEN category='cafe' THEN 'competition' ELSE 'anchors' END,count(*) FROM places GROUP BY 1,2""")
+    return {(code, key): float(n) for code, key, n in rows}
+
+
 def snapshot(conn: psycopg.Connection, manifest: dict[str, Any]) -> tuple[str, int]:
     day = datetime.fromisoformat(manifest["snapshot"]).date()
     if day > date.today():
@@ -29,6 +45,11 @@ def snapshot(conn: psycopg.Connection, manifest: dict[str, Any]) -> tuple[str, i
         if row != (counts["roads"], counts["pois"], 0, 0) or min(counts["roads"], counts["pois"]) <= 0:
             raise ValueError("Load the matching Hanoi OSM snapshot in a separate dataset first")
         values = observations(conn)
+        # This scenario has zero business weight, so include POIs even when linked to a business.
+        grouped = poi_counts(conn)
+        for pair in values:
+            if pair[1] in {"competition", "anchors"}:
+                values[pair] = grouped.get(pair, 0.0)
         if len(values) != 126 * 4:
             raise ValueError("Expected all Hanoi wards")
         entries = [
