@@ -1,4 +1,6 @@
-# Hướng dẫn khảo sát khách hàng & hợp đồng CSV
+# Phụ lục tùy chọn cho dữ liệu phản hồi cũ
+
+Bản Hà Nội dùng [nghiên cứu thứ cấp](research-hanoi.md). Không thu phiếu và không cần CSV khảo sát. Tài liệu dưới đây chỉ dùng khi có sẵn phản hồi hợp lệ từ một đợt khác.
 
 Tài liệu này mô tả bảng hỏi 11 câu, bảng mã hóa chuẩn (codebook) và hợp đồng CSV ẩn danh dùng cho module thuần Python [customer_insights.py](../backend/app/services/customer_insights.py).
 

@@ -1,10 +1,10 @@
 # Hà Nội · Quy trình thu thập, kiểm tra và bàn giao dữ liệu
 
-Nhánh `Anh/22-directory-details` tích hợp các nhánh tính năng `Anh/01` đến `Anh/21`. Mã frontend do người 1 phụ trách. Xem thêm [hợp đồng API, khảo sát và xếp hạng](person-two.md). Tất cả lệnh PowerShell dưới đây bắt đầu từ gốc dự án. Công cụ danh bạ dùng Python 3.12 trở lên. Tệp dữ liệu, khóa, bộ nhớ đệm và kết quả duyệt chỉ lưu cục bộ.
+Bản demo dùng [dữ liệu thứ cấp và đối chiếu OSM ngoại tuyến](research-hanoi.md). Bỏ qua mục tra cứu trực tuyến. Mã frontend do người 1 phụ trách. Xem thêm [hợp đồng API và xếp hạng](person-two.md). Tất cả lệnh PowerShell dưới đây bắt đầu từ gốc dự án. Công cụ danh bạ dùng Python 3.12 trở lên. Tệp dữ liệu, khóa, bộ nhớ đệm và kết quả duyệt chỉ lưu cục bộ.
 
 ## 1. Nạp bộ bản đồ
 
-Giải nén gói `VietMarket_Ha_Noi_126.zip` vào gốc dự án. Kiểm tra thư mục `data/raw` có `vn_34.geojson`, `hn_126_danso_2025.geojson`, `LICENSE_GIS.txt`, `hanoi_roads.jsonl.gz`, `hanoi_pois.jsonl.gz`, `hanoi_addresses.jsonl.gz` và `hanoi_osm.json`. Dùng cơ sở dữ liệu riêng cho bản trình diễn. Chờ dịch vụ sẵn sàng rồi chạy các bước nhập.
+Giải nén gói `VietMarket_Ha_Noi_offline.zip` vào gốc dự án. Kiểm tra thư mục `data/raw` có `vn_34.geojson`, `hn_126_danso_2025.geojson`, `LICENSE_GIS.txt`, `hanoi_roads.jsonl.gz`, `hanoi_pois.jsonl.gz`, `hanoi_addresses.jsonl.gz`, `hanoi_landmarks.jsonl.gz` và `hanoi_osm.json`. Dùng cơ sở dữ liệu riêng cho bản trình diễn. Chờ dịch vụ sẵn sàng rồi chạy các bước nhập.
 
 ```powershell
 docker compose up -d --build db backend
@@ -29,6 +29,7 @@ Invoke-RestMethod http://localhost:8000/api/v1/regions/coverage
 Push-Location backend
 uv run --with osmium==4.4.0 python -m pipelines.hanoi_extract ../data/raw/vietnam.osm.pbf
 uv run --with osmium==4.4.0 python -m pipelines.hanoi_addresses ../data/raw/vietnam.osm.pbf
+uv run --with osmium==4.4.0 python -m pipelines.hanoi_landmarks ../data/raw/vietnam.osm.pbf
 Pop-Location
 ```
 
@@ -65,7 +66,7 @@ Có 1.022 dòng trong 10 nhóm, 341 dòng có địa chỉ và 545 mã 10 chữ 
 Nếu đã nhận thư mục `Doanh_nghiep_HN_live` và gói WeMap từ nhóm, sao chép **nội dung** thư mục vào `data/exports/hanoi`, đặt bản duyệt `da_duyet.geojson` bên trong rồi đi thẳng đến mục 5. Chỉ chạy lại công cụ xuất dưới đây khi có dữ liệu SQLite đang thu thập. Dùng thư mục xuất riêng để tránh ghi đè dữ liệu do nhóm hiệu chỉnh.
 
 ```powershell
-python tools/business/directory_report.py data/raw/hanoi_live data/exports/hanoi --osm data/raw/hanoi_addresses.jsonl.gz --annex data/exports/hanoi/danh_ba_kcn.csv --interval 90
+python tools/business/directory_report.py data/raw/hanoi_live data/exports/hanoi --osm data/raw/hanoi_addresses.jsonl.gz --annex data/exports/hanoi/danh_ba_kcn.csv --landmarks data/raw/hanoi_landmarks.jsonl.gz
 ```
 
 Bỏ `--annex` và đường dẫn của nó nếu chưa có phụ lục. Bỏ `--interval 90` để xuất một lần. Thêm `--approved data/exports/hanoi/da_duyet.geojson` khi đã có bản duyệt khớp với danh bạ. Chế độ theo dõi cập nhật khoảng 90 giây một lần, dừng sau khi nguồn ngừng hoạt động. Khi xem trong Excel, mở bản sao và nhập mã ở dạng văn bản để tránh khóa tệp hay mất số 0 đầu.
@@ -82,7 +83,9 @@ Mã số sai định dạng được giữ trong danh bạ nguồn, để trốn
 
 Bộ đối chiếu chỉ chọn một số nhà và tên đường tương ứng duy nhất trong chỉ mục, sau đó kiểm tra ranh xã/phường. Có xử lý dấu phẩy và phần tầng, tòa nhà. Trường hợp ngõ, ngách, nhiều số nhà hoặc sát biên cần kiểm tra riêng. Kết quả là ứng viên. Không tự chuyển thành địa điểm đã duyệt.
 
-## 4. WeMap với hạn mức riêng cho từng phiên
+## 4. Tùy chọn WeMap đã tắt trong đợt này
+
+Không chạy bước này khi dựng demo. Bản ngoại tuyến dùng các kết quả đã lưu. Mục này chỉ mô tả quy trình cho một đợt khác có phê duyệt riêng.
 
 Lớp nền WeMap SDK thuộc frontend. Công cụ này chỉ dùng [WeMap Search v2](https://docs.wemap.asia/api-docs/geocode/v2/search) để tra địa chỉ đã chọn. Xem lại quyền lưu và chia sẻ, mức phí và số lượt còn lại trước khi quyết định tra. Nạp dữ liệu, đọc báo cáo hoặc chạy kiểm thử không cần khóa.
 

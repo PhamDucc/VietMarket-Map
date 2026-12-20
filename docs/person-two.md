@@ -1,6 +1,6 @@
 # VietMarket Map · Bàn giao backend và dữ liệu Hà Nội
 
-Nhánh `Anh/22-directory-details` chứa mã tích hợp. Các nhánh `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình dữ liệu Hà Nội và tra WeMap theo hạn mức](hanoi-fieldwork.md).
+Các nhánh tính năng `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình ngoại tuyến](research-hanoi.md) và [mô tả công cụ thu thập](hanoi-fieldwork.md).
 
 ## Dựng bản minh họa
 
@@ -12,6 +12,7 @@ docker compose exec backend alembic upgrade head
 docker compose exec backend python -m pipelines.admin
 docker compose exec backend python -m pipelines.admin --apply
 docker compose exec backend python -m pipelines.hanoi_import
+docker compose exec backend python -m pipelines.secondary
 ```
 
 Mở [Swagger](http://localhost:8000/docs) và [kiểm tra kết nối](http://localhost:8000/health) nếu dùng cổng mặc định. `docker compose up -d --build frontend` khởi động giao diện hiện có. Các tính năng mới của API cần được nối vào frontend.
@@ -24,7 +25,7 @@ Mở [Swagger](http://localhost:8000/docs) và [kiểm tra kết nối](http://l
 | Mạng đường | Gói GIS Hà Nội có 208.148 đối tượng đường sau cắt ranh, có đường giao cả 126 xã/phường. Một tuyến có thể giao nhiều đơn vị. |
 | POI | 14.729 đối tượng thuộc các nhóm đang hỗ trợ, phân bố trong 126 đơn vị. Số lượng từng loại phụ thuộc phạm vi đóng góp vào OSM. |
 | Doanh nghiệp | Danh bạ công khai toàn thành phố và phụ lục khu công nghiệp. Đợt thử có 2 địa chỉ đăng ký được duyệt. Xem thống kê của từng lần xuất. |
-| Khảo sát | Chưa có phiếu thật. Xem [bảng hỏi và quy tắc xử lý](customer-survey.md). |
+| Nhu cầu | Dùng `GET /api/v1/scoring/secondary` và `POST /api/v1/locations/analyze`. Không cần phiếu. |
 
 Ranh giới cộng đồng lấy từ [Vietnamese Provinces Database v5.2.0](https://github.com/thanglequoc/vietnamese-provinces-database/releases/tag/v5.2.0). Đối chiếu với [danh mục hành chính](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm). Dân số lấy từ [đề án sắp xếp 2025](https://cdn.thuvienphapluat.vn/uploads/DanLuat-BanAn/2025/3/danh-muc-dvhc-du-kien.pdf). Nêu rõ giới hạn về hình học và thời điểm khi trình bày.
 
@@ -62,7 +63,9 @@ Dùng tiền tố `/api/v1`. [28 ví dụ JSON](api-examples.json) được sinh
 | POST `/scoring/rank` | Giữ mô hình 4 chỉ số của bản trước. `eligible=false` hoặc `rank=0` hiển thị “Chưa xếp hạng”. Chỉ dùng để đối chiếu. |
 | POST `/scoring/screen` | Mô hình 5 chỉ số cho Hà Nội. Truyền study, weights, codes. Dùng eligible_count và total để hiện phạm vi. |
 
-## Xếp hạng theo đợt thu thập
+## Xếp hạng tùy chọn theo đợt đã duyệt
+
+Luồng demo dùng `GET /api/v1/scoring/secondary`. Phần dưới dành riêng cho nhóm muốn bổ sung bộ chỉ tiêu đã kiểm tra.
 
 ```sh
 docker compose exec backend python -m pipelines.screening --export /data/raw/review.csv
@@ -77,4 +80,4 @@ Giá trị được chuẩn hóa min–max trên các địa bàn đủ dữ li�
 
 ## Kiểm tra trước khi dùng
 
-Chạy Ruff, mypy và pytest trong backend theo README. Chỉ chạy bộ kiểm thử tích hợp với cơ sở dữ liệu test riêng vì fixture tạo lại schema. Kiểm tra lại độ phủ sau mỗi lần nạp. Đối chiếu hồ sơ đã duyệt ngoài thực địa, chi phí thuê và lưu lượng người trước khi ra quyết định.
+Chạy Ruff, mypy và pytest trong backend theo README. Chỉ chạy bộ kiểm thử tích hợp với cơ sở dữ liệu test riêng vì fixture tạo lại schema. Kiểm tra lại độ phủ sau mỗi lần nạp. Đối chiếu tin cho thuê và giá niêm yết công khai. Chưa có số khách thực tế tại từng vị trí.

@@ -157,7 +157,7 @@
         "anchor_density": 3.4754171716711877,
         "notes": [
           "Dân số là ước tính từ mô hình, không phải số kiểm đếm.",
-          "Chưa có khảo sát nhu cầu khách hàng."
+          "Nhu cầu khách hàng được xem xét gián tiếp qua dữ liệu thứ cấp."
         ],
         "sources": [
           {
@@ -272,6 +272,69 @@
       "status": 400,
       "response": {
         "detail": "bbox phải dạng west,south,east,north"
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/scoring/secondary?codes=00166",
+      "body": null,
+      "status": 200,
+      "response": {
+        "study": null,
+        "weights": {
+          "residents": 30.0,
+          "business": 0.0,
+          "access": 20.0,
+          "anchors": 15.0,
+          "competition": 15.0
+        },
+        "active": [
+          "residents",
+          "access",
+          "anchors",
+          "competition"
+        ],
+        "total": 0,
+        "eligible_count": 0,
+        "population_source": "hn_plan",
+        "period": "2025",
+        "geography_version": "VN-2025",
+        "note": "Mật độ dân cư tham chiếu 2025 và dữ liệu OSM. Thiếu quan sát được để trống. Không suy ra doanh thu, sở thích hay số khách từ mật độ.",
+        "results": [],
+        "method": "secondary",
+        "survey_used": false,
+        "units": {
+          "residents": "người/km²",
+          "access": "km/km²",
+          "anchors": "POI/km²",
+          "competition": "POI/km²"
+        },
+        "hypotheses": [
+          {
+            "segment": "Người học và người đi lại",
+            "signal": "anchors",
+            "test": "So sánh số trường, chợ và trạm với nguồn cung đồ uống trong 400 m. Thử giả thuyết cần phục vụ nhanh."
+          },
+          {
+            "segment": "Cư dân",
+            "signal": "residents",
+            "test": "Đối chiếu mật độ dân số và đường tiếp cận với giá niêm yết và giờ mở cửa công khai."
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "url": "/api/v1/companies/candidates?provider=osm&limit=2",
+      "body": null,
+      "status": 200,
+      "response": {
+        "type": "FeatureCollection",
+        "total": 0,
+        "features": [],
+        "offset": 0,
+        "limit": 2,
+        "has_more": false
       }
     },
     {
@@ -426,10 +489,10 @@
             "road_length_m": null,
             "nearest_cafe_m": 151.8700237,
             "counts": {
+              "cafe": 2,
               "transit": 0,
-              "office": 0,
               "education": 1,
-              "cafe": 2
+              "office": 0
             },
             "area_km2": 0.5028846742890574,
             "population_estimate": 8738.670161972312,
@@ -442,10 +505,10 @@
             "road_length_m": null,
             "nearest_cafe_m": 151.8700237,
             "counts": {
-              "office": 1,
               "cafe": 3,
               "transit": 2,
-              "education": 2
+              "education": 2,
+              "office": 1
             },
             "area_km2": 2.0115386630439134,
             "population_estimate": 20000.0,
@@ -721,7 +784,7 @@
         "population_source": "hn_plan",
         "period": "2025",
         "geography_version": "VN-2025",
-        "note": "Chỉ số gián tiếp trên mỗi km², dùng chọn nơi khảo sát. Cần xác minh lưu lượng, giá thuê và nhu cầu thực tế.",
+        "note": "Chỉ số gián tiếp trên mỗi km², dùng sàng lọc địa bàn. Cần đối chiếu lưu lượng, giá thuê và nhu cầu thực tế.",
         "results": []
       }
     },
@@ -753,7 +816,7 @@
         "population_source": "hn_plan",
         "period": "2025",
         "geography_version": "VN-2025",
-        "note": "Chỉ số gián tiếp trên mỗi km², dùng chọn nơi khảo sát. Cần xác minh lưu lượng, giá thuê và nhu cầu thực tế.",
+        "note": "Chỉ số gián tiếp trên mỗi km², dùng sàng lọc địa bàn. Cần đối chiếu lưu lượng, giá thuê và nhu cầu thực tế.",
         "results": []
       }
     },
