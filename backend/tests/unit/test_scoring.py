@@ -280,7 +280,7 @@ def test_recommendations_respect_score_and_confidence():
     res = {r["geo_code"]: r for r in score_all([high, low])}
     assert res["high"]["score"] == 100.0
     assert res["high"]["confidence"] == 1.0
-    assert res["high"]["recommendation"] == "Ưu tiên khảo sát thực địa"
+    assert res["high"]["recommendation"] == "Ưu tiên đối chiếu nguồn bổ sung"
     assert res["low"]["score"] == 0.0
     assert res["low"]["confidence"] == 1.0
     assert res["low"]["recommendation"] == "Không đề xuất (điểm thấp)"

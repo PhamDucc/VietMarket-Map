@@ -34,11 +34,9 @@ def data_notes(r: Row) -> list[str]:
     elif r["pop_status"] == "modeled":
         notes.append("Dân số là ước tính từ mô hình, không phải số kiểm đếm.")
     if r["demand_index"] is None:
-        notes.append("Chưa có khảo sát nhu cầu khách hàng.")
+        notes.append("Nhu cầu khách hàng được xem xét gián tiếp qua dữ liệu thứ cấp.")
     if r["n_poi"] and r["n_verified"] == 0:
-        notes.append(
-            "Điểm bán lấy từ dữ liệu mở và chưa xác minh thực địa; có thể thiếu cửa hàng chưa được nhập."
-        )
+        notes.append("Điểm bán theo nguồn mở có thể thiếu hoặc chưa cập nhật.")
     return notes
 
 

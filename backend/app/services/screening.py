@@ -82,7 +82,7 @@ def screen(rows: list[dict[str, Any]], body: ScreenIn) -> dict[str, Any]:
         r["recommendation"] = (
             "Cần thêm địa bàn đối chiếu"
             if len(eligible) < 2
-            else "Ưu tiên xác minh thực địa"
+            else "Ưu tiên đối chiếu nguồn bổ sung"
             if r["score"] >= 60
             else "Ưu tiên thấp"
         )
@@ -98,6 +98,6 @@ def screen(rows: list[dict[str, Any]], body: ScreenIn) -> dict[str, Any]:
         "population_source": "hn_plan",
         "period": "2025",
         "geography_version": "VN-2025",
-        "note": "Chỉ số gián tiếp trên mỗi km², dùng chọn nơi khảo sát. Cần xác minh lưu lượng, giá thuê và nhu cầu thực tế.",
+        "note": "Chỉ số gián tiếp trên mỗi km², dùng sàng lọc địa bàn. Cần đối chiếu lưu lượng, giá thuê và nhu cầu thực tế.",
         "results": [r for r in results if body.codes is None or r["geo_code"] in body.codes],
     }

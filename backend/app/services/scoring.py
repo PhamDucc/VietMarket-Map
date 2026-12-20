@@ -138,7 +138,7 @@ def _recommendation(eligible: bool, missing: Sequence[str], score: float, conf: 
         return "Không đề xuất (điểm thấp)"
     if conf < PRIORITY_MIN_CONFIDENCE:
         return "Khảo sát tiếp"
-    return "Ưu tiên khảo sát thực địa"
+    return "Ưu tiên đối chiếu nguồn bổ sung"
 
 
 def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None) -> list[dict[str, Any]]:
