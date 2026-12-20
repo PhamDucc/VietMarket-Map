@@ -11,7 +11,7 @@ from pipelines.companies import normalize
 from pipelines.load.common import connect
 
 
-def import_candidates(conn: psycopg.Connection, path: Path, provider: str) -> int:
+def import_candidates(conn: psycopg.Connection, path: Path, provider: str, *, replace: bool = False) -> int:
     if provider not in {"osm", "wemap"}:
         raise ValueError("Choose a supported source")
     field = "osm_id" if provider == "osm" else "ung_vien"
@@ -35,6 +35,7 @@ def import_candidates(conn: psycopg.Connection, path: Path, provider: str) -> in
                     row["site_id"],
                     provider,
                     row[field],
+                    row.get("phuong_phap") or ("geocoding" if provider == "wemap" else "unknown"),
                     row.get("nhan") or row.get("query") or "",
                     row.get("ghi_cong") or provider,
                     row["ma_xa_gis"],
@@ -45,18 +46,27 @@ def import_candidates(conn: psycopg.Connection, path: Path, provider: str) -> in
                 )
             )
     with conn.transaction(), conn.cursor() as cur:
-        cur.execute("""CREATE TEMP TABLE staged_points(site_id text,provider text,external_id text,
+        cur.execute("""CREATE TEMP TABLE staged_points(site_id text,provider text,external_id text,method text,
             label text,attribution text,ward_code text,x float8,y float8,name text,address_norm text,
             PRIMARY KEY(site_id,provider,external_id)) ON COMMIT DROP""")
         with cur.copy("COPY staged_points FROM STDIN") as cp:
             for item in candidates:
                 cp.write_row(item)
-        cur.execute("""INSERT INTO address_candidates(site_id,provider,external_id,label,attribution,ward_code,geom)
-            SELECT p.site_id,p.provider,p.external_id,p.label,p.attribution,p.ward_code,ST_SetSRID(ST_Point(p.x,p.y),4326)
+        if replace:
+            if not candidates:
+                raise ValueError("Refusing empty replacement")
+            cur.execute(
+                """DELETE FROM address_candidates c WHERE c.provider=%s
+             AND EXISTS (SELECT 1 FROM staged_points s WHERE s.site_id=c.site_id)
+             AND NOT EXISTS (SELECT 1 FROM staged_points s WHERE s.site_id=c.site_id AND s.external_id=c.external_id)""",
+                (provider,),
+            )
+        cur.execute("""INSERT INTO address_candidates(site_id,provider,external_id,method,label,attribution,ward_code,geom)
+            SELECT p.site_id,p.provider,p.external_id,p.method,p.label,p.attribution,p.ward_code,ST_SetSRID(ST_Point(p.x,p.y),4326)
             FROM staged_points p JOIN company_locations s ON s.site_id=p.site_id AND s.name=p.name AND s.address_norm=p.address_norm
             JOIN admin_units a ON a.geo_code=p.ward_code AND a.level='xa_phuong' AND a.parent_code='01'
                  AND ST_Contains(a.geom,ST_SetSRID(ST_Point(p.x,p.y),4326))
-            ON CONFLICT(site_id,provider,external_id) DO UPDATE SET label=excluded.label,ward_code=excluded.ward_code,
+            ON CONFLICT(site_id,provider,external_id) DO UPDATE SET method=excluded.method,label=excluded.label,ward_code=excluded.ward_code,
             geom=excluded.geom,attribution=excluded.attribution,imported_at=CURRENT_DATE""")
         if cur.rowcount != len(candidates):
             raise ValueError("Review candidates that no longer match the directory or ward geometry")
@@ -68,6 +78,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("provider", choices=["osm", "wemap"])
     ap.add_argument("file", type=Path)
+    ap.add_argument(
+        "--replace-sites",
+        action="store_true",
+        help="Replace candidates only for incoming site IDs and provider",
+    )
     args = ap.parse_args()
     with connect() as db:
-        print("Candidate points:", import_candidates(db, args.file, args.provider))
+        print(
+            "Candidate points:", import_candidates(db, args.file, args.provider, replace=args.replace_sites)
+        )

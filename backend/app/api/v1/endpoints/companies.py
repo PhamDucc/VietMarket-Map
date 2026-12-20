@@ -40,7 +40,7 @@ def companies(
         args.extend(bounds)
     return feature_page(
         """SELECT site_id AS id,tax_code,registration_code,name,kind,address,industry,status,
-                       review,ward_code,attribution,imported_at,geom FROM company_locations WHERE """
+                       review,ward_code,poi_id,attribution,imported_at,geom FROM company_locations WHERE """
         + " AND ".join(terms),
         args,
         limit,
@@ -71,6 +71,9 @@ def address_candidates(
     provider: Literal["osm", "wemap"] | None = None,
     ward: str | None = None,
     site_id: str | None = None,
+    method: str | None = None,
+    industry: str | None = None,
+    kind: str | None = None,
     bbox: str | None = None,
     limit: int = Query(100, ge=1, le=2000),
     offset: int = Query(0, ge=0),
@@ -82,7 +85,14 @@ def address_candidates(
         AND v.address_norm=s.address_norm AND v.address_norm<>'')""",
     ]
     args: list[Any] = []
-    for key, value in (("c.provider", provider), ("c.ward_code", ward), ("c.site_id", site_id)):
+    for key, value in (
+        ("c.provider", provider),
+        ("c.ward_code", ward),
+        ("c.site_id", site_id),
+        ("c.method", method),
+        ("s.industry", industry),
+        ("s.kind", kind),
+    ):
         if value:
             terms.append(key + "=%s")
             args.append(value)
@@ -94,7 +104,7 @@ def address_candidates(
         terms.append("ST_Intersects(c.geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
         args.extend(bounds)
     return feature_page(
-        """SELECT c.id,c.site_id,c.external_id,c.provider,c.ward_code,c.attribution,
+        """SELECT c.id,c.site_id,c.external_id,c.provider,c.method,c.ward_code,c.attribution,
       c.label,c.geom,s.name,s.address,s.review,false AS verified
       FROM address_candidates c JOIN company_locations s USING(site_id) WHERE """
         + " AND ".join(terms),
