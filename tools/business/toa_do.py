@@ -17,6 +17,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+import wemap_usage as usage
 from gis import boxes, locate
 
 URL = "https://apis.wemap.asia/v2/geocode-2/search"
@@ -122,13 +123,15 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def fetch(q, token):
+def fetch(q, token, *, on_response=None):
     params = dict(q=q, format="jsonv2", limit=5, addressdetails=1, viewbox=BOX, bounded=1, key=token)
     req = Request(
         URL + "?" + urlencode(params),
         headers={"Accept": "application/json", "User-Agent": "HanoiMarketResearch/1.0"},
     )
     with build_opener(NoRedirect).open(req, timeout=30) as r:
+        if on_response is not None:
+            on_response(r.status, r.headers)
         hits = json.loads(r.read(2000000))
     if not isinstance(hits, list):
         raise ValueError("Không phải danh sách")
@@ -166,7 +169,7 @@ def clean_hits(hits, bounds):
     return result
 
 
-def lookup(db, pending, limit, interval, token, bounds, send=fetch):
+def lookup(db, pending, limit, interval, token, bounds, send=None, *, on_attempt=None):
     hold = db.execute("select until_ts from hold where id=1").fetchone()
     if hold and hold[0] > time.time():
         print("Còn thời gian chờ do giới hạn API (giây)", math.ceil(hold[0] - time.time()))
@@ -174,9 +177,22 @@ def lookup(db, pending, limit, interval, token, bounds, send=fetch):
     for i, (k, q) in enumerate(pending[:limit], 1):
         if i > 1:
             time.sleep(interval)
+        request_id = usage.start(db)
+        if on_attempt is not None:
+            on_attempt()
+        remaining = None
+
+        def observed(status, headers, request_id=request_id):
+            nonlocal remaining
+            remaining = usage.observe(db, request_id, status, headers, token)
+
         try:
-            vals = clean_hits(send(q, token), bounds)
+            hits = fetch(q, token, on_response=observed) if send is None else send(q, token)
+            if token and token in json.dumps(hits, ensure_ascii=False):
+                raise ValueError("Unsafe response")
+            vals = clean_hits(hits, bounds)
         except HTTPError as exc:
+            observed(exc.code, exc.headers)
             if exc.code == 429:
                 retry = str((exc.headers or {}).get("Retry-After", ""))
                 delay = float(retry) if retry.isdigit() and len(retry) < 10 else 60
@@ -206,6 +222,9 @@ def lookup(db, pending, limit, interval, token, bounds, send=fetch):
                 "insert or replace into cache values(?,?,?)", (k, stamp, json.dumps(vals, ensure_ascii=False))
             )
         print("Đã tra", i, "số ứng viên", len(vals), flush=True)
+        if remaining == 0:
+            print("Dừng đợt tra vì phản hồi báo còn 0 lượt trong cửa sổ giới hạn.")
+            return False
     return True
 
 
