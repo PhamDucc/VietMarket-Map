@@ -25,8 +25,15 @@ def company_map(
     """Repeat tier to select layers. Defaults to V, A and B. R returns road lines.
     I is an estimate. N and Z are reference landmarks only. Only V is verified.
     """
+    sql, args = _map_rows(tier or ["V", "A", "B"], ward, q, kind, industry, bbox)
+    return feature_page(sql, args, limit, offset)
+
+
+def _map_rows(
+    tiers: list[MapTier], ward: str | None, q: str, kind: str | None, industry: str | None, bbox: str | None
+) -> tuple[str, list[Any]]:
     terms = ["t.tier=ANY(%s)"]
-    args: list[Any] = [tier or ["V", "A", "B"]]
+    args: list[Any] = [tiers]
     if ward:
         terms.append("""(t.ward_code=%s OR (t.tier='R' AND t.ward_code IS NULL AND EXISTS (
             SELECT 1 FROM admin_units a WHERE a.geo_code=%s AND a.level='xa_phuong'
@@ -49,7 +56,7 @@ def company_map(
         terms.append("ST_Intersects(t.geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
         args.extend(bounds)
     # Current reviews always win. Pending map evidence never enters company_locations.geom.
-    return feature_page(
+    return (
         """SELECT * FROM (
            SELECT s.site_id AS id,s.site_id,s.name,s.address,s.registration_code,s.industry,s.kind,
                s.review,true AS verified,'V'::text AS tier,'reviewed'::text AS method,
@@ -69,9 +76,43 @@ def company_map(
         ) t WHERE """
         + " AND ".join(terms),
         args,
-        limit,
-        offset,
     )
+
+
+@router.get("/map/coverage", summary="Số hồ sơ và số vị trí phân biệt của từng lớp bản đồ")
+def map_coverage(
+    ward: str | None = None,
+    q: str = "",
+    kind: str | None = None,
+    industry: str | None = None,
+    bbox: str | None = None,
+) -> dict[str, Any]:
+    """Count all map tiers once per site. Lines without a single ward stay in a null bucket."""
+    sql, args = _map_rows(["V", "A", "B", "C", "I", "N", "R", "Z"], ward, q, kind, industry, bbox)
+    row = query_one(
+        f"""WITH evidence AS ({sql}), grouped AS (
+        SELECT GROUPING(ward_code) AS overall,ward_code,count(*) AS sites,
+            count(*) FILTER(WHERE tier IN ('V','A','B')) AS default_sites,
+            count(DISTINCT ST_AsBinary(geom)) FILTER(WHERE tier IN ('V','A','B')) AS default_positions,
+            count(*) FILTER(WHERE tier IN ('V','A','B','C','I')) AS address_sites,
+            count(DISTINCT ST_AsBinary(geom)) FILTER(WHERE tier IN ('V','A','B','C','I')) AS address_positions,
+            count(*) FILTER(WHERE tier IN ('N','Z','R')) AS reference_sites,
+            jsonb_build_object(
+                'V',count(*) FILTER(WHERE tier='V'), 'A',count(*) FILTER(WHERE tier='A'),
+                'B',count(*) FILTER(WHERE tier='B'), 'C',count(*) FILTER(WHERE tier='C'),
+                'I',count(*) FILTER(WHERE tier='I'), 'N',count(*) FILTER(WHERE tier='N'),
+                'Z',count(*) FILTER(WHERE tier='Z'), 'R',count(*) FILTER(WHERE tier='R')
+            ) AS tiers
+        FROM evidence GROUP BY GROUPING SETS ((),(ward_code))
+    )
+    SELECT (SELECT to_jsonb(g)-'overall'-'ward_code' FROM grouped g WHERE overall=1) AS summary,
+           coalesce(jsonb_agg(to_jsonb(g)-'overall' ORDER BY ward_code) FILTER(WHERE overall=0),
+                    '[]'::jsonb) AS by_ward
+    FROM grouped g""",
+        args,
+    )
+    assert row is not None
+    return row
 
 
 @router.get("")

@@ -5,6 +5,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
+from app.api.v1.endpoints import companies
 from app.api.v1.endpoints.companies import company_map
 from app.repositories import layers
 from pipelines.companies import import_sites, records
@@ -51,6 +52,7 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
                 return cur.execute(sql, values).fetchone()
 
         monkeypatch.setattr(layers, "query_one", query)
+        monkeypatch.setattr(companies, "query_one", query)
         conn.execute("UPDATE admin_units SET parent_code='01' WHERE geo_code='TEST-A'")
         import_sites(conn, records(directory))
 
@@ -72,6 +74,15 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
         conn.execute("UPDATE admin_units SET parent_code='01' WHERE geo_code='TEST-B'")
         conn.execute("""UPDATE company_map_evidence SET ward_code=NULL,geom=ST_GeomFromText(
                      'LINESTRING(105.785 21.025,105.795 21.025)',4326) WHERE site_id='3'""")
+        stats = companies.map_coverage()
+        summary = stats["summary"]
+        assert summary["sites"] == sum(r["sites"] for r in stats["by_ward"]) == 4
+        assert summary["default_sites"] == summary["default_positions"] == 1
+        assert summary["address_positions"] == 1 and summary["address_sites"] == 3
+        assert summary["reference_sites"] == 1 and summary["tiers"]["R"] == 1
+        assert stats["by_ward"][-1]["ward_code"] is None
+        assert companies.map_coverage(q="pho mau")["summary"]["sites"] == 2
+        assert companies.map_coverage(ward="TEST-B")["summary"]["sites"] == 1
         for ward in ("TEST-A", "TEST-B"):
             assert page(tier=["R"], ward=ward)["total"] == 1
         assert page(tier=["R"], ward="missing")["total"] == 0
@@ -88,6 +99,8 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
         conn.execute("""UPDATE company_locations SET review='verified',ward_code='TEST-A',evidence='checked',
                         geom=ST_SetSRID(ST_Point(105.785,21.025),4326) WHERE site_id='1'""")
         assert page(tier=["B", "C"])["total"] == 0
+        tiers = companies.map_coverage()["summary"]["tiers"]
+        assert tiers["V"] == 1 and tiers["B"] == tiers["C"] == 0
         assert page()["features"][0]["properties"]["tier"] == "V"
         conn.execute("UPDATE company_locations SET review='rejected' WHERE site_id='3'")
         assert page(tier=["R"])["total"] == 0
@@ -101,5 +114,8 @@ def test_routes(client):
     url = "/api/v1/companies/map"
     assert client.get(url + "?tier=A&tier=B").status_code == 200
     assert client.get(url + "?tier=X").status_code == 422
+    empty = client.get(url + "/coverage?q=no-such-company").json()
+    assert empty["summary"]["sites"] == 0 and empty["by_ward"] == []
+    assert client.get(url + "/coverage?bbox=bad").status_code == 400
     assert client.get(url + "?bbox=oops").status_code == 400
     assert client.get(url + "?limit=2001").status_code == 422
