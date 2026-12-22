@@ -162,18 +162,20 @@ class Alleys:
             records = houses.get(no, [])
             if not records or not all(sh.contains_xy(region, *r[-2:]) for r in records):
                 return None
-            if not (anchor := one_site(records)):
+            wards = {self.geo.ward(*r[-2:]) for r in records}
+            if len(wards) != 1 or None in wards:
                 return None
-            point = metric(sh.Point(anchor[-2:]))
-            if point.distance(path) > 25 or not self.geo.ward(*anchor[-2:]):
-                return None
-            if line.geom_type == "MultiLineString" and any(
-                point.distance(metric(g)) <= point.distance(path) + 1
-                for g in line.geoms
-                if g != trunk
-            ):
-                return None
-            return anchor
+            for record in records:
+                point = metric(sh.Point(record[-2:]))
+                if point.distance(path) > 25:
+                    return None
+                if line.geom_type == "MultiLineString" and any(
+                    point.distance(metric(g)) <= point.distance(path) + 1
+                    for g in line.geoms
+                    if g != trunk
+                ):
+                    return None
+            return one_site(records)
 
         def result(kind, xy, ids, reason, span=None):
             code = self.geo.ward(*xy)

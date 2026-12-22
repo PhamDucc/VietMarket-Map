@@ -187,6 +187,7 @@ def test_validate_alley_extension_methods():
         {"span_m": 5},
         {"method": "alley_interpolation", "osm_ids": ["node/1"], "span_m": 20},
         {"method": "alley_interpolation", "osm_ids": ["node/1", "node/1"], "span_m": 20},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", None], "span_m": 20},
         {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2", "node/3"], "span_m": 20},
         {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": None},
         {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": 2.9},

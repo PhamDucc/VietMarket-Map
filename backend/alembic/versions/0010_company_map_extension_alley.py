@@ -21,6 +21,17 @@ UPGRADE = [
                 'alley_mouth_estimate'
             )
         ),
+        ADD CONSTRAINT company_map_extension_alley_sources CHECK (
+            method NOT IN ('alley_number', 'alley_interpolation', 'alley_mouth_estimate')
+            OR (
+                array_ndims(osm_ids) = 1 AND array_lower(osm_ids, 1) = 1
+                AND osm_ids[1] IS NOT NULL AND osm_ids[1] ~ '^(way|node)/[1-9][0-9]*$'
+                AND (
+                    cardinality(osm_ids) = 1
+                    OR (osm_ids[2] IS NOT NULL AND osm_ids[2] ~ '^(way|node)/[1-9][0-9]*$')
+                )
+            )
+        ),
         ADD CONSTRAINT company_map_extension_method_evidence CHECK (
             (method IN ('building_alias', 'address_range') AND cardinality(osm_ids) = 1 AND span_m IS NULL)
             OR (
@@ -70,6 +81,7 @@ DOWNGRADE = [
         WHERE method IN ('alley_number', 'alley_interpolation', 'alley_mouth_estimate')""",
     """ALTER TABLE company_map_extension
         DROP CONSTRAINT company_map_extension_method_allowed,
+        DROP CONSTRAINT company_map_extension_alley_sources,
         DROP CONSTRAINT company_map_extension_method_evidence,
         ADD CONSTRAINT company_map_extension_method_check CHECK (
             method IN ('building_alias', 'address_range', 'extended_interpolation')

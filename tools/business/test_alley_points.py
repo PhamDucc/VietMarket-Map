@@ -86,6 +86,11 @@ class AlleyTests(unittest.TestCase):
         self.assertIsNone(index.estimate(item("5A")))
         self.assertIsNone(index.estimate(dict(item(), dia_chi="Số 5 ngõ 12 Mẫu")))
 
+    def test_conflicting_duplicate_anchors(self):
+        self.geo.ward = lambda x, y: "00001" if x < 105.80025 else "00002"
+        self.assertIsNone(self.index((5, 0.0002), (5, 0.0003)).estimate(item()))
+        self.assertIsNone(self.index((9, 0.0002), (9, 0.0003)).estimate(item()))
+
     def test_bracket_and_holdout(self):
         index = self.index((3, 0.0001), (5, 0.00021), (7, 0.0003))
         p = index.estimate(item(), ignore="5")

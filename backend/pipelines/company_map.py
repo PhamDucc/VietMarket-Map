@@ -40,6 +40,7 @@ def checked(item: dict[str, Any], *, extension: bool = False) -> tuple[Any, ...]
         item["method"] not in allowed_methods.get(tier, set())
         or not isinstance(ids, list)
         or not ids
+        or not all(isinstance(i, str) for i in ids)
         or len(set(ids)) != len(ids)
         or any(
             v is not None and (type(v) is not int or v < 1)

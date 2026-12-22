@@ -590,6 +590,9 @@ def test_map_extension_alley_methods_and_migration_0010(db_url, tmp_path, monkey
         )"""
         for params in (
             ("alley_number", ["node/1"], 10, None, None),
+            ("alley_number", ["node/0"], 10, None, 301),
+            ("alley_mouth_estimate", ["way/1", None], 10, 20, 301),
+            ("alley_interpolation", ["node/1", "bogus"], 10, 20, 301),
             ("alley_number", ["node/1"], 26, None, 301),
             ("alley_interpolation", ["node/1", "node/2"], 10, 151, 301),
             ("alley_mouth_estimate", ["node/1", "node/2"], 10, 20, 301),
