@@ -24,6 +24,7 @@ def test_validate_map_observation():
     for invalid in (
         {"tier": "V"},
         {"tier": "E", "method": "building_alias"},
+        {"tier": "E", "method": "alley_number"},
         {"method": "street"},
         {"distance_m": 61},
         {"distance_m": float("nan")},
@@ -132,6 +133,71 @@ def test_validate_extension_observation():
         {"wkt": "POINT Z (105.8 21.03 5)"},
         {"wkt": "POINT EMPTY"},
         {"wkt": "POINT (106.7 10.77)"},
+    ):
+        with pytest.raises(ValueError):
+            checked(base | invalid, extension=True)
+
+
+def test_validate_alley_extension_methods():
+    base = dict(
+        ward_code="12345",
+        tier="E",
+        method="alley_number",
+        osm_ids=["node/10"],
+        reason="so_nha_ngo_da_chuan_hoa",
+        attribution="OSM",
+        label="Alley E",
+        wkt="POINT (105.8 21.03)",
+        street_id=10,
+        historic_id=20,
+        distance_m=0,
+        span_m=None,
+    )
+    assert checked(base, extension=True)[1] == "alley_number"
+    assert checked(base | {"distance_m": 25, "osm_ids": ["way/10"]}, extension=True)[8] == 25
+
+    interp = base | {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": 3}
+    assert checked(interp, extension=True)[9] == 3
+    assert checked(interp | {"distance_m": 25, "span_m": 150}, extension=True)[9] == 150
+
+    mouth = base | {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "node/2"], "span_m": 3}
+    assert checked(mouth, extension=True)[9] == 3
+    assert checked(mouth | {"osm_ids": ["node/2", "way/1"], "span_m": 100}, extension=True)[9] == 100
+    assert (
+        checked(mouth | {"osm_ids": ["way/1", "way/2"], "distance_m": 25, "span_m": 100}, extension=True)[1]
+        == "alley_mouth_estimate"
+    )
+
+    for invalid in (
+        {"historic_id": None},
+        {"historic_id": 0},
+        {"historic_id": -1},
+        {"historic_id": True},
+        {"street_id": None},
+        {"street_id": 0},
+        {"street_id": -1},
+        {"street_id": True},
+        {"distance_m": 25.1},
+        {"distance_m": 60},
+        {"distance_m": -1},
+        {"distance_m": None},
+        {"distance_m": float("nan")},
+        {"distance_m": True},
+        {"osm_ids": ["node/1", "node/2"]},
+        {"span_m": 5},
+        {"method": "alley_interpolation", "osm_ids": ["node/1"], "span_m": 20},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", "node/1"], "span_m": 20},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2", "node/3"], "span_m": 20},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": None},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": 2.9},
+        {"method": "alley_interpolation", "osm_ids": ["node/1", "node/2"], "span_m": 150.1},
+        {"method": "alley_mouth_estimate", "osm_ids": ["node/1", "node/2"], "span_m": 20},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1"], "span_m": 20},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "way/1"], "span_m": 20},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "node/2", "node/3"], "span_m": 20},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "node/2"], "span_m": None},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "node/2"], "span_m": 2.9},
+        {"method": "alley_mouth_estimate", "osm_ids": ["way/1", "node/2"], "span_m": 100.1},
     ):
         with pytest.raises(ValueError):
             checked(base | invalid, extension=True)

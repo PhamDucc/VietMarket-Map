@@ -17,7 +17,8 @@ from pipelines.companies import normalize
 from pipelines.load.common import connect
 
 POINTS = {"house_number", "nearby_duplicates", "building", "company_name", "local_number", "local_building"}
-EXTENSION_METHODS = {"building_alias", "address_range", "extended_interpolation"}
+ALLEY_EXTENSION_METHODS = {"alley_number", "alley_interpolation", "alley_mouth_estimate"}
+EXTENSION_METHODS = {"building_alias", "address_range", "extended_interpolation"} | ALLEY_EXTENSION_METHODS
 METHODS = {
     "A": POINTS,
     "B": POINTS,
@@ -97,6 +98,22 @@ def checked(item: dict[str, Any], *, extension: bool = False) -> tuple[Any, ...]
             len(ids) != 2 or span is None or not 3 <= span <= 260
         ):
             raise ValueError("Invalid extended interpolation evidence")
+        if item["method"] in ALLEY_EXTENSION_METHODS:
+            if distance > 25 or item.get("historic_id") is None:
+                raise ValueError("Invalid alley extension evidence")
+            if item["method"] == "alley_number" and (len(ids) != 1 or span is not None):
+                raise ValueError("Invalid alley number evidence")
+            if item["method"] == "alley_interpolation" and (
+                len(ids) != 2 or span is None or not 3 <= span <= 150
+            ):
+                raise ValueError("Invalid alley interpolation evidence")
+            if item["method"] == "alley_mouth_estimate" and (
+                len(ids) != 2
+                or not any(i.startswith("way/") for i in ids)
+                or span is None
+                or not 3 <= span <= 100
+            ):
+                raise ValueError("Invalid alley mouth estimate evidence")
     return (
         tier,
         item["method"],
