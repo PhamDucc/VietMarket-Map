@@ -20,6 +20,20 @@ def site(i: int, pop: int = 4000, cafes: int = 1):
     }
 
 
+def test_reconcile_points_and_abstain_if_all_weighted_factors_are_equal():
+    rows = [site(0, 3000, 0), site(9, 6000, 3)]
+    data = select(rows, Recommend(ward="00166"))
+    for r in data["results"]:
+        e = r["evidence"]
+        assert sum(f["points"] for f in e["factors"]) == pytest.approx(r["score"])
+        assert sum(f["normalized_weight"] for f in e["factors"]) == pytest.approx(1)
+        assert e["status"] == ("exploratory" if r["flags"] else "screening")
+    weights = dict.fromkeys(DEFAULTS, 0) | {"access": 100}
+    fixed = select(rows, Recommend(ward="00166", weights=weights))
+    assert fixed["status"] == "insufficient_comparison"
+    assert all(r["evidence"]["status"] == "insufficient_comparison" for r in fixed["results"])
+
+
 def test_spacing_and_weight_sensitivity():
     rows = [site(0, 2000, 0), site(1, 4000, 1), site(9, 8000, 8)]
     body = Recommend(ward="00166")

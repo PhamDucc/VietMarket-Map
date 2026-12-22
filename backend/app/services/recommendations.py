@@ -138,6 +138,50 @@ def recommend(body: Recommend) -> dict[str, Any]:
     return result
 
 
+FACTORS = {
+    "population": ("hn_plan 2025", "Dân số ước tính theo phần diện tích trong vùng", "người"),
+    "anchors": ("osm_pois", "Điểm thu hút ngoài nhóm cạnh tranh", "điểm"),
+    "access": ("osm_roads", "Chiều dài đường phù hợp trong vùng", "m"),
+    "competition": ("osm_pois", "Điểm cùng nhóm ngành đã ghi nhận", "điểm"),
+}
+
+
+def explanation(
+    row: dict[str, Any], ranges: dict[str, tuple[float, float]], weights: dict[str, float], category: str
+) -> dict[str, Any]:
+    entries = []
+    for key, (source, label, unit) in FACTORS.items():
+        low, high = ranges[key]
+        entries.append(
+            {
+                "indicator": key,
+                "value": row["indicators"][key],
+                "source": source,
+                "label": label,
+                "unit": unit,
+                "low": low,
+                "high": high,
+                "direction": "lower" if key == "competition" else "higher",
+                "normalized_weight": round(weights[key] / sum(weights.values()), 6),
+                "constant": low == high,
+                "points": row["contributions"][key],
+            }
+        )
+    supported = any(not f["constant"] and weights[str(f["indicator"])] > 0 for f in entries)
+    status = "insufficient_comparison" if not supported else "exploratory" if row["flags"] else "screening"
+    return {
+        "status": status,
+        "factors": entries,
+        "anchor_categories": sorted(ANCHORS - {category}),
+        "limits": [
+            "Chỉ so trong cùng tập ứng viên. Chỉ tiêu bằng nhau nhận nửa số điểm trọng số.",
+            "Dân số phân bổ theo diện tích, đường đo bằng mét. Chưa đo lưu lượng, tiền thuê, sức mua hay doanh thu.",
+        ]
+        + (["Chưa ghi nhận đối thủ trong nguồn hiện có."] if "no_observed_competitor" in row["flags"] else [])
+        + (["Mẫu dưới năm POI, chỉ dùng để tham khảo."] if "sparse_pois" in row["flags"] else []),
+    }
+
+
 def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
     weights = DEFAULTS | body.weights
     total = sum(weights.values())
@@ -174,11 +218,13 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
                 "confidence": "exploratory" if flags else "observed",
             }
         )
+    ranges: dict[str, tuple[float, float]] = {}
     for key, w in weights.items():
         if not eligible:
             break
         values = [r["indicators"][key] for r in eligible]
         low, high = min(values), max(values)
+        ranges[key] = (low, high)
         for row, v in zip(eligible, values, strict=True):
             relative = (v - low) / (high - low) if high > low else 0.5
             part = (1 - relative if key == "competition" else relative) * 100 * w / total
@@ -189,7 +235,13 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
     results: list[dict[str, Any]] = []
     for row in eligible:
         if all(distance(prev, row) >= body.spacing_m for prev in results):
-            results.append({**row, "rank": len(results) + 1})
+            results.append(
+                {
+                    **row,
+                    "rank": len(results) + 1,
+                    "evidence": explanation(row, ranges, weights, body.category),
+                }
+            )
         if len(results) == body.limit:
             break
     return {
@@ -198,5 +250,7 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
         "candidate_count": len(zones),
         "eligible_count": len(eligible),
         "results": results,
-        "status": "insufficient_comparison" if len(eligible) < 2 else "ok",
+        "status": "insufficient_comparison"
+        if not results or results[0]["evidence"]["status"] == "insufficient_comparison"
+        else "ok",
     }
