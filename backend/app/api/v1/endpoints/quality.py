@@ -61,6 +61,16 @@ def quality() -> dict[str, Any]:
         "wards": wards,
         "unassigned": unknown,
         "wards_with_points": sum(bool(r["address_sites"]) for r in wards),
+        "by_unit_type": {
+            kind: {
+                "areas": len(group),
+                "areas_with_points": sum(bool(r["address_sites"]) for r in group),
+                "address_sites": sum(r["address_sites"] for r in group),
+                "without_points": [r["ward"] for r in group if not r["address_sites"]],
+            }
+            for kind, prefix in [("commune", "xã "), ("ward", "phường ")]
+            for group in [[w for w in wards if w["name"].casefold().startswith(prefix)]]
+        },
         "basis": "V+A+B+C+I+E",
         "source": "Danh bạ Hà Nội, HHTIP, OSM, hn_plan 2025",
         "note": "Đếm theo hồ sơ. Thiếu điểm không có nghĩa là địa bàn không có doanh nghiệp.",
