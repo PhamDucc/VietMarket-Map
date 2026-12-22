@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.db.session import query_one
 from app.services.market_area import WARD_SQL
+from app.services.market_gaps import market_gaps
 from app.services.menu import prices
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -62,3 +63,49 @@ def segments(ward: Ward) -> dict[str, Any]:
 @router.get("/prices")
 def get_prices(budget_vnd: Annotated[int | None, Query(ge=0, le=10000000)] = None) -> dict[str, Any]:
     return prices(budget_vnd)
+
+
+NEEDS = {
+    "education": (
+        "Đồ uống vừa ngân sách, có chỗ ngồi",
+        "Đối chiếu giá cùng dung tích, Wi-Fi và chỗ ngồi trên thực đơn, trang cửa hàng.",
+    ),
+    "office": ("Mua nhanh trước giờ làm", "Đối chiếu giờ mở cửa và lựa chọn đặt trước."),
+    "transit": ("Mang đi thuận đường", "Kiểm tra đường đi bộ tới điểm đón và dịch vụ mang đi."),
+    "market": ("Điểm dừng gần nơi mua sắm", "Đối chiếu lối vào chợ, giờ phục vụ và khoảng cách đi bộ."),
+}
+
+
+@router.get("/insights")
+def insights(ward: Ward) -> dict[str, Any]:
+    base = segments(ward)
+    gap = market_gaps("cafe", ward)["results"][0]
+    ideas = []
+    for group in base["segments"]:
+        if not group["anchors"]:
+            continue
+        need, check = NEEDS[group["segment"]]
+        ideas.append(
+            {
+                "segment": group["segment"],
+                "anchors": group["anchors"],
+                "hypothesis": need,
+                "next_evidence": check,
+                "measured_preference": None,
+            }
+        )
+    interpretation = "insufficient"
+    if gap["confidence"] == "observed" and gap["gap"] is not None:
+        interpretation = "below_benchmark" if gap["gap"] > 0 else "at_or_above_benchmark"
+    return {
+        "observations": base,
+        "cafe_supply": gap,
+        "supply_status": interpretation,
+        "hypotheses": ideas,
+        "service_gap_confirmed": None,
+        "limitations": [
+            "Chênh lệch POI theo dân số chưa xác nhận nhu cầu chưa được phục vụ.",
+            "Chưa có doanh số, lưu lượng khách hoặc giá tại từng cửa hàng.",
+        ],
+        "sources": base["sources"],
+    }
