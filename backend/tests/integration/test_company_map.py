@@ -1,5 +1,7 @@
 import gzip
+import importlib.util
 import json
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -346,6 +348,290 @@ def test_map_extension_tier_e_lifecycle(db_url, tmp_path, monkeypatch):
         assert conn.execute("SELECT site_id FROM company_map_extension").fetchall() == [("3",)]
         assert conn.execute("SELECT count(*) FROM company_map_evidence").fetchone() == (2,)
         assert page(tier=["E", "R"])["total"] == 2
+
+
+def test_map_extension_alley_methods_and_migration_0010(db_url, tmp_path, monkeypatch):
+    directory = tmp_path / "directory_alley.csv"
+    directory.write_text(
+        "site_id,ten,dia_chi,ma_so,loai_hinh,nganh\n"
+        "1,Base B,Pho Mau 1,0000000001,cafe,food\n"
+        "2,Alley Num,Ngo 10 Pho Mau,0000000002,cafe,food\n"
+        "3,Alley Interp,Ngo 12 Pho Mau,0000000003,office,tech\n"
+        "4,Alley Mouth,Ngo 14 Pho Mau,0000000004,cafe,food\n"
+        "5,Legacy Alias,Pho Mau 5,0000000005,cafe,food\n",
+        "utf8",
+    )
+    base_path = tmp_path / "base_alley.jsonl.gz"
+    ext_path = tmp_path / "ext_alley.jsonl.gz"
+    dir_rows = records(directory)
+    base_items = [
+        dict(
+            site_id="1",
+            ten="Base B",
+            dia_chi="Pho Mau 1",
+            ma_so="0000000001",
+            location=dict(
+                ward_code="TEST-A",
+                tier="B",
+                method="house_number",
+                osm_ids=["node/1"],
+                attribution="OSM",
+                reason="thieu_tuyen",
+                label="Base B",
+                wkt="POINT (105.782 21.022)",
+            ),
+        ),
+        dict(
+            site_id="2",
+            ten="Alley Num",
+            dia_chi="Ngo 10 Pho Mau",
+            ma_so="0000000002",
+            location=dict(
+                ward_code="TEST-A",
+                tier="R",
+                method="alley",
+                osm_ids=["way/201"],
+                attribution="OSM",
+                reason="tham_khao_tuyen",
+                label="Alley Num",
+                wkt="LINESTRING (105.784 21.025,105.786 21.025)",
+            ),
+        ),
+    ]
+
+    def ext_entry(site_id, ten, dia_chi, ma_so, **loc_overrides):
+        loc = dict(
+            ward_code="TEST-A",
+            tier="E",
+            method="alley_number",
+            osm_ids=["node/21"],
+            attribution="OSM",
+            reason="so_nha_ngo_da_chuan_hoa",
+            label=ten,
+            wkt="POINT (105.785 21.025)",
+            distance_m=0,
+            span_m=None,
+            street_id=201,
+            historic_id=301,
+        )
+        loc.update(loc_overrides)
+        return dict(site_id=site_id, ten=ten, dia_chi=dia_chi, ma_so=ma_so, location=loc)
+
+    ext_items = [
+        ext_entry("2", "Alley Num", "Ngo 10 Pho Mau", "0000000002"),
+        ext_entry(
+            "3",
+            "Alley Interp",
+            "Ngo 12 Pho Mau",
+            "0000000003",
+            method="alley_interpolation",
+            osm_ids=["node/31", "node/32"],
+            reason="noi_suy_doc_ngo",
+            wkt="POINT (105.786 21.026)",
+            distance_m=15,
+            span_m=150,
+            street_id=202,
+            historic_id=302,
+        ),
+        ext_entry(
+            "4",
+            "Alley Mouth",
+            "Ngo 14 Pho Mau",
+            "0000000004",
+            method="alley_mouth_estimate",
+            osm_ids=["way/41", "node/42"],
+            reason="noi_suy_dau_ngo",
+            wkt="POINT (105.787 21.027)",
+            distance_m=25,
+            span_m=100,
+            street_id=203,
+            historic_id=303,
+        ),
+        ext_entry(
+            "5",
+            "Legacy Alias",
+            "Pho Mau 5",
+            "0000000005",
+            method="building_alias",
+            osm_ids=["way/51"],
+            reason="khop_bi_danh_toa_nha",
+            wkt="POINT (105.788 21.028)",
+            distance_m=50,
+            span_m=None,
+            street_id=204,
+            historic_id=None,
+        ),
+    ]
+
+    with psycopg.connect(db_url) as conn, conn.transaction(force_rollback=True):
+
+        def query(sql, values):
+            with conn.cursor(row_factory=dict_row) as cur:
+                return cur.execute(sql, values).fetchone()
+
+        def constraint_names():
+            rows = conn.execute(
+                "SELECT conname FROM pg_constraint WHERE conrelid = 'company_map_extension'::regclass AND contype = 'c'"
+            ).fetchall()
+            return {row[0] for row in rows}
+
+        def write_and_load(path, batch, *, extension=False):
+            with gzip.open(path, "wt", encoding="utf8") as out:
+                for entry in batch:
+                    print(json.dumps(entry), file=out)
+            return load(conn, path, extension=extension)
+
+        def page(**kwargs):
+            return company_map(limit=500, offset=0, **kwargs)
+
+        names = constraint_names()
+        assert {"company_map_extension_method_allowed", "company_map_extension_method_evidence"} <= names
+        assert {"company_map_extension_method_check", "company_map_extension_check"}.isdisjoint(names)
+
+        monkeypatch.setattr(layers, "query_one", query)
+        monkeypatch.setattr(companies, "query_one", query)
+        conn.execute("UPDATE admin_units SET parent_code='01' WHERE geo_code='TEST-A'")
+        import_sites(conn, dir_rows)
+
+        assert write_and_load(base_path, base_items) == {"B": 1, "R": 1}
+        assert write_and_load(ext_path, ext_items, extension=True) == {"E": 4}
+
+        # Default layer hides E; reference layer R remains available without E
+        default_page = page()
+        assert default_page["total"] == 1
+        assert default_page["features"][0]["properties"]["site_id"] == "1"
+        assert default_page["features"][0]["properties"]["tier"] == "B"
+        r_only = page(tier=["R"])
+        assert r_only["total"] == 1 and r_only["features"][0]["properties"]["site_id"] == "2"
+
+        # Tier E returns all 4 extension rows unverified with exact evidence fields
+        e_only = page(tier=["E"])
+        assert e_only["total"] == 4
+        by_site = {f["properties"]["site_id"]: f["properties"] for f in e_only["features"]}
+        assert set(by_site) == {"2", "3", "4", "5"}
+        assert all(p["verified"] is False and p["tier"] == "E" for p in by_site.values())
+        assert by_site["2"]["method"] == "alley_number"
+        assert by_site["2"]["osm_ids"] == ["node/21"]
+        assert by_site["2"]["distance_m"] == 0 and by_site["2"]["span_m"] is None
+        assert by_site["2"]["street_id"] == 201 and by_site["2"]["historic_id"] == 301
+        assert by_site["3"]["method"] == "alley_interpolation"
+        assert by_site["3"]["osm_ids"] == ["node/31", "node/32"]
+        assert by_site["3"]["distance_m"] == 15 and by_site["3"]["span_m"] == 150
+        assert by_site["3"]["street_id"] == 202 and by_site["3"]["historic_id"] == 302
+        assert by_site["4"]["method"] == "alley_mouth_estimate"
+        assert by_site["4"]["osm_ids"] == ["way/41", "node/42"]
+        assert by_site["4"]["distance_m"] == 25 and by_site["4"]["span_m"] == 100
+        assert by_site["4"]["street_id"] == 203 and by_site["4"]["historic_id"] == 303
+        assert by_site["5"]["method"] == "building_alias"
+        assert by_site["5"]["osm_ids"] == ["way/51"]
+        assert by_site["5"]["distance_m"] == 50 and by_site["5"]["span_m"] is None
+        assert by_site["5"]["street_id"] == 204 and by_site["5"]["historic_id"] is None
+        assert conn.execute(
+            "SELECT count(*) FROM company_locations WHERE geom IS NOT NULL AND site_id IN ('1','2','3','4','5')"
+        ).fetchone() == (0,)
+
+        # E overrides R on site 2 without duplicates
+        e_and_r = page(tier=["E", "R"])
+        assert e_and_r["total"] == 4
+        assert all(f["properties"]["tier"] == "E" for f in e_and_r["features"])
+
+        # Coverage default excludes E; include_extended includes all 4 E rows
+        legacy = companies.map_coverage()["summary"]
+        assert "E" not in legacy["tiers"]
+        assert legacy["sites"] == 2 and legacy["tiers"]["B"] == 1 and legacy["tiers"]["R"] == 1
+        ext_cov = companies.map_coverage(include_extended=True)["summary"]
+        assert ext_cov["tiers"]["E"] == 4 and ext_cov["tiers"]["B"] == 1 and ext_cov["tiers"]["R"] == 0
+        assert ext_cov["default_sites"] == 1 and ext_cov["address_sites"] == 5
+        assert ext_cov["reference_sites"] == 0
+
+        # Invalid alley batches are rejected without modifying stored rows
+        for invalid in (
+            ext_entry("2", "Alley Num", "Ngo 10 Pho Mau", "0000000002", distance_m=26),
+            ext_entry("2", "Alley Num", "Ngo 10 Pho Mau", "0000000002", historic_id=None),
+            ext_entry(
+                "4",
+                "Alley Mouth",
+                "Ngo 14 Pho Mau",
+                "0000000004",
+                method="alley_mouth_estimate",
+                osm_ids=["node/1", "node/2"],
+                span_m=20,
+            ),
+            ext_entry(
+                "3",
+                "Alley Interp",
+                "Ngo 12 Pho Mau",
+                "0000000003",
+                method="alley_interpolation",
+                osm_ids=["node/31", "node/32"],
+                span_m=151,
+            ),
+            ext_entry(
+                "4",
+                "Alley Mouth",
+                "Ngo 14 Pho Mau",
+                "0000000004",
+                method="alley_mouth_estimate",
+                osm_ids=["way/41", "node/42"],
+                span_m=101,
+            ),
+        ):
+            with pytest.raises(ValueError):
+                write_and_load(ext_path, [invalid], extension=True)
+        assert conn.execute("SELECT count(*) FROM company_map_extension").fetchone() == (4,)
+
+        # Database CHECK constraints enforce alley invariants independently of the pipeline
+        insert_sql = """INSERT INTO company_map_extension(
+            site_id,tier,method,label,reason,attribution,osm_ids,ward_code,geom,
+            distance_m,span_m,historic_id,street_id
+        ) VALUES (
+            '1','E',%s,'Bad','reason','OSM',%s,'TEST-A',
+            ST_SetSRID(ST_Point(105.785,21.025),4326),%s,%s,%s,201
+        )"""
+        for params in (
+            ("alley_number", ["node/1"], 10, None, None),
+            ("alley_number", ["node/0"], 10, None, 301),
+            ("alley_mouth_estimate", ["way/1", None], 10, 20, 301),
+            ("alley_interpolation", ["node/1", "bogus"], 10, 20, 301),
+            ("alley_number", ["node/1"], 26, None, 301),
+            ("alley_interpolation", ["node/1", "node/2"], 10, 151, 301),
+            ("alley_mouth_estimate", ["node/1", "node/2"], 10, 20, 301),
+            ("alley_mouth_estimate", ["way/1", "node/2"], 10, 101, 301),
+        ):
+            with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
+                conn.execute(insert_sql, params)
+
+        # Migration 0010 downgrade drops only alley methods, keeps legacy E, and restores 0009 checks
+        migration_path = (
+            Path(__file__).resolve().parents[2]
+            / "alembic"
+            / "versions"
+            / "0010_company_map_extension_alley.py"
+        )
+        spec = importlib.util.spec_from_file_location("migration_0010", migration_path)
+        assert spec is not None and spec.loader is not None
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+
+        for statement in migration.DOWNGRADE:
+            conn.execute(statement)
+        assert conn.execute("SELECT site_id FROM company_map_extension").fetchall() == [("5",)]
+        down_names = constraint_names()
+        assert {"company_map_extension_method_check", "company_map_extension_check"} <= down_names
+        assert {"company_map_extension_method_allowed", "company_map_extension_method_evidence"}.isdisjoint(
+            down_names
+        )
+        with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
+            conn.execute(insert_sql, ("alley_number", ["node/1"], 10, None, 301))
+
+        # Re-applying 0010 upgrade restores named constraints, preserves site 5, and accepts alley rows
+        for statement in migration.UPGRADE:
+            conn.execute(statement)
+        up_names = constraint_names()
+        assert {"company_map_extension_method_allowed", "company_map_extension_method_evidence"} <= up_names
+        assert {"company_map_extension_method_check", "company_map_extension_check"}.isdisjoint(up_names)
+        assert conn.execute("SELECT site_id FROM company_map_extension").fetchall() == [("5",)]
+        assert write_and_load(ext_path, ext_items, extension=True) == {"E": 4}
 
 
 def test_routes(client):

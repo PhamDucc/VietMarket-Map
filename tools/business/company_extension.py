@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import shapely as sh
+from alley_points import Alleys
 from company_map import (
     UNSAFE,
     anchors,
@@ -251,13 +252,14 @@ def export(folder, raw, output):
     if output.resolve() in {p.resolve() for p in inputs}:
         raise ValueError("Choose a separate output file")
     index = Extension(raw)
+    alleys = Alleys(index.geo, raw)
     counts = Counter()
     with NamedTemporaryFile(dir=output.parent, suffix=".tmp", delete=False) as staged:
         temp = Path(staged.name)
     try:
         with gzip.open(temp, "wt", encoding="utf8") as out:
             for item in eligible(folder):
-                if loc := index.match(item["dia_chi"]):
+                if loc := index.match(item["dia_chi"]) or alleys.estimate(item):
                     item["location"] = loc
                     counts[loc["method"]] += 1
                     out.write(
