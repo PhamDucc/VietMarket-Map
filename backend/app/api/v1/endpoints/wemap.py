@@ -1,9 +1,11 @@
+import math
 import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 
+from app.api.v1.endpoints.locations import Location, analyze
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.services import offline_route, wemap_route
@@ -206,4 +208,28 @@ def poi(body: PoiAction) -> dict[str, Any]:
         "preferred": "wemap" if external else "local",
         "reason": reason,
         "note": "Lọc kết quả tìm theo tên trong bán kính. Bộ lọc ngành chỉ áp dụng cho POI nội bộ. Không cộng hai nguồn.",
+    }
+
+
+class LocationAction(RouteAction):
+    target_minutes: int = Field(default=10, ge=1, le=120, strict=True)
+
+
+@router.post("/location")
+def location(body: LocationAction) -> dict[str, Any]:
+    """Analyse one inbound trip alongside the destination's 400/800 metre rings."""
+    trip = directions(body)
+    site = analyze(Location(lng=body.destination[0], lat=body.destination[1]))
+    straight = math.dist(
+        (body.origin[0] * 103960, body.origin[1] * 110720),
+        (body.destination[0] * 103960, body.destination[1] * 110720),
+    )
+    return {
+        "destination_analysis": site,
+        "trip": trip,
+        "straight_m": round(straight, 1),
+        "detour_ratio": round(trip["distance_m"] / straight, 2) if straight >= 10 else None,
+        "target_minutes": body.target_minutes,
+        "within_target": trip["duration_s"] <= body.target_minutes * 60,
+        "note": "Một hành trình từ điểm hút khách tới vị trí đề xuất. Vòng 400/800 m tính theo bán kính, không phải vùng thời gian.",
     }
