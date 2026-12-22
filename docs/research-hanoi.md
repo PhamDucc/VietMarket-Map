@@ -28,7 +28,7 @@ Khoảng 174,97 km chưa phân bổ gồm cả đoạn nằm một phần ngoài
 
 Đã đọc 2.300 trang danh bạ. Nguồn báo 22.991 dòng, lưu 17.985 mã hồ sơ khác nhau. Chênh 5.006 dòng, chưa thể kết luận toàn bộ là bản trùng. Cộng 1.022 hồ sơ phụ lục được 19.007 bản ghi và 15.602 địa chỉ chuẩn hóa có nội dung. Không dùng số bản ghi để suy ra tổng pháp nhân Hà Nội. Đợt lấy chi tiết ưu tiên một phần danh sách. Xem details_fetched và distinct_parent_codes trong tong_hop.json và mục combined.
 
-Hai địa chỉ đăng ký đã duyệt từ kết quả WeMap có sẵn. Một kết quả cho 144 Đội Cấn bị loại do sai địa chỉ. Bản đồ chính chỉ hiển thị review=verified. Đối tượng OSM có thể là tòa nhà chung của nhiều doanh nghiệp. Lớp chờ duyệt dùng method để phân biệt số nhà, nhiều biểu diễn gần nhau trong phạm vi 25 m và tên tòa nhà. Bảng tổng hợp ghi trạng thái từng hồ sơ. Tách riêng các trường hợp sau.
+Hai địa chỉ đăng ký đã duyệt từ kết quả WeMap có sẵn. Một kết quả cho 144 Đội Cấn bị loại do sai địa chỉ. Bản đồ chính dùng [lớp V, A, B](company-map.md). Chỉ V có `verified=true`. Đối tượng OSM có thể là tòa nhà chung của nhiều doanh nghiệp. Lớp chờ duyệt dùng method để phân biệt số nhà, nhiều biểu diễn gần nhau trong phạm vi 25 m và tên tòa nhà. Bảng tổng hợp ghi trạng thái từng hồ sơ. Tách riêng các trường hợp sau.
 
 * uoc_tinh_noi_suy.csv ghi ước tính theo hai số nhà cùng chẵn lẻ trên cùng đường, cách nhau tối đa 10 số và 120 m, ba điểm cùng mã xã. Không đưa vào danh bạ đã duyệt.
 * tuyen_tham_chieu.csv lưu các mã way trùng tên đường. ngo_tham_chieu.geojson chỉ có tuyến ngõ liên tục, đơn, không khép kín, dài tối đa 250 m. Không thay số nhà bằng trung điểm.
@@ -65,7 +65,7 @@ Các tâm là mốc so sánh OSM way/1582527687 và way/339940204. API bán kín
 
 ## Tái lập và nghiệm thu
 
-Giải nén VietMarket_Ha_Noi_offline.zip vào thư mục gốc dự án. Dùng cơ sở dữ liệu mới dành riêng cho demo. Chờ db sẵn sàng.
+Giải nén `Du_lieu_nhap_backend_Ha_Noi.zip` vào thư mục gốc dự án. Dùng cơ sở dữ liệu mới dành riêng cho demo. Chờ db sẵn sàng.
 
 ```sh
 docker compose up -d --build db backend
@@ -74,7 +74,9 @@ docker compose exec backend python -m pipelines.admin --apply
 docker compose exec backend python -m pipelines.hanoi_import
 docker compose exec backend python -m pipelines.companies /data/exports/hanoi/danh_ba_tong_hop.csv --approved /data/exports/hanoi/da_duyet.geojson --apply
 docker compose exec backend python -m pipelines.candidates osm /data/exports/hanoi/doi_chieu_osm.csv --replace-sites
+docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_map.jsonl.gz --apply
 docker compose exec backend python -m pipelines.secondary
+docker compose exec backend python -m pipelines.cau_giay_grid /data/exports/hanoi
 docker compose exec backend python -m pipelines.coverage_audit /data/exports/hanoi
 ```
 

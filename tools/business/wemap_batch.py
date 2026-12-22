@@ -93,6 +93,8 @@ def report(db, sites, state, attempts, limit, reason="", *, export=False):
     atomic_status(
         STATUS,
         dict(
+            usage_tracking=True,
+            last_observation=geo.usage.latest(db),
             state=state,
             reason=reason,
             attempts=attempts,
@@ -113,10 +115,15 @@ def more_input():
         return False
 
 
-def work(db, token, limit, delay, *, send=geo.fetch, wait=time.sleep):
+def work(db, token, limit, delay, *, send=None, wait=time.sleep):
     if not 1 <= limit <= 100000 or not math.isfinite(delay) or delay < 1:
         raise ValueError("Invalid budget")
     attempts = 0
+
+    def started():
+        nonlocal attempts
+        attempts += 1
+
     bounds = geo.boxes()
     while True:
         sites, pending = snapshot(db)
@@ -137,22 +144,22 @@ def work(db, token, limit, delay, *, send=geo.fetch, wait=time.sleep):
                 return
             if attempts:
                 wait(delay)
-            error = ["check_limits_or_network"]
-
-            def checked(q, credential, error=error):
-                nonlocal attempts
-                attempts += 1
-                try:
-                    hits = send(q, credential)
-                    if credential in json.dumps(hits, ensure_ascii=False):
-                        raise ValueError("Unsafe response")
-                    return hits
-                except geo.HTTPError as exc:
-                    error[0] = f"HTTP {exc.code}"
-                    raise
-
-            if not geo.lookup(db, [item], 1, delay, token, bounds, send=checked):
-                report(db, sites, "stopped", attempts, limit, error[0], export=True)
+            if Path("pause-wemap").exists():
+                report(db, sites, "paused", attempts, limit, export=True)
+                return
+            before = attempts
+            if not geo.lookup(db, [item], 1, delay, token, bounds, send=send, on_attempt=started):
+                last = geo.usage.latest(db) or {}
+                code = last.get("http_status")
+                if attempts == before:
+                    reason = "retry_after_hold"
+                elif code and code >= 400:
+                    reason = f"HTTP {code}"
+                elif last.get("remaining") == 0:
+                    reason = "provider_window_exhausted"
+                else:
+                    reason = "check_limits_or_network"
+                report(db, sites, "stopped", attempts, limit, reason, export=True)
                 return
             if attempts >= limit:
                 report(db, sites, "limit_reached", attempts, limit, export=True)
@@ -173,6 +180,7 @@ def main():
     if args.selection:
         INPUT = args.selection
     with single_writer("wemap-lock.sqlite"), contextlib.closing(geo.database()) as db:
+        geo.usage.archive_legacy(db)
         sites, pending = snapshot(db)
         if not pending and (args.selection or not more_input()):
             report(db, sites, "queue_empty", 0, 0, export=True)
