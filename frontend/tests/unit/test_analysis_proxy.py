@@ -7,7 +7,18 @@ from app.main import app
 
 
 @pytest.mark.parametrize(
-    "path", ["market/isochrones", "locations/analyze", "market/recommendations", "survey/count"]
+    "path",
+    [
+        "market/isochrones",
+        "locations/analyze",
+        "market/recommendations",
+        "survey/count",
+        "wemap/search",
+        "wemap/poi",
+        "wemap/location",
+        "wemap/company",
+        "wemap/directions",
+    ],
 )
 def test_analytics_only(path):
     calls = []
