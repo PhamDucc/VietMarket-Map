@@ -38,16 +38,16 @@ python -m unittest discover -s tools/business -p "test*.py"
 
 Hạ migration từ 0010 về 0009 sẽ xóa các dòng E thuộc ba phương pháp ngõ mới. Giữ bản xuất đầy đủ để nạp lại sau khi nâng cấp.
 
-## Dịch vụ đề xuất cho giai đoạn sau
+## Dịch vụ thị trường
+
+Đã có [ba API phân tích ngoại tuyến](market-services.md) để tìm khoảng trống thị trường, gợi ý địa điểm và tính vùng phục vụ theo thời gian. Các mục dưới đây là đề xuất tiếp theo.
 
 | Ưu tiên | Dịch vụ | Đầu vào và kết quả |
 | --- | --- | --- |
-| 1 | Vùng phục vụ theo thời gian | Dựng mạng đường OSM có chiều và quyền đi lại. So sánh dân số ước tính, POI và đối thủ tiếp cận được trong 5, 10, 15 phút đi bộ hoặc xe máy. |
-| 2 | Tìm khoảng trống thị trường | Chọn ngành, so sánh mật độ dịch vụ với dân số trong vùng phục vụ. Hiện độ phủ dữ liệu và giải thích từng thành phần của điểm. |
-| 3 | Phân tích nhu cầu từ giao dịch | Nhập số đơn và doanh thu đã tổng hợp theo ô và khung giờ, ẩn ô quá ít mẫu. So sánh với mức cung mà không cần khảo sát. |
-| 4 | Lưu phương án và cảnh báo | Lưu vùng, trọng số, danh sách đối thủ. Báo thay đổi sau mỗi lần cập nhật nguồn có phiên bản. |
-| 5 | Hàng đợi kiểm chứng địa chỉ | Xếp theo số hồ sơ dùng chung địa chỉ và độ mơ hồ. Kiểm tra bộ nhớ đệm, giới hạn lượt, ghi nhận lỗi và chờ duyệt khi hai nguồn mâu thuẫn. |
-| 6 | Tìm kiếm địa chỉ và chỉ đường | Kiểm tra quyền sử dụng và hạn mức [WeMap](https://wemap.vn/) trước khi bật. Chỉ gửi yêu cầu khi người dùng chọn chức năng phù hợp. |
+| 1 | Phân tích nhu cầu từ giao dịch | Nhập số đơn và doanh thu đã tổng hợp theo ô và khung giờ, ẩn ô quá ít mẫu. So sánh với mức cung mà không cần khảo sát. |
+| 2 | Lưu phương án và cảnh báo | Lưu vùng, trọng số, danh sách đối thủ. Báo thay đổi sau mỗi lần cập nhật nguồn có phiên bản. |
+| 3 | Hàng đợi kiểm chứng địa chỉ | Xếp theo số hồ sơ dùng chung địa chỉ và độ mơ hồ. Kiểm tra bộ nhớ đệm, giới hạn lượt, ghi nhận lỗi và chờ duyệt khi hai nguồn mâu thuẫn. |
+| 4 | Tìm kiếm địa chỉ và chỉ đường | Kiểm tra quyền sử dụng và hạn mức [WeMap](https://wemap.vn/) trước khi bật. Chỉ gửi yêu cầu khi người dùng chọn chức năng phù hợp. |
 
 Dân số và mật độ POI chỉ cho biết nhu cầu tiềm năng. Dữ liệu bán hàng có thể kiểm tra giả thuyết về nhu cầu thực trong phạm vi cửa hàng đã quan sát.
 

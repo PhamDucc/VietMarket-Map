@@ -1,5 +1,7 @@
 # VietMarket Map Hà Nội · Kết quả tuần 1–5
 
+Xem [hướng dẫn cho người 1](market-services.md) để tích hợp ba API mới về khoảng trống thị trường, gợi ý địa điểm và vùng phục vụ theo thời gian.
+
 **Câu hỏi kinh doanh** — Giữa hai cụm ở Cầu Giấy, khu vực nào đáng xem xét trước cho quầy đồ uống mang đi? Phân tích dùng dữ liệu thứ cấp. Nhóm chưa đo lượng khách, thời gian chờ, mức chi hay ý định mua ở hai cụm.
 
 ## Tuần 1 · Phạm vi và nguồn
