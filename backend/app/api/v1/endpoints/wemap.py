@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.services.wemap import gateway
+from app.services.wemap_validation import validate_address
 
 router = APIRouter(prefix="/wemap", tags=["wemap"])
 
@@ -72,9 +73,36 @@ def company(body: CompanyAction) -> dict[str, Any]:
         candidates, reason = gateway().search(item["address"])
     for candidate in candidates:
         candidate["verified"] = False
+        candidate["validation"] = check_address(item, candidate)
+    priority = {"priority_review": 0, "manual_review": 1, "reject_candidate": 2}
+    candidates.sort(key=lambda c: (priority[c["validation"]["review_status"]], -c["validation"]["score"]))
     return {
         "local": item,
         "candidates": candidates,
         "reason": reason,
         "note": "Đối chiếu địa chỉ đăng ký. Không thay đổi trạng thái duyệt hoặc vị trí đang hiển thị.",
     }
+
+
+def check_address(item: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
+    matches = query(
+        """SELECT geo_code FROM admin_units WHERE parent_code='01' AND level='xa_phuong'
+        AND geography_version='VN-2025' AND ST_Covers(geom,ST_SetSRID(ST_Point(%s,%s),4326))
+        ORDER BY geo_code""",
+        (candidate["lng"], candidate["lat"]),
+    )
+    wards = [r["geo_code"] for r in matches]
+    expected = item["ward_code"]
+    inside = len(wards) == 1 and (not expected or expected in wards)
+    result = validate_address(item["address"], candidate, inside)
+    result.update(candidate_wards=wards, expected_ward=expected)
+    if not expected and inside:
+        result["inside_ward"] = None
+        result["matches"]["inside_ward"] = None
+        result["score"] = max(0, result["score"] - 30)
+        result["reasons"] = [r for r in result["reasons"] if r != "exact_address_inside_ward"] + [
+            "unknown_ward"
+        ]
+        if result["review_status"] == "priority_review":
+            result["review_status"] = "manual_review"
+    return result
