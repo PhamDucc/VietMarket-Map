@@ -39,6 +39,11 @@ CATS: list[dict[str, str]] = [
     {"id": "education", "label": "Trường học", "color": "#2F6DA3"},
     {"id": "office", "label": "Văn phòng", "color": "#4F7A3A"},
     {"id": "transit", "label": "Bến xe, trạm", "color": "#7A5EA8"},
+    {"id": "health", "label": "Y tế", "color": "#A83C60"},
+    {"id": "finance", "label": "Tài chính", "color": "#255353"},
+    {"id": "food", "label": "Ăn uống", "color": "#D47717"},
+    {"id": "retail", "label": "Bán lẻ", "color": "#167F95"},
+    {"id": "market", "label": "Chợ", "color": "#8F581A"},
 ]
 CAT_LABELS = {c["id"]: c["label"] for c in CATS}
 

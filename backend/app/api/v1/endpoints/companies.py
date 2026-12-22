@@ -2,7 +2,8 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.db.session import query_one
+from app.db.session import query, query_one
+from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
 from app.services.pois import BadRequest, parse_bbox
 
@@ -160,9 +161,9 @@ def companies(
     args: list[Any] = []
     if q.strip():
         terms.append(
-            "(strpos(unaccent(lower(name)),unaccent(lower(%s)))>0 OR registration_code=%s OR site_id=%s)"
+            "(strpos(unaccent(lower(name)),unaccent(lower(%s)))>0 OR strpos(unaccent(lower(address)),unaccent(lower(%s)))>0 OR registration_code=%s OR site_id=%s)"
         )
-        args.extend([q.strip(), q.strip().replace("-", ""), q.strip()])
+        args.extend([q.strip(), q.strip(), q.strip().replace("-", ""), q.strip()])
     for col, value in (("ward_code", ward), ("kind", kind), ("review", review), ("industry", industry)):
         if value:
             terms.append(col + "=%s")
@@ -248,3 +249,42 @@ def address_candidates(
         limit,
         offset,
     )
+
+
+@router.get("/enrichment", summary="Dữ liệu bổ sung để rà soát, không cập nhật tọa độ gốc")
+def enrichment(
+    site_id: str | None = None, limit: int = Query(50, ge=1, le=250), offset: int = Query(0, ge=0)
+) -> dict[str, Any]:
+    # Same registration for metadata, same unambiguous address for suggestions only.
+    rows = query(
+        f"""WITH directory AS ({DIRECTORY}), d AS MATERIALIZED (
+       SELECT * FROM directory WHERE NOT shadowed AND review <> 'rejected'), reg AS (
+        SELECT registration_code, min(nullif(industry,'')) AS suggested_industry
+        FROM d WHERE registration_code <> '' GROUP BY registration_code
+        HAVING count(DISTINCT nullif(industry,''))=1
+    ), shared AS (
+        SELECT address_norm, count(*) AS sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
+           min(ST_X(point_geom)) AS lng, min(ST_Y(point_geom)) AS lat,
+           min(ward_code) FILTER (WHERE point_geom IS NOT NULL) AS point_ward
+        FROM d WHERE address_norm<>'' GROUP BY address_norm
+    ), pool AS (
+        SELECT d.site_id,d.name,d.address,d.registration_code,d.tier,d.ward_code,d.industry,
+            CASE WHEN coalesce(d.industry,'')='' THEN reg.suggested_industry END AS suggested_industry,
+            coalesce(s.sites,0) AS shared_sites,coalesce(s.positions,0) AS positions,
+            CASE WHEN s.positions=1 AND d.point_geom IS NULL AND d.review='pending'
+             AND (d.ward_code IS NULL OR d.ward_code=s.point_ward)
+             THEN jsonb_build_object('lng',s.lng,'lat',s.lat,'ward',s.point_ward,
+                 'method','shared_address','verified',false) END AS candidate
+        FROM d LEFT JOIN shared s USING(address_norm) LEFT JOIN reg USING(registration_code)
+        WHERE NOT d.shadowed AND (%s::text IS NULL OR d.site_id=%s)
+    )
+    SELECT * FROM pool WHERE %s::text IS NOT NULL OR candidate IS NOT NULL OR suggested_industry IS NOT NULL
+       OR positions>1
+    ORDER BY (candidate IS NOT NULL) DESC,shared_sites DESC,site_id LIMIT %s OFFSET %s""",
+        (site_id, site_id, site_id, limit + 1, offset),
+    )
+    return {
+        "results": rows[:limit],
+        "has_more": len(rows) > limit,
+        "note": "Chỉ rà soát. Địa chỉ trùng không chứng minh cùng doanh nghiệp, nhiều vị trí cần kiểm tra.",
+    }

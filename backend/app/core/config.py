@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://vmm:vmm@localhost:5433/vmm"
     log_level: str = "INFO"
     db_pool_max: int = 5
+    wemap_backend_enabled: bool = False
+    wemap_backend_budget: int = Field(default=0, ge=0)
+    wemap_backend_key: SecretStr | None = None
+    wemap_operator_secret: SecretStr | None = None
 
 
 @lru_cache

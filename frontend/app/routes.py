@@ -6,6 +6,7 @@ Frontend không truy cập cơ sở dữ liệu: mọi số liệu lấy từ JS
 
 import json
 import logging
+import re
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -123,5 +124,69 @@ def ui_survey_count(request: Request, api: Api, polygon: Annotated[str, Form()])
 @router.get("/api/v1/{path:path}")
 def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
+    if path not in READ_ROUTES and not re.fullmatch(r"regions/[a-zA-Z0-9_-]{1,32}/profile", path):
+        raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
+    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
+
+
+READ_ROUTES = frozenset(
+    {
+        "meta",
+        "pois",
+        "roads",
+        "regions",
+        "regions/coverage",
+        "regions/aliases",
+        "regions/alley-entrances",
+        "search/places",
+        "survey/summary",
+        "companies",
+        "companies/coverage",
+        "companies/candidates",
+        "companies/map",
+        "companies/map/coverage",
+        "companies/enrichment",
+        "data/quality",
+        "market/gaps",
+        "market/insights",
+        "market/segments",
+        "market/prices",
+        "scoring/secondary",
+        "scoring/secondary.csv",
+        "wemap/queue",
+        "wemap/status",
+    }
+)
+
+ANALYSIS_ROUTES = frozenset(
+    {
+        "wemap/directions",
+        "wemap/poi",
+        "wemap/location",
+        "wemap/search",
+        "wemap/company",
+        "market/recommendations",
+        "market/isochrones",
+        "locations/analyze",
+        "survey/count",
+    }
+)
+
+
+@router.post("/api/v1/{path:path}")
+def analysis_proxy(path: str, payload: dict[str, Any], api: Api) -> Response:
+    """Only pass analytical JSON to fixed internal routes."""
+    if path not in ANALYSIS_ROUTES:
+        raise HTTPException(404, "Chức năng chưa được mở qua giao diện.")
+    if (
+        path.startswith("wemap/")
+        and payload.get("request_wemap") is not None
+        and payload["request_wemap"] is not False
+    ):
+        raise HTTPException(403, "Giao diện công khai chỉ dùng chế độ ngoại tuyến.")
+    try:
+        r = api.proxy_post(path, payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, "Dữ liệu JSON không hợp lệ.") from exc
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))

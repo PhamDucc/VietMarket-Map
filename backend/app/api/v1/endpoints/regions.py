@@ -1,3 +1,6 @@
+import csv
+import json
+import unicodedata
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -5,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query
 from app.schemas.regions import ProfileOut
 from app.services import regions as svc
+from pipelines.load.common import DATA_DIR
 
 router = APIRouter(prefix="/regions", tags=["regions"])
 
@@ -44,4 +48,77 @@ def coverage() -> dict[str, Any]:
         "with_verified_sites": sum(r["verified_sites"] > 0 for r in rows),
         "note": "Số 0 có thể do lớp chưa được thu thập. Một đường có thể giao nhiều xã, phường.",
         "results": rows,
+    }
+
+
+def _fold(value: str) -> str:
+    return " ".join(
+        "".join(
+            c
+            for c in unicodedata.normalize("NFD", value.casefold().replace("đ", "d"))
+            if not unicodedata.combining(c)
+        ).split()
+    )
+
+
+@router.get("/aliases")
+def legacy_names(q: str = Query(min_length=2, max_length=100)) -> dict[str, Any]:
+    key = _fold(q)
+    if len(key) < 2:
+        raise HTTPException(422, "Tên cũ quá ngắn")
+    try:
+        with (DATA_DIR / "exports/hanoi/ten_cu_tham_khao.csv").open(encoding="utf-8-sig") as f:
+            rows = [
+                {
+                    "former": r["don_vi_cu"],
+                    "district": r["cap_huyen_cu"],
+                    "ward": r["ma_xa_goi_y"],
+                    "evidence_sites": int(r["so_ho_so"]),
+                    "version": r["phien_ban"],
+                }
+                for r in csv.DictReader(f)
+                if key in _fold(r["don_vi_cu"] + " " + r["cap_huyen_cu"]) and r["phien_ban"] == "VN-2025"
+            ]
+    except (OSError, ValueError, KeyError, csv.Error) as exc:
+        raise HTTPException(503, "Kiểm tra tệp tên cũ Hà Nội") from exc
+    return {
+        "results": rows,
+        "requires_confirmation": True,
+        "ambiguous": len({r["ward"] for r in rows}) > 1,
+        "note": "Tên cũ suy ra từ hồ sơ, cần đối chiếu trước khi chọn.",
+    }
+
+
+@router.get("/alley-entrances")
+def alley_entrances(site_id: str = Query(min_length=1, max_length=100)) -> dict[str, Any]:
+    try:
+        raw = json.loads((DATA_DIR / "exports/hanoi/Loi_vao_ngo.geojson").read_text("utf-8-sig"))
+        features = []
+        for f in raw["features"]:
+            p = f["properties"]
+            if (
+                site_id in p["site_ids"]
+                and p["precision"] == "alley_entrance_only"
+                and f["geometry"]["type"] == "Point"
+            ):
+                features.append(
+                    {
+                        "type": "Feature",
+                        "geometry": f["geometry"],
+                        "properties": {
+                            "site_id": site_id,
+                            "label": p["label"],
+                            "ward_code": p["ward_code"],
+                            "verified": False,
+                            "precision": "alley_entrance_only",
+                            "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+                        },
+                    }
+                )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(503, "Kiểm tra tệp lối vào ngõ Hà Nội") from exc
+    return {
+        "type": "FeatureCollection",
+        "features": features,
+        "note": "Lối vào chỉ dùng định hướng. Không dùng làm điểm trụ sở.",
     }

@@ -3,7 +3,7 @@ from typing import Any, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.services.isochrones import Mode, isochrones
+from app.services.isochrones import Direction, Mode, isochrones
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -13,6 +13,7 @@ class IsochroneRequest(BaseModel):
     lng: float = Field(ge=-180, le=180, strict=True)
     lat: float = Field(ge=-90, le=90, strict=True)
     mode: Mode = "walk"
+    direction: Direction = "outbound"
     minutes: list[Literal[5, 10, 15]] = Field(default=[5, 10, 15], min_length=1, max_length=3)
 
     @field_validator("minutes", mode="before")
@@ -29,4 +30,6 @@ class IsochroneRequest(BaseModel):
 
 @router.post("/isochrones")
 def get_isochrones(body: IsochroneRequest) -> dict[str, Any]:
-    return isochrones(body.lng, body.lat, body.mode, list(body.minutes))
+    if body.direction == "outbound":
+        return isochrones(body.lng, body.lat, body.mode, list(body.minutes))
+    return isochrones(body.lng, body.lat, body.mode, list(body.minutes), direction=body.direction)

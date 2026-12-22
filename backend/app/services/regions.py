@@ -7,6 +7,15 @@ from app.repositories import regions as repo
 
 
 def _densities(r: Row) -> None:
+    if (
+        r.get("geo_code") == "01"
+        and r.get("geography_version") == "VN-2025"
+        and r.get("population") is None
+        and (total := repo.hanoi_population())
+    ):
+        r.update(
+            population=total["population"], pop_status="reference", pop_period="2025", pop_source="hn_plan"
+        )
     area = r["area_km2"] or 0
     r["population_density"] = r["population"] / area if area and r["population"] is not None else None
     r["cafe_density"] = r["n_cafe"] / area if area else None
@@ -47,12 +56,16 @@ def profile(geo_code: str) -> Row | None:
     _densities(r)
     r["notes"] = data_notes(r)
     r["sources"] = repo.sources_for(geo_code)
+    if geo_code == "01" and r.get("pop_source") == "hn_plan":
+        r["notes"].append("Tổng dẫn xuất từ 126 xã/phường theo cùng phiên bản VN-2025.")
     return r
 
 
-def search_places(q: str, limit: int = 8, kind: str = "region") -> dict[str, Any]:
+def search_places(q: str, limit: int = 8, kind: str = "region", extended: bool = False) -> dict[str, Any]:
     q = q.strip()
-    results = repo.search(q, limit, kind) if q else []
+    results = []
+    if q:
+        results = repo.search(q, limit, kind, True) if extended else repo.search(q, limit, kind)
     message = None
     if q and not results:
         message = (

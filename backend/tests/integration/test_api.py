@@ -95,7 +95,17 @@ def test_search_no_result_explains(client):
 
 def test_survey_count_in_polygon(client):
     r = client.post("/api/v1/survey/count", json={"polygon": SQUARE_A}).json()
-    assert r["counts"] == {"cafe": 3, "education": 2, "office": 1, "transit": 1}
+    assert r["counts"] == {
+        "cafe": 3,
+        "education": 2,
+        "office": 1,
+        "transit": 1,
+        "market": 0,
+        "food": 0,
+        "health": 0,
+        "finance": 0,
+        "retail": 0,
+    }
     assert r["wards_touched"] == 1
     assert 18000 < r["population_estimate"] <= 20000
     assert 1.0 < r["area_km2"] < 1.3

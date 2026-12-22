@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 
 from app.db.session import Row, query, query_one
+from app.repositories.company_index import DIRECTORY
 
 
 def overview(codes: Sequence[str] | None = None) -> list[Row]:
@@ -50,21 +51,35 @@ def sources_for(geo_code: str) -> list[Row]:
     )
 
 
-def search(q: str, limit: int, kind: str = "region") -> list[Row]:
+def search(q: str, limit: int, kind: str = "region", extended: bool = False) -> list[Row]:
     return query(
-        """
-        WITH catalog AS (
-          SELECT 'region' kind,geo_code AS id,geo_code,name,geom,NULL::text registration FROM admin_units
-          UNION ALL SELECT 'road',osm_id::text,NULL,name,geom,NULL FROM road_segments
-          UNION ALL SELECT 'poi',id::text,NULL,name,geom,NULL FROM pois
-          UNION ALL SELECT 'company',site_id,ward_code,name,geom,registration_code FROM company_locations
+        f"""
+        WITH directory AS ({DIRECTORY}), catalog AS (
+          SELECT 'region' kind,geo_code AS id,geo_code,name,geom,NULL::text registration,
+                 NULL::text address,NULL::text tier,NULL::text method,NULL::text source FROM admin_units
+          UNION ALL SELECT 'road',osm_id::text,NULL,name,geom,NULL,NULL,NULL,NULL,NULL FROM road_segments
+          UNION ALL SELECT 'poi',id::text,NULL,name,geom,NULL,NULL,NULL,NULL,NULL FROM pois
+          UNION ALL SELECT 'company',site_id,ward_code,name,
+            CASE WHEN tier IN ('V','A','B') OR %(extended)s THEN point_geom END,
+            registration_code,address,tier,method,source FROM directory WHERE NOT shadowed AND review <> 'rejected'
         ), matches AS (
           SELECT *, ST_PointOnSurface(geom) AS pt,
             lower(id)=lower(%(q)s) OR COALESCE(registration=%(tax)s,false) AS exact
           FROM catalog WHERE (%(kind)s='all' OR kind=%(kind)s))
-        SELECT kind,id,geo_code,coalesce(name,id) name,ST_X(pt) lng,ST_Y(pt) lat
+        SELECT kind,id,geo_code,coalesce(name,id) name,ST_X(pt) lng,ST_Y(pt) lat,
+          CASE WHEN kind='company' THEN id END site_id,address,tier,method,source,
+          coalesce(tier='V',false) AS verified
         FROM matches WHERE exact OR strpos(unaccent(lower(name)),unaccent(lower(%(q)s)))>0
+          OR strpos(unaccent(lower(address)),unaccent(lower(%(q)s)))>0
         ORDER BY exact DESC, (kind='region') DESC, (unaccent(lower(name))=unaccent(lower(%(q)s))) DESC,
           name,kind,id LIMIT %(limit)s""",
-        {"kind": kind, "q": q, "tax": q.replace("-", ""), "limit": limit},
+        {"kind": kind, "q": q, "tax": q.replace("-", ""), "limit": limit, "extended": extended},
     )
+
+
+def hanoi_population() -> Row | None:
+    return query_one("""SELECT sum(p.value)::float8 AS population FROM admin_units a
+       JOIN indicator_values p USING (geo_code,geography_version)
+       WHERE a.parent_code='01' AND a.level='xa_phuong' AND a.geography_version='VN-2025'
+       AND p.indicator_id='population' AND p.source_id='hn_plan' AND p.period='2025'
+       HAVING count(*)=126 AND count(distinct a.geo_code)=126 AND count(p.value)=126""")
