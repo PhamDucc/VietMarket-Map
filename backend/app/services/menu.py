@@ -19,7 +19,7 @@ def prices(ceiling: int | None = None) -> dict[str, Any]:
     groups = []
     for key in sorted({row[0] for row in MENU}):
         entries = [dict(brand=b, product=p, vnd=v, url=u) for k, b, p, v, u in MENU if k == key]
-        values = [e["vnd"] for e in entries]
+        values = [v for family, _, _, v, _ in MENU if family == key]
         groups.append(
             {
                 "family": key,

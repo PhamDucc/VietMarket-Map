@@ -1,6 +1,7 @@
 """Explicitly enabled, process-local WeMap gateway. Default deployment is offline."""
 
 import json
+import threading
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
@@ -57,11 +58,13 @@ class Gateway:
                 ]
             },
         )
-        return (data["places"], None) if data else ([], reason)
+        if data is None:
+            return [], reason
+        return (data["places"], None) if data["places"] else ([], "no_match")
 
 
 @lru_cache(maxsize=1)
-def gateway() -> Gateway:
+def _configured_gateway() -> Gateway:
     s = get_settings()
     if (
         s.wemap_backend_enabled
@@ -71,3 +74,12 @@ def gateway() -> Gateway:
     ):
         return Gateway(Budget(s.wemap_backend_budget), Transport(s.wemap_backend_key.get_secret_value()))
     return Gateway(get_shared_budget())
+
+
+_init_lock = threading.Lock()
+
+
+def gateway() -> Gateway:
+    # lru_cache alone permits multiple initializations on a concurrent cold start.
+    with _init_lock:
+        return _configured_gateway()

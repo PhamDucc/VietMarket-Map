@@ -86,6 +86,9 @@ def company(body: CompanyAction) -> dict[str, Any]:
     return {
         "local": item,
         "candidates": candidates,
+        "preferred": "wemap"
+        if any(c["validation"]["review_status"] == "priority_review" for c in candidates)
+        else "local",
         "reason": reason,
         "note": "Đối chiếu địa chỉ đăng ký. Không thay đổi trạng thái duyệt hoặc vị trí đang hiển thị.",
     }
@@ -129,7 +132,7 @@ def search(body: SearchAction) -> dict[str, Any]:
     # Avoid sending administrative, company and tax identifiers to a geocoder.
     identifier = re.fullmatch(r"(?:[0-9 -]+|(?:HN|KCN|HHTIP)-[\w-]+)", text, re.I)
     exact = any(str(row["id"]).casefold() == text.casefold() for row in local)
-    places = []
+    places: list[dict[str, Any]] = []
     reason: str | None = "not_requested"
     if identifier or exact or body.kind == "region":
         reason = "local_identifier"
@@ -153,6 +156,8 @@ class RouteAction(Action):
 
 @router.post("/directions")
 def directions(body: RouteAction) -> dict[str, Any]:
+    if not all(105.28 <= x <= 106.02 and 20.56 <= y <= 21.39 for x, y in (body.origin, body.destination)):
+        raise HTTPException(422, "Tọa độ ngoài phạm vi Hà Nội")
     check_center(*body.origin)
     check_center(*body.destination)
     if body.origin == body.destination:
@@ -162,7 +167,13 @@ def directions(body: RouteAction) -> dict[str, Any]:
         result, reason = wemap_route.directions(gateway(), body.origin, body.destination, body.mode)
         if result is not None:
             return result
-    local = offline_route.route(body.origin, body.destination, body.mode)
+    try:
+        local = offline_route.route(body.origin, body.destination, body.mode)
+    except HTTPException as exc:
+        raise HTTPException(
+            exc.status_code,
+            detail={"message": exc.detail, "fallback_reason": reason, "route_available": False},
+        ) from exc
     return {**local, "fallback_reason": reason}
 
 
@@ -176,6 +187,8 @@ class PoiAction(Action):
 @router.post("/poi")
 def poi(body: PoiAction) -> dict[str, Any]:
     """A named lookup, never bulk ingestion, and no automatic merging."""
+    if not (105.28 <= body.center[0] <= 106.02 and 20.56 <= body.center[1] <= 21.39):
+        raise HTTPException(422, "Tọa độ ngoài phạm vi Hà Nội")
     check_center(*body.center)
     local = query(
         """WITH center AS (SELECT ST_SetSRID(ST_Point(%s,%s),4326) AS g)

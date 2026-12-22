@@ -71,7 +71,7 @@ def _extract_retry_after(exc: BaseException, min_s: float) -> float:
     if headers is None:
         resp = getattr(exc, "response", None)
         headers = getattr(resp, "headers", None)
-    if isinstance(headers, Mapping) or hasattr(headers, "items"):
+    if headers is not None and (isinstance(headers, Mapping) or hasattr(headers, "items")):
         items = headers.items()
     else:
         return min_s
