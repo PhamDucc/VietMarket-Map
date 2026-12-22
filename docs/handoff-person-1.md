@@ -35,7 +35,7 @@ Backend mặc định ở chế độ ngoại tuyến. Để kiểm thử khi ch
 | Đích | Yêu cầu mẫu sau tiền tố `/api/v1` | Cách dùng |
 |---|---|---|
 | Kiểm tra trạng thái | GET `/wemap/status` | `enabled`, `used`, `remaining` áp dụng cho tiến trình backend. `provider_quota=null` nghĩa là chưa biết quota tài khoản. |
-| Chuẩn bị xác minh | GET `/wemap/queue?offset=0&limit=20` | Nhóm địa chỉ chuẩn hóa, ưu tiên địa chỉ chung và hồ sơ mới có tuyến. Dùng site_id của dòng để mở chi tiết. Xem danh sách không gọi mạng. |
+| Chuẩn bị xác minh | GET `/wemap/queue?offset=0&limit=20` | Nhóm địa chỉ chuẩn hóa, loại nhóm chỉ gồm A/B, ưu tiên số hồ sơ cần xác minh và hồ sơ mới có tuyến. Dùng site_id của dòng để mở chi tiết. Xem danh sách không gọi mạng. |
 | Mở hồ sơ | POST `/wemap/company` với `{"site_id":"HN-98645"}` | Đọc `local`, `candidates`, `reason`. Giữ riêng điểm gốc và ứng viên. Chỉ V được gắn nhãn đã duyệt. |
 | Tìm tổng hợp | POST `/wemap/search` với `{"q":"Cầu Giấy","kind":"all","limit":8}` | Hiện hai nhóm `wemap` và `local`. Dùng `preferred` để sắp thứ tự. Giữ tra cứu mã số thuế và mã hồ sơ trong hệ thống. |
 | Đối chiếu POI | POST `/wemap/poi` với `{"center":[105.8,21.03],"q":"Cafe","category":"cafe","radius_m":800}` | Kết quả theo tên trong bán kính. Bộ lọc ngành chỉ áp dụng cho POI nội bộ. Không cộng hai danh sách để thống kê. |
@@ -56,7 +56,7 @@ Ví dụ minh họa định dạng. Khi demo, chọn hai điểm gần nhau trê
 ### Kiểm tra trước khi bật trực tuyến
 
 - Gọi các API phân tích khi bấm nút. Với ô tìm kiếm, đợi ngừng gõ 500 ms, bỏ yêu cầu cũ, tránh gửi một lần cho mỗi phím. Không tự gửi cả hàng đợi.
-- Một yêu cầu ngoại tuyến có thể trả `not_requested`, `offline` hoặc `saved`. Chỉ dùng `request_wemap=true` sau khi được duyệt ngân sách, có khóa backend riêng và bật chức năng phía server. Không nhập khóa vào tham số JSON, trình duyệt, Git hay tài liệu.
+- Một yêu cầu ngoại tuyến có thể trả `not_requested`, `offline` hoặc `saved`. Proxy frontend trả 403 nếu yêu cầu gọi thật. Chỉ gửi `request_wemap=true` trực tiếp tới backend nội bộ sau khi được duyệt ngân sách, có khóa backend riêng và bật chức năng phía server. Không nhập khóa vào tham số JSON, trình duyệt, Git hay tài liệu.
 - Khi triển khai thử, chỉ dùng một tiến trình backend trên máy nội bộ. Ngân sách RAM được đặt lại khi khởi động lại. Tách riêng bộ đếm SDK, công cụ nhập liệu hàng loạt và backend. Cache trong RAM có thời hạn. Lỗi vẫn tính một lượt thử, 429, 503 và timeout sẽ tạm ngừng gửi. Không tự thử lại từ giao diện.
 - Với địa chỉ doanh nghiệp, hiển thị trạng thái `priority_review`, `manual_review`, `reject_candidate` cùng lý do. Hàm kiểm tra số nhà, tuyến, ngõ và ranh chỉ giúp chọn thứ tự rà soát. Khi thiếu mã địa bàn gốc, không tự xác nhận trụ sở.
 - Chưa kiểm tra quyền của khóa thật với dịch vụ chỉ đường. Nếu chưa xác nhận được quyền dùng dịch vụ, giữ cấu hình ngoại tuyến. Không gán nhãn WeMap cho tuyến OSM.
@@ -69,4 +69,4 @@ Ví dụ minh họa định dạng. Khi demo, chọn hai điểm gần nhau trê
 - Kiểm tra chỉ đường hai chiều ở phố một chiều. Trình bày được tên nguồn, phương tiện, khoảng cách, thời gian và lý do không có tuyến.
 - Khi chưa bật dịch vụ, kiểm tra `GET /wemap/status` trước và sau các thao tác. Bộ đếm lượt đã dùng phải giữ nguyên. Không tra quota thật bằng cách gọi thử.
 
-Nếu cần tích hợp phía server sau khi được cấp phép, ba thiết lập trong [Settings](../backend/app/core/config.py) cho phép bật backend, chọn ngân sách và cấp khóa bí mật riêng. Không tái sử dụng khóa phía trình duyệt trong mã máy chủ. Giữ backend trong môi trường nội bộ có kiểm soát truy cập trước khi mở tính năng tốn lượt.
+Nếu cần tích hợp phía server sau khi được cấp phép, các thiết lập trong [Settings](../backend/app/core/config.py) cho phép bật backend, chọn ngân sách và cấp khóa bí mật riêng. Không tái sử dụng khóa phía trình duyệt trong mã máy chủ. Cần bí mật vận hành riêng tối thiểu 24 ký tự, khác khóa WeMap, cấp qua tiêu đề `X-WeMap-Operator` từ máy chủ tin cậy. Giữ backend trong mạng nội bộ, dùng kết nối bảo mật. Không gửi bí mật này tới trình duyệt.

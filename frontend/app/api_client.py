@@ -68,7 +68,10 @@ class BackendClient:
 
     def proxy_get(self, path: str, params: list[tuple[str, str]]) -> httpx.Response:
         """Chuyển tiếp nguyên văn một GET (dùng cho map.js lấy GeoJSON)."""
-        return self._send("GET", "/" + path, params=params)
+        try:
+            return self._http.get("/" + path, params=tuple(params))
+        except httpx.HTTPError as exc:
+            raise BackendError("Backend không phản hồi.") from exc
 
 
 _client: BackendClient | None = None

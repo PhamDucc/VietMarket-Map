@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api_client import BackendError, close_api
@@ -32,7 +32,9 @@ def create_app() -> FastAPI:
     app.include_router(router)
 
     @app.exception_handler(BackendError)
-    def backend_down(request: Request, e: BackendError) -> HTMLResponse:
+    def backend_down(request: Request, e: BackendError) -> Response:
+        if request.url.path.startswith("/api/v1/"):
+            return JSONResponse({"detail": "Backend không phản hồi."}, status_code=502)
         # HTMX không thay nội dung khi mã lỗi 5xx, nên trả 200 cho yêu cầu HTMX để người dùng thấy lỗi
         status = 200 if request.headers.get("HX-Request") else 502
         return HTMLResponse(f'<p class="error" role="alert">{html.escape(str(e))}</p>', status_code=status)
