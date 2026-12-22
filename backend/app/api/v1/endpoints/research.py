@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.db.session import query_one
 from app.services.market_area import WARD_SQL
+from app.services.menu import prices
 
 router = APIRouter(prefix="/market", tags=["market"])
 Ward = Annotated[str, Query(pattern="^[0-9]{5}$")]
@@ -56,3 +57,8 @@ def segments(ward: Ward) -> dict[str, Any]:
         "sources": ["osm_pois", "hn_plan 2025"],
         "note": "Điểm hút khách chỉ gợi ý nhóm có thể hiện diện. Các nhóm có thể chồng nhau. Chưa đo số khách hay tỷ lệ mua.",
     }
+
+
+@router.get("/prices")
+def get_prices(budget_vnd: Annotated[int | None, Query(ge=0, le=10000000)] = None) -> dict[str, Any]:
+    return prices(budget_vnd)
