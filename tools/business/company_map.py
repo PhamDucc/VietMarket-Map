@@ -148,16 +148,18 @@ def numbered_lanes(roads):
             yield (m[1], m[2]), hit
 
 
-def anchors(numbers, key, region, geo, junctions=None):
+def anchors(numbers, key, region, geo, junctions=None, *, extended=False):
     """Same parity, two real compact OSM anchors, no extrapolation across wards."""
     no, street = key
     if not no.isdigit() or not 2 < int(no) < 2000 or key in numbers:
         return None
     n = int(no)
+    if extended and junctions is not None:
+        raise ValueError("Extended estimates require house numbers, not junctions")
     pair = []
     used_lane = False
     for sign in [-1, 1]:
-        for gap in range(2, 21, 2):
+        for gap in range(2, 41 if extended else 21, 2):
             target = (str(n + sign * gap), street)
             values = numbers.get(target)
             if not values and junctions and target in junctions:
@@ -176,7 +178,10 @@ def anchors(numbers, key, region, geo, junctions=None):
     length = meters(a, b)
     if used_lane and (length > 120 or left + right > 16):
         return None
-    if left + right > 24 or not 3 <= length <= 180 or length / (left + right) > 30:
+    if extended and (a[0] == b[0] or length < left + right):
+        return None
+    max_gap, max_length = (48, 260) if extended else (24, 180)
+    if left + right > max_gap or not 3 <= length <= max_length or length / (left + right) > 30:
         return None
     t = left / (left + right)
     xy = tuple(round(lo + (hi - lo) * t, 7) for lo, hi in zip(a[-2:], b[-2:], strict=True))
@@ -193,6 +198,19 @@ def anchors(numbers, key, region, geo, junctions=None):
     distance, way = geo.nearest(street, xy)
     if distance is None or distance > 60:
         return None
+    if extended:
+        return observation(
+            "E",
+            "extended_interpolation",
+            f"{no} {street}",
+            [a[0], b[0]],
+            Point(xy),
+            code,
+            "noi_suy_mo_rong",
+            street_id=way,
+            distance_m=round(distance, 1),
+            span_m=round(length, 1),
+        )
     return observation(
         "I",
         "interpolation",
