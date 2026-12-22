@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
+from app.services.industry import industry_hints
 from app.services.locality import clean, communes, historic_names, locality
 from app.services.market_area import WARD_SQL
 from app.services.pois import BadRequest, parse_bbox
@@ -12,6 +13,13 @@ from app.services.pois import BadRequest, parse_bbox
 router = APIRouter(prefix="/companies", tags=["companies"])
 
 MapTier = Literal["V", "A", "B", "C", "I", "E", "N", "R", "Z"]
+
+
+@router.get("/industries", summary="Gợi ý phân loại cho hồ sơ thiếu ngành")
+def industries(
+    site_id: str | None = None, limit: int = Query(50, ge=1, le=250), offset: int = Query(0, ge=0)
+) -> dict[str, Any]:
+    return industry_hints(site_id, limit, offset)
 
 
 @router.get("/address-context", summary="Đối chiếu địa bàn cũ và địa chỉ hiện tại theo mã hồ sơ")
