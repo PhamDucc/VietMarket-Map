@@ -1,5 +1,7 @@
 # VietMarket Map · Bàn giao backend và dữ liệu Hà Nội
 
+Đọc [bản bàn giao người 1](handoff-person-1.md) trước khi tích hợp các API mới.
+
 Các nhánh tính năng `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình ngoại tuyến](research-hanoi.md) và [mô tả công cụ thu thập](hanoi-fieldwork.md).
 
 Để vẽ doanh nghiệp, xem [API bản đồ và hướng dẫn nạp các lớp OSM](company-map.md). Lớp mặc định gồm dữ liệu đã duyệt và hai nhóm địa chỉ OSM có nhãn riêng.
