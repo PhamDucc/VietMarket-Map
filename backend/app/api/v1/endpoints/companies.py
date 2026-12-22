@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -7,6 +7,71 @@ from app.repositories.layers import feature_page
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/companies", tags=["companies"])
+
+MapTier = Literal["V", "A", "B", "C", "I", "N", "R", "Z"]
+
+
+@router.get("/map", summary="Vị trí đã duyệt và lớp đối chiếu OSM theo độ chính xác")
+def company_map(
+    tier: Annotated[list[MapTier] | None, Query()] = None,
+    ward: str | None = None,
+    q: str = "",
+    kind: str | None = None,
+    industry: str | None = None,
+    bbox: str | None = None,
+    limit: int = Query(500, ge=1, le=2000),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    """Repeat tier to select layers. Defaults to V, A and B. R returns road lines.
+    I is an estimate. N and Z are reference landmarks only. Only V is verified.
+    """
+    terms = ["t.tier=ANY(%s)"]
+    args: list[Any] = [tier or ["V", "A", "B"]]
+    if ward:
+        terms.append("""(t.ward_code=%s OR (t.tier='R' AND t.ward_code IS NULL AND EXISTS (
+            SELECT 1 FROM admin_units a WHERE a.geo_code=%s AND a.level='xa_phuong'
+            AND a.parent_code='01' AND ST_Intersects(a.geom,t.geom))))""")
+        args.extend([ward, ward])
+    for col, value in (("kind", kind), ("industry", industry)):
+        if value:
+            terms.append(f"t.{col}=%s")
+            args.append(value)
+    if text := q.strip():
+        terms.append("""(strpos(unaccent(lower(t.name)),unaccent(lower(%s)))>0 OR
+                    strpos(unaccent(lower(t.address)),unaccent(lower(%s)))>0 OR
+                    t.registration_code=%s OR t.id=%s)""")
+        args.extend([text, text, text.replace("-", ""), text])
+    try:
+        bounds = parse_bbox(bbox)
+    except BadRequest as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if bounds:
+        terms.append("ST_Intersects(t.geom,ST_MakeEnvelope(%s,%s,%s,%s,4326))")
+        args.extend(bounds)
+    # Current reviews always win. Pending map evidence never enters company_locations.geom.
+    return feature_page(
+        """SELECT * FROM (
+           SELECT s.site_id AS id,s.site_id,s.name,s.address,s.registration_code,s.industry,s.kind,
+               s.review,true AS verified,'V'::text AS tier,'reviewed'::text AS method,
+               s.address AS label,s.ward_code,s.attribution,s.geom,ARRAY[]::text[] AS osm_ids,
+               NULL::text AS reason,NULL::float8 AS distance_m,NULL::float8 AS span_m,
+               NULL::bigint AS historic_id,NULL::bigint AS street_id
+           FROM company_locations s WHERE s.review='verified'
+           UNION ALL
+           SELECT s.site_id,s.site_id,s.name,s.address,s.registration_code,s.industry,s.kind,
+               s.review,false,e.tier,e.method,e.label,e.ward_code,e.attribution,e.geom,e.osm_ids,
+               e.reason,e.distance_m,e.span_m,e.historic_id,e.street_id
+           FROM company_map_evidence e JOIN company_locations s USING(site_id)
+           WHERE s.review='pending' AND NOT EXISTS (
+              SELECT 1 FROM company_locations v WHERE v.review='verified'
+              AND v.registration_code=s.registration_code AND v.address_norm=s.address_norm
+              AND v.address_norm<>'')
+        ) t WHERE """
+        + " AND ".join(terms),
+        args,
+        limit,
+        offset,
+    )
 
 
 @router.get("")
