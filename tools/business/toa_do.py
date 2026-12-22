@@ -188,28 +188,13 @@ def lookup(db, pending, limit, interval, token, bounds, send=None, *, on_attempt
 
         try:
             hits = fetch(q, token, on_response=observed) if send is None else send(q, token)
-            if token and token in json.dumps(hits, ensure_ascii=False):
+            if usage.echoes(hits, token):
                 raise ValueError("Unsafe response")
             vals = clean_hits(hits, bounds)
         except HTTPError as exc:
             observed(exc.code, exc.headers)
             if exc.code == 429:
-                retry = str((exc.headers or {}).get("Retry-After", ""))
-                delay = float(retry) if retry.isdigit() and len(retry) < 10 else 60
-                if retry and not retry.isdigit():
-                    try:
-                        from email.utils import parsedate_to_datetime
-
-                        delay = max(delay, parsedate_to_datetime(retry).timestamp() - time.time())
-                    except (TypeError, ValueError, OverflowError):
-                        pass
-                with db:
-                    db.execute("INSERT OR REPLACE INTO hold VALUES(1,?)", (time.time() + delay,))
-                print(
-                    "Hết hạn mức hoặc quá nhanh. Kiểm tra gói trước khi chạy tiếp. Chờ ít nhất",
-                    math.ceil(delay),
-                    "giây.",
-                )
+                print("Dừng do HTTP 429. Kiểm tra hạn mức và thời gian chờ trước khi chạy lại.")
             else:
                 print("Dừng do HTTP", exc.code, "ở truy vấn", i, "Kiểm tra quyền API và dữ liệu đầu vào.")
             return False

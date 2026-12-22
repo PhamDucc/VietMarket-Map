@@ -3,16 +3,47 @@
 import argparse
 import datetime as dt
 import json
+import math
 import re
 import sqlite3
+import time
 from contextlib import closing
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.parse import unquote, unquote_plus
 
 TABLE = """CREATE TABLE IF NOT EXISTS wemap_usage (
     id INTEGER PRIMARY KEY, started_utc TEXT NOT NULL, http_status INTEGER,
     rate_limit INTEGER, remaining INTEGER, reset_raw INTEGER, retry_after_s INTEGER
 )"""
 FIELDS = ("started_utc", "http_status", "rate_limit", "remaining", "reset_raw", "retry_after_s")
+
+
+def echoes(value, token):
+    """Reject echoed credentials before caching decoded JSON, including URL query values."""
+    if not token:
+        return False
+    if isinstance(value, str):
+        return token in value or token in unquote(value) or token in unquote_plus(value)
+    if isinstance(value, dict):
+        return any(echoes(k, token) or echoes(v, token) for k, v in value.items())
+    if isinstance(value, list):
+        return any(echoes(v, token) for v in value)
+    return token in str(value)
+
+
+def retry_seconds(text):
+    if re.fullmatch(r"[0-9]{1,9}", text):
+        return int(text)
+    if not text.isascii() or len(text) > 64:
+        return None
+    try:
+        end = parsedate_to_datetime(text)
+        if end.tzinfo is None:
+            return None
+        return max(0, math.ceil(end.timestamp() - time.time()))
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
 
 
 def numbers(headers, token):
@@ -23,7 +54,13 @@ def numbers(headers, token):
         if not name.startswith(("ratelimit-", "x-ratelimit-")) and name != "retry-after":
             continue
         value = str(raw).strip()
-        if re.fullmatch("[0-9]{1,15}", value) and (not token or token not in value):
+        if echoes(value, token):
+            continue
+        if name == "retry-after":
+            delay = retry_seconds(value)
+            if delay is not None:
+                values.setdefault(name, set()).add(delay)
+        elif re.fullmatch("[0-9]{1,15}", value):
             values.setdefault(name, set()).add(int(value))
 
     def single(name):
@@ -59,7 +96,16 @@ def observe(db, request_id, status, headers, token):
                WHERE id=?""",
             (status, *counters, request_id),
         )
-    return counters[1]
+        remaining, delay = counters[1], counters[3]
+        if status == 429 or remaining == 0 or (status == 503 and delay is not None):
+            # The reset header may be an epoch or a duration. Only Retry-After defines a delay.
+            until = time.time() + (delay if delay is not None else 60)
+            db.execute(
+                """INSERT INTO hold(id,until_ts) VALUES(1,?)
+                         ON CONFLICT(id) DO UPDATE SET until_ts=max(hold.until_ts,excluded.until_ts)""",
+                (until,),
+            )
+    return remaining
 
 
 def latest(db):

@@ -10,6 +10,7 @@ from email.message import Message
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
+from urllib.parse import quote_plus
 
 import toa_do
 import wemap_batch as batch
@@ -118,6 +119,48 @@ class UsageTests(unittest.TestCase):
         headers.add_header("RateLimit-Remaining", "12")
         headers.add_header("RateLimit-Remaining", "0")
         self.assertEqual(usage.numbers(headers, self.value)[1], 0)
+
+    def test_encoded_echo_is_not_cached(self):
+        secret = self.value + '+/=? "check"\\'
+        url = "https://example.invalid/?key=" + quote_plus(secret)
+        for value in (url, secret):
+            send = Mock(return_value=[{"lat": 21, "lon": 105.8, "display_name": value}])
+            batch.work(self.db, secret, 1, 1, send=send)
+            self.assertEqual(usage.inspect(self.folder)["cached_addresses"], 0)
+        for p in self.folder.iterdir():
+            data = p.read_bytes()
+            self.assertNotIn(secret.encode(), data)
+            self.assertNotIn(quote_plus(secret).encode(), data)
+
+    def test_hold_survives_restart_on_503_and_zero(self):
+        for code in (503, 200):
+            self.db.execute("DELETE FROM hold")
+            self.opener.open.reset_mock()
+            headers = {"Retry-After": "120"}
+            if code == 503:
+                self.opener.open.side_effect = HTTPError(
+                    "https://example.invalid", code, "busy", headers, None
+                )
+            else:
+                self.opener.open.side_effect = None
+                self.opener.open.return_value = self.reply({**headers, "RateLimit-Remaining": "0"})
+            with patch("time.time", return_value=100.0):
+                batch.work(self.db, self.value, 3, 1, wait=Mock())
+                batch.work(self.db, self.value, 3, 1, wait=Mock())
+            self.opener.open.assert_called_once()
+            self.assertEqual(self.db.execute("SELECT until_ts FROM hold").fetchone(), (220.0,))
+
+    def test_retry_date_and_malformed_seconds(self):
+        with patch("time.time", return_value=100.0):
+            self.assertEqual(usage.retry_seconds("Thu, 01 Jan 1970 00:04:00 GMT"), 140)
+        for v in ("²", "123456"):
+            self.assertIsNone(usage.numbers({"Retry-After": v}, "123456")[-1])
+        self.opener.open.side_effect = HTTPError(
+            "https://example.invalid", 429, "busy", {"Retry-After": "123456"}, None
+        )
+        batch.work(self.db, "123456", 1, 1)
+        self.assertNotIn("123456", self.stdout.getvalue())
+        self.assertIsNone(usage.latest(self.db)["retry_after_s"])
 
     def test_direct_lookup_stops_without_second_call(self):
         self.opener.open.return_value = self.reply({"RateLimit-Remaining": "0"})
