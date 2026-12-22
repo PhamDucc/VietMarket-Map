@@ -17,6 +17,7 @@ from app.api.v1.endpoints import (
     scoring,
     search,
     survey,
+    wemap,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -27,6 +28,7 @@ for r in (
     market_gaps.router,
     meta.router,
     companies.router,
+    wemap.router,
     research.router,
     quality.router,
     regions.router,
