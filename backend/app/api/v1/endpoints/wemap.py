@@ -8,7 +8,7 @@ from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.services import offline_route, wemap_route
 from app.services.isochrones import Mode
-from app.services.market_area import check_center
+from app.services.market_area import Category, check_center
 from app.services.regions import search_places
 from app.services.wemap import gateway
 from app.services.wemap_validation import validate_address
@@ -162,3 +162,48 @@ def directions(body: RouteAction) -> dict[str, Any]:
             return result
     local = offline_route.route(body.origin, body.destination, body.mode)
     return {**local, "fallback_reason": reason}
+
+
+class PoiAction(Action):
+    center: tuple[StrictFloat, StrictFloat]
+    q: str = Field(min_length=2, max_length=120)
+    category: Category | None = None
+    radius_m: int = Field(default=800, ge=50, le=3000, strict=True)
+
+
+@router.post("/poi")
+def poi(body: PoiAction) -> dict[str, Any]:
+    """A named lookup, never bulk ingestion, and no automatic merging."""
+    check_center(*body.center)
+    local = query(
+        """WITH center AS (SELECT ST_SetSRID(ST_Point(%s,%s),4326) AS g)
+      SELECT p.id,p.name,p.category,p.source_id,ST_X(p.geom) AS lng,ST_Y(p.geom) AS lat,
+        round(ST_Distance(p.geom::geography,g::geography)) AS distance_m
+      FROM pois p,center WHERE p.geom && ST_Expand(g,0.04)
+        AND ST_DWithin(p.geom::geography,g::geography,%s)
+        AND (%s::text IS NULL OR p.category=%s)
+        AND strpos(unaccent(lower(p.name)),unaccent(lower(%s)))>0
+      ORDER BY distance_m,p.id LIMIT 50""",
+        (*body.center, body.radius_m, body.category, body.category, body.q),
+    )
+    external = []
+    reason: str | None = "not_requested"
+    if body.request_wemap:
+        places, reason = gateway().search(body.q)
+        for place in places:
+            row = query_one(
+                """SELECT ST_Distance(ST_SetSRID(ST_Point(%s,%s),4326)::geography,
+                         ST_SetSRID(ST_Point(%s,%s),4326)::geography) AS meters""",
+                (*body.center, place["lng"], place["lat"]),
+            )
+            if row and row["meters"] <= body.radius_m:
+                external.append(
+                    {**place, "distance_m": round(row["meters"]), "category": None, "verified": False}
+                )
+    return {
+        "wemap": sorted(external, key=lambda p: p["distance_m"]),
+        "local": local,
+        "preferred": "wemap" if external else "local",
+        "reason": reason,
+        "note": "Lọc kết quả tìm theo tên trong bán kính. Bộ lọc ngành chỉ áp dụng cho POI nội bộ. Không cộng hai nguồn.",
+    }
