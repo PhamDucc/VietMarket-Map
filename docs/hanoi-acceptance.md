@@ -4,7 +4,7 @@ Mục tiêu là tìm khu vực phù hợp cho quầy đồ uống mang đi. Dùn
 
 ## 1. Dựng bản thử
 
-Lấy mã trên main và gói nội bộ `Du_lieu_nhap_backend_Ha_Noi.zip`. Chạy khối Docker Compose ở [Tái lập và nghiệm thu](research-hanoi.md#tái-lập-và-nghiệm-thu) với cơ sở dữ liệu riêng. Cần migration 0008 và cả bước `pipelines.company_map`. Mặc định backend ở `http://127.0.0.1:8000`. Mở `/docs` để xem cấu trúc tham số. Không đưa khóa, dữ liệu nội bộ hoặc nhật ký lên Git.
+Lấy mã trên main và gói nội bộ `Du_lieu_nhap_backend_Ha_Noi.zip`. Chạy khối Docker Compose ở [Tái lập và nghiệm thu](research-hanoi.md#tái-lập-và-nghiệm-thu) với cơ sở dữ liệu riêng. Chạy migration 0009 và nạp dữ liệu bằng `pipelines.company_map`. Xem [lớp ước tính E](company-extension.md) để bật 2.853 hồ sơ tại 1.241 vị trí. Số liệu bên dưới là mốc kiểm tra khi tắt E. Mặc định backend ở `http://127.0.0.1:8000`. Mở `/docs` để xem cấu trúc tham số. Không đưa khóa, dữ liệu nội bộ hoặc nhật ký lên Git.
 
 ## 2. Nối bản đồ và ô thống kê
 

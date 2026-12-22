@@ -2,9 +2,11 @@
 
 Dùng `GET /api/v1/companies/map` để vẽ bản đồ. Khi không truyền `tier`, API trả V, A và B. Chỉ V có `verified=true`. Từng hồ sơ có một `site_id`. Nhiều hồ sơ có thể trùng tên, mã hoặc cùng một tòa nhà. Gom điểm theo cặp tọa độ, giữ danh sách hồ sơ trong cửa sổ chi tiết. Không cộng thêm kết quả từ `/companies/candidates`.
 
+Muốn có thêm 213 hồ sơ ước tính, xem [lớp E và cách tích hợp](company-extension.md). Các số liệu ở dưới áp dụng khi tắt E.
+
 ## Nạp dữ liệu cho bản chạy thử
 
-Dùng nhánh main có migration 0008. Giải nén gói dữ liệu riêng trong thư mục dự án để có `data/raw` và `data/exports/hanoi`. Giữ một bản riêng nếu đã có dữ liệu làm việc. Lệnh dưới đây dùng Docker Compose từ gốc repo và một DB riêng cho Hà Nội.
+Dùng nhánh main có migration 0009. Giải nén gói dữ liệu riêng trong thư mục dự án để có `data/raw` và `data/exports/hanoi`. Giữ một bản riêng nếu đã có dữ liệu làm việc. Lệnh dưới đây dùng Docker Compose từ gốc repo và một DB riêng cho Hà Nội.
 
 ```sh
 docker compose up -d --build db backend
