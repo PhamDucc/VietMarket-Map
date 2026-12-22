@@ -20,6 +20,7 @@ class Recommend(BaseModel):
     radius_m: int = Field(default=400, ge=200, le=1000, strict=True)
     limit: int = Field(default=5, ge=1, le=15, strict=True)
     spacing_m: int = Field(default=300, ge=100, le=2000, strict=True)
+    evidence_only: bool = False
     weights: dict[str, float] = Field(default_factory=dict)
 
     @field_validator("category")
@@ -111,6 +112,18 @@ def recommend(body: Recommend) -> dict[str, Any]:
         raise HTTPException(422, "Chưa tìm được đường công cộng phù hợp trong địa bàn.")
     metrics(zones)
     result = select(zones, body)
+    # Compare the same candidate pool and eligibility policy, changing only competition.
+    if result["results"] and sum((DEFAULTS | body.weights)[k] for k in ("population", "anchors", "access")):
+        alternative = select(zones, body.model_copy(update={"weights": {**body.weights, "competition": 0.0}}))
+        first, other = result["results"][0], alternative["results"][0]
+        result["sensitivity"] = {
+            "scenario": "no_competition",
+            "shift_m": round(distance(first, other)),
+            "same_top": (first["i"], first["j"]) == (other["i"], other["j"]),
+            "alternative": [other["lng"], other["lat"]],
+        }
+    else:
+        result["sensitivity"] = None
     result.update(
         ward=body.ward,
         name=ward["name"],
@@ -150,7 +163,17 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
             flags.append("no_observed_competitor")
         if sum(counts.values()) < 5:
             flags.append("sparse_pois")
-        eligible.append({**z, "indicators": raw, "flags": flags, "contributions": {}})
+        if body.evidence_only and flags:
+            continue
+        eligible.append(
+            {
+                **z,
+                "indicators": raw,
+                "flags": flags,
+                "contributions": {},
+                "confidence": "exploratory" if flags else "observed",
+            }
+        )
     for key, w in weights.items():
         if not eligible:
             break
@@ -171,6 +194,7 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
             break
     return {
         "weights": weights,
+        "evidence_only": body.evidence_only,
         "candidate_count": len(zones),
         "eligible_count": len(eligible),
         "results": results,

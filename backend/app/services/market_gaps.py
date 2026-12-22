@@ -278,6 +278,12 @@ def analyze_market_gaps(
                 "gap": gap_val,
                 "rank": None,
                 "eligible": eligible,
+                "confidence": "insufficient"
+                if not eligible
+                else "observed"
+                if rec.observed
+                else "exploratory",
+                "observed_rank": None,
                 "missing": missing,
                 "warnings": ward_warnings,
             }
@@ -297,6 +303,13 @@ def analyze_market_gaps(
             prev_rank = idx
             prev_gap = item["gap"]
 
+    reliable = [r for r in results if r["confidence"] == "observed"]
+    for index, row in enumerate(reliable):
+        row["observed_rank"] = (
+            reliable[index - 1]["observed_rank"]
+            if index and reliable[index - 1]["gap"] == row["gap"]
+            else index + 1
+        )
     eligible_count = sum(1 for r in results if r["eligible"])
     global_warnings: list[str] = []
     if not records:
