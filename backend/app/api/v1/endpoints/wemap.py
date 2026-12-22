@@ -1,10 +1,12 @@
-from typing import Any
+import re
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
+from app.services.regions import search_places
 from app.services.wemap import gateway
 from app.services.wemap_validation import validate_address
 
@@ -106,3 +108,33 @@ def check_address(item: dict[str, Any], candidate: dict[str, Any]) -> dict[str, 
         if result["review_status"] == "priority_review":
             result["review_status"] = "manual_review"
     return result
+
+
+class SearchAction(Action):
+    q: str = Field(min_length=1, max_length=250)
+    kind: Literal["region", "company", "poi", "road", "all"] = "all"
+    limit: int = Field(default=8, ge=1, le=50, strict=True)
+    extended: bool = False
+
+
+@router.post("/search")
+def search(body: SearchAction) -> dict[str, Any]:
+    text = " ".join(body.q.split())
+    local = search_places(text, body.limit, body.kind, body.extended)["results"]
+    # Avoid sending administrative, company and tax identifiers to a geocoder.
+    identifier = re.fullmatch(r"(?:[0-9 -]+|(?:HN|KCN|HHTIP)-[\w-]+)", text, re.I)
+    exact = any(str(row["id"]).casefold() == text.casefold() for row in local)
+    places = []
+    reason: str | None = "not_requested"
+    if identifier or exact or body.kind == "region":
+        reason = "local_identifier"
+    elif body.request_wemap:
+        places, reason = gateway().search(text)
+    return {
+        "query": text,
+        "wemap": places,
+        "local": local,
+        "preferred": "wemap" if places else "local",
+        "reason": reason,
+        "note": "Giữ mã hồ sơ từ danh bạ. Địa điểm WeMap chưa chứng minh danh tính pháp nhân.",
+    }

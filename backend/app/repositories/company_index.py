@@ -6,10 +6,10 @@ WITH matched AS (
         e.geom AS evidence_geom, e.attribution AS evidence_source,
         x.geom AS extra_geom, x.method AS extra_method, x.ward_code AS extra_ward,
         x.attribution AS extra_source,
-        (s.review='pending' AND s.address_norm<>'' AND EXISTS(
-          SELECT 1 FROM company_locations v WHERE v.review='verified'
-          AND v.registration_code=s.registration_code AND v.address_norm=s.address_norm)) AS shadowed
+        (s.review='pending' AND v.address_norm IS NOT NULL) AS shadowed
  FROM company_locations s
+ LEFT JOIN (SELECT DISTINCT registration_code,address_norm FROM company_locations
+            WHERE review='verified' AND address_norm<>'') v USING(registration_code,address_norm)
  LEFT JOIN company_map_evidence e ON s.site_id=e.site_id AND s.review='pending'
  LEFT JOIN company_map_extension x ON s.site_id=x.site_id AND s.review='pending'
 ), classified AS (
