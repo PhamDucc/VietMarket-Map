@@ -30,6 +30,7 @@ class SurveyCountIn(BaseModel):
 
 class SurveyCountOut(BaseModel):
     counts: dict[str, int]
+    company_sites_by_tier: dict[str, int]
     area_km2: float | None
     population_estimate: float | None
     population_note: str

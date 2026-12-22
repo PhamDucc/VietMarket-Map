@@ -20,6 +20,7 @@ from app.services.market_area import check_center, metrics
 from pipelines.load.common import RAW_DIR
 
 Mode = Literal["walk", "motorbike"]
+Direction = Literal["outbound", "inbound"]
 SCALE = np.array([103960.0, 110720.0])
 CELL = 20
 SNAP = 100
@@ -82,7 +83,11 @@ def nearby(
 
 
 def arrivals(
-    points: np.ndarray, nodes: np.ndarray, rates: np.ndarray, limit: int
+    points: np.ndarray,
+    nodes: np.ndarray,
+    rates: np.ndarray,
+    limit: int,
+    direction: Direction = "outbound",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, np.ndarray]:
     """Split the nearest segment at the projection and preserve directional costs."""
     if not len(points):
@@ -111,6 +116,8 @@ def arrivals(
     lengths = np.linalg.norm(points[:, 1] - points[:, 0], axis=1)
     costs = lengths[:, None] * 3.6 / np.where(rates > 0, rates, 1)
     costs[rates == 0] = np.inf
+    if direction == "inbound":
+        costs = costs[:, ::-1].copy()
     graph: dict[int, list[tuple[int, float]]] = {}
     for (i, j), (ab, ba) in zip(nodes.tolist(), costs.tolist(), strict=True):
         if math.isfinite(ab):
@@ -151,11 +158,20 @@ def reached(
 
 
 def bands(
-    data: tuple[np.ndarray, np.ndarray, np.ndarray], lng: float, lat: float, mode: Mode, minutes: list[int]
+    data: tuple[np.ndarray, np.ndarray, np.ndarray],
+    lng: float,
+    lat: float,
+    mode: Mode,
+    minutes: list[int],
+    direction: Direction = "outbound",
 ) -> dict[str, Any]:
     center = np.array([lng, lat])
     limit = max(minutes) * 60
-    points, lengths, costs, times, distance, origin = arrivals(*nearby(data, center, mode, limit), limit)
+    points, lengths, costs, times, distance, origin = (
+        arrivals(*nearby(data, center, mode, limit), limit)
+        if direction == "outbound"
+        else arrivals(*nearby(data, center, mode, limit), limit, direction=direction)
+    )
     radius = math.ceil((limit * (WALK_SPEED if mode == "walk" else MAX_SPEED) + SNAP) / CELL) + 4
     transform = from_origin(-radius * CELL, radius * CELL, CELL, CELL)
     union = np.zeros((2 * radius, 2 * radius), dtype=np.uint8)
@@ -182,6 +198,7 @@ def bands(
         zones.append({"minutes": minute, "road_length_m": round(meters, 1), "geometry": mapping(ll)})
     return {
         "mode": mode,
+        "direction": direction,
         "center": [lng, lat],
         "snap_distance_m": round(distance, 2),
         "snapped": (origin / SCALE + center).tolist(),
@@ -192,12 +209,21 @@ def bands(
     }
 
 
-def isochrones(lng: float, lat: float, mode: Mode, minutes: list[int]) -> dict[str, Any]:
+def isochrones(
+    lng: float, lat: float, mode: Mode, minutes: list[int], direction: Direction = "outbound"
+) -> dict[str, Any]:
     check_center(lng, lat)
     stamp, data = network()
-    result = bands(data, lng, lat, mode, minutes)
+    result = (
+        bands(data, lng, lat, mode, minutes)
+        if direction == "outbound"
+        else bands(data, lng, lat, mode, minutes, direction=direction)
+    )
     metrics(result["bands"])
     result.update(
-        snapshot=stamp, population_source="hn_plan 2025", attribution="© OpenStreetMap contributors, ODbL 1.0"
+        direction=direction,
+        snapshot=stamp,
+        population_source="hn_plan 2025",
+        attribution="© OpenStreetMap contributors, ODbL 1.0",
     )
     return result

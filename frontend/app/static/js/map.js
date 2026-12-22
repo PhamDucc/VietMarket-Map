@@ -383,7 +383,17 @@
   // ---------- nạp dữ liệu ----------
   async function loadData() {
     try {
-      const [areas, pois] = await Promise.all([getJSON("/regions"), getJSON("/pois?limit=12000")]);
+      async function loadAllPois() {
+        const result = {type: "FeatureCollection", features: []};
+        let page;
+        do {
+          page = await getJSON("/pois?limit=8000&offset=" + result.features.length);
+          if (page.has_more && !page.features.length) throw new Error("Thiếu trang dữ liệu POI");
+          result.features.push(...page.features);
+        } while (page.has_more);
+        return result;
+      }
+      const [areas, pois] = await Promise.all([getJSON("/regions"), loadAllPois()]);
       state.areas = areas; state.pois = pois;
       updateAreas(); updatePois();
       fitToData();

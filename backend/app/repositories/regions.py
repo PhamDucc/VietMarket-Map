@@ -75,3 +75,11 @@ def search(q: str, limit: int, kind: str = "region", extended: bool = False) -> 
           name,kind,id LIMIT %(limit)s""",
         {"kind": kind, "q": q, "tax": q.replace("-", ""), "limit": limit, "extended": extended},
     )
+
+
+def hanoi_population() -> Row | None:
+    return query_one("""SELECT sum(p.value)::float8 AS population FROM admin_units a
+       JOIN indicator_values p USING (geo_code,geography_version)
+       WHERE a.parent_code='01' AND a.level='xa_phuong' AND a.geography_version='VN-2025'
+       AND p.indicator_id='population' AND p.source_id='hn_plan' AND p.period='2025'
+       HAVING count(*)=126 AND count(distinct a.geo_code)=126 AND count(p.value)=126""")
