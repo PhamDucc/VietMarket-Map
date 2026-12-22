@@ -40,6 +40,24 @@ def test_analytics_only(path):
         backend.close()
 
 
+@pytest.mark.parametrize("path", ["companies/industries", "companies/communes", "companies/address-context"])
+def test_company_context_reads(path):
+    def handle(request):
+        assert request.method == "GET" and request.url.path == "/api/v1/" + path
+        assert request.url.params["site_id"] == "HN-1"
+        return httpx.Response(200, json={"results": []})
+
+    backend = BackendClient("http://fake", transport=httpx.MockTransport(handle))
+    app.dependency_overrides[get_api] = lambda: backend
+    try:
+        with TestClient(app) as client:
+            assert client.get("/api/v1/" + path + "?site_id=HN-1").json() == {"results": []}
+            assert client.post("/api/v1/" + path, json={}).status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_api)
+        backend.close()
+
+
 def test_get_errors_and_quota_guard():
     calls = []
 

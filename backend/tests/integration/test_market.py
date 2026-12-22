@@ -5,6 +5,7 @@ import pytest
 from psycopg.rows import dict_row
 from shapely.geometry import Point, shape
 
+from app.api.v1.endpoints import research
 from app.services import market_area, market_gaps, recommendations
 
 pytestmark = pytest.mark.db
@@ -21,7 +22,7 @@ def test_screening_postgis(db_url, monkeypatch):
          SELECT geo_code,'hn_plan' AS source_id,'2025' AS period,'population' AS indicator_id,
             geography_version,1000 AS value FROM admin_units;
         CREATE TEMP TABLE pois AS
-         SELECT id,'osm_pois' AS source_id,category,ST_SetSRID(ST_Point(x,21.005),4326) AS geom
+         SELECT id,'osm_pois' AS source_id,'Cafe A' AS name,category,ST_SetSRID(ST_Point(x,21.005),4326) AS geom
          FROM (VALUES (1,'cafe',105.785),(2,'office',105.795),(3,'cafe',105.79)) AS p(id,category,x);
         CREATE TEMP TABLE road_segments AS
          SELECT 1 AS osm_id,'osm_roads' AS source_id,'residential' AS highway,'Test' AS name,
@@ -41,6 +42,17 @@ def test_screening_postgis(db_url, monkeypatch):
             monkeypatch.setattr(module, "query_one", one)
         gaps = market_gaps.analyze_market_gaps(market_gaps.load_ward_poi_stats("cafe"))
         assert gaps["benchmark"]["total_observed"] == 1
+        monkeypatch.setattr(research, "query_one", one)
+        monkeypatch.setattr(research, "market_gaps", lambda *_: gaps)
+        crowded = research.insights("00001")
+        assert crowded["observations"]["cafe_labels"] == [{"label": "Cafe A", "listings": 1}]
+        assert not crowded["hypotheses"]
+        missing = research.insights("00002")
+        assert missing["supply_status"] == "insufficient" and missing["competition"]["comparison"] is None
+        assert (
+            missing["hypotheses"][0]["hypothesis"]
+            == missing["demand_evidence"]["hypotheses"][0]["need_hypothesis"]
+        )
         assert gaps["results"][0]["geo_code"] == "00002"
         assert gaps["results"][0]["gap"] == 0.5
         market_area.check_center(105.785, 21.005)

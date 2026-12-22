@@ -28,7 +28,9 @@ def quality() -> dict[str, Any]:
     ), totals AS (
       SELECT geo_code, grouping(geo_code) AS overall, count(*) AS sites,
         count(point_geom) AS address_sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
-        count(*) FILTER (WHERE coalesce(industry,'')='') AS missing_industry,
+        count(*) FILTER (WHERE coalesce(trim(industry),'')='') AS missing_industry,
+        count(*) FILTER (WHERE state NOT IN ('shadowed','rejected')) AS active_sites,
+        count(*) FILTER (WHERE state NOT IN ('shadowed','rejected') AND coalesce(trim(industry),'')='') AS active_missing_industry,
         count(*) FILTER (WHERE state='verified') AS verified,
         count(*) FILTER (WHERE state='shadowed') AS shadowed,
         count(*) FILTER (WHERE state='rejected') AS rejected,
@@ -61,6 +63,16 @@ def quality() -> dict[str, Any]:
         "wards": wards,
         "unassigned": unknown,
         "wards_with_points": sum(bool(r["address_sites"]) for r in wards),
+        "by_unit_type": {
+            kind: {
+                "areas": len(group),
+                "areas_with_points": sum(bool(r["address_sites"]) for r in group),
+                "address_sites": sum(r["address_sites"] for r in group),
+                "without_points": [r["ward"] for r in group if not r["address_sites"]],
+            }
+            for kind, prefix in [("commune", "xã "), ("ward", "phường ")]
+            for group in [[w for w in wards if w["name"].casefold().startswith(prefix)]]
+        },
         "basis": "V+A+B+C+I+E",
         "source": "Danh bạ Hà Nội, HHTIP, OSM, hn_plan 2025",
         "note": "Đếm theo hồ sơ. Thiếu điểm không có nghĩa là địa bàn không có doanh nghiệp.",

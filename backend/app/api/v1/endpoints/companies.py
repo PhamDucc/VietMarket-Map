@@ -5,11 +5,61 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
+from app.services.address_parts import unique_names
+from app.services.industry import industry_hints
+from app.services.locality import communes, historic_names, locality
+from app.services.market_area import WARD_SQL
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
 MapTier = Literal["V", "A", "B", "C", "I", "E", "N", "R", "Z"]
+
+
+@router.get("/industries", summary="Gợi ý phân loại cho hồ sơ thiếu ngành")
+def industries(
+    site_id: str | None = None, limit: int = Query(50, ge=1, le=250), offset: int = Query(0, ge=0)
+) -> dict[str, Any]:
+    return industry_hints(site_id, limit, offset)
+
+
+@router.get("/address-context", summary="Đối chiếu địa bàn cũ và địa chỉ hiện tại theo mã hồ sơ")
+def address_context(site_id: str = Query(min_length=1, max_length=100)) -> dict[str, Any]:
+    row = query_one(
+        f"""WITH d AS ({DIRECTORY})
+        SELECT site_id,address,ward_code,tier FROM d
+        WHERE site_id=%s AND NOT shadowed AND review <> 'rejected'""",
+        (site_id,),
+    )
+    if not row:
+        raise HTTPException(404, "Không tìm thấy hồ sơ")
+    current = unique_names(
+        {
+            w["name"]: w["geo_code"]
+            for w in query(f"WITH wards AS ({WARD_SQL}) SELECT name,geo_code FROM wards")
+        }
+    )
+    historic = historic_names()
+    match = locality(row["address"] or "", current, historic)
+    suggested = match[0] if match and match[0] in current.values() else None
+    conflict = bool(suggested and row["ward_code"] and suggested != row["ward_code"])
+    return {
+        **row,
+        "suggested_ward": suggested if not conflict else None,
+        "text_ward": suggested,
+        "has_address_point": row["tier"] in ("V", "A", "B", "C", "I", "E"),
+        "conflict": conflict,
+        "basis": match[1] if match and suggested else None,
+        "historic_index": bool(historic),
+        "requires_confirmation": True,
+        "source": "Danh bạ Hà Nội / © OpenStreetMap contributors, ODbL / VN-2025",
+        "note": "Tên địa bàn cũ có thể trùng hoặc bị chia tách. Kết quả chỉ để đối chiếu địa bàn.",
+    }
+
+
+@router.get("/communes", summary="Tối đa năm hồ sơ tham khảo mỗi xã Hà Nội")
+def commune_examples() -> dict[str, Any]:
+    return communes()
 
 
 @router.get("/map", summary="Vị trí đã duyệt và lớp đối chiếu OSM theo độ chính xác")
@@ -259,9 +309,9 @@ def enrichment(
     rows = query(
         f"""WITH directory AS ({DIRECTORY}), d AS MATERIALIZED (
        SELECT * FROM directory WHERE NOT shadowed AND review <> 'rejected'), reg AS (
-        SELECT registration_code, min(nullif(industry,'')) AS suggested_industry
+        SELECT registration_code, min(nullif(trim(industry),'')) AS suggested_industry
         FROM d WHERE registration_code <> '' GROUP BY registration_code
-        HAVING count(DISTINCT nullif(industry,''))=1
+        HAVING count(DISTINCT nullif(lower(trim(industry)),''))=1
     ), shared AS (
         SELECT address_norm, count(*) AS sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
            min(ST_X(point_geom)) AS lng, min(ST_Y(point_geom)) AS lat,
@@ -269,7 +319,7 @@ def enrichment(
         FROM d WHERE address_norm<>'' GROUP BY address_norm
     ), pool AS (
         SELECT d.site_id,d.name,d.address,d.registration_code,d.tier,d.ward_code,d.industry,
-            CASE WHEN coalesce(d.industry,'')='' THEN reg.suggested_industry END AS suggested_industry,
+            CASE WHEN coalesce(trim(d.industry),'')='' THEN reg.suggested_industry END AS suggested_industry,
             coalesce(s.sites,0) AS shared_sites,coalesce(s.positions,0) AS positions,
             CASE WHEN s.positions=1 AND d.point_geom IS NULL AND d.review='pending'
              AND (d.ward_code IS NULL OR d.ward_code=s.point_ward)

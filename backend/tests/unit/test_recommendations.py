@@ -20,6 +20,34 @@ def site(i: int, pop: int = 4000, cafes: int = 1):
     }
 
 
+def test_reconcile_points_and_abstain_if_all_weighted_factors_are_equal():
+    rows = [site(0, 3000, 0), site(9, 6000, 3)]
+    data = select(rows, Recommend(ward="00166"))
+    for r in data["results"]:
+        e = r["evidence"]
+        assert sum(f["points"] for f in e["factors"]) == pytest.approx(r["score"])
+        assert sum(f["normalized_weight"] for f in e["factors"]) == pytest.approx(1)
+        assert e["status"] == ("exploratory" if r["flags"] else "screening")
+    weights = dict.fromkeys(DEFAULTS, 0) | {"access": 100}
+    fixed = select(rows, Recommend(ward="00166", weights=weights))
+    assert fixed["status"] == "insufficient_comparison"
+    assert all(r["evidence"]["status"] == "insufficient_comparison" for r in fixed["results"])
+
+
+def test_no_shift_for_ties_or_unused_competition(monkeypatch):
+    from app.services import recommendations as service
+
+    zones = [site(1, cafes=2), site(10, cafes=3)]
+    monkeypatch.setattr(service, "query_one", lambda *_: dict(extent=1000, name="A", has_supply=True))
+    monkeypatch.setattr(service, "candidates", lambda *_: zones)
+    monkeypatch.setattr(service, "metrics", lambda _: None)
+    assert service.recommend(Recommend(ward="00166"))["sensitivity"] is None
+    zones[0]["counts"]["transit"] = 2
+    result = service.recommend(Recommend(ward="00166", weights={"competition": 0}))
+    assert result["status"] == "ok" and result["sensitivity"] is None
+    assert service.recommend(Recommend(ward="00166"))["sensitivity"]["same_top"]
+
+
 def test_spacing_and_weight_sensitivity():
     rows = [site(0, 2000, 0), site(1, 4000, 1), site(9, 8000, 8)]
     body = Recommend(ward="00166")
