@@ -46,7 +46,7 @@ class Gateway:
             "format": "jsonv2",
             "limit": 5,
             "addressdetails": 1,
-            "viewbox": "105.28,20.56,106.02,21.39",
+            "viewbox": "105.28,20.56,106.08,21.39",
             "bounded": 1,
         }
         data, reason = self.execute(
@@ -54,7 +54,7 @@ class Gateway:
             params,
             lambda raw: {
                 "places": [
-                    p for p in search_json(raw) if 105.28 <= p["lng"] <= 106.02 and 20.56 <= p["lat"] <= 21.39
+                    p for p in search_json(raw) if 105.28 <= p["lng"] <= 106.08 and 20.56 <= p["lat"] <= 21.39
                 ]
             },
         )
@@ -70,6 +70,9 @@ def _configured_gateway() -> Gateway:
         s.wemap_backend_enabled
         and s.wemap_backend_budget > 0
         and s.wemap_backend_key
+        and s.wemap_operator_secret
+        and len(s.wemap_operator_secret.get_secret_value().strip()) >= 24
+        and s.wemap_operator_secret.get_secret_value() != s.wemap_backend_key.get_secret_value()
         and s.wemap_backend_key.get_secret_value().strip()
     ):
         return Gateway(Budget(s.wemap_backend_budget), Transport(s.wemap_backend_key.get_secret_value()))

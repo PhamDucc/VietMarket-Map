@@ -6,34 +6,26 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-_OA_TONE = {"à": "òa", "á": "óa", "ả": "ỏa", "ã": "õa", "ạ": "ọa"}
-_OE_TONE = {"è": "òe", "é": "óe", "ẻ": "ỏe", "ẽ": "õe", "ẹ": "ọe"}
-_UY_TONE = {"ỳ": "ùy", "ý": "úy", "ỷ": "ủy", "ỹ": "ũy", "ỵ": "ụy"}
-
-_OA_RE = re.compile(r"o([àáảãạ])(?![^\W\d_])")
-_OE_RE = re.compile(r"o([èéẻẽẹ])(?![^\W\d_])")
-_UY_RE = re.compile(r"(?<!q)u([ỳýỷỹỵ])(?![^\W\d_])")
-
 _SLASH_SPACE_RE = re.compile(r"\s*/\s*")
 _UNIT_PREFIX_RE = re.compile(
-    r"^(?:tầng|lầu|phòng|số\s+phòng|số\s+tầng|số\s+căn|căn(?:\s+hộ)?|ki[\s-]?ốt|"
-    r"gian(?:\s+hàng)?|sảnh|khối|tháp|tòa(?:\s+nhà)?|cao\s+ốc|chung\s+cư|"
-    r"văn\s+phòng|vp|p\.\s*\d+[a-z]?|lô\s+[a-z0-9]+|block|mặt\s+bằng)\b"
+    r"^(?:tang|lau|phong|so\s+phong|so\s+tang|so\s+can|can(?:\s+ho)?|ki[\s-]?ot|"
+    r"gian(?:\s+hang)?|sanh|khoi|thap|toa(?:\s+nha)?|cao\s+oc|chung\s+cu|"
+    r"van\s+phong|vp|p\.\s*\d+[a-z]?|lo\s+[a-z0-9]+|block|mat\s+bang)\b"
 )
 _BUILDING_WORD_RE = re.compile(
     r"\b(?:tower|building|plaza|center|centre|complex|mall|landmark|residence|"
-    r"residences|hotel|palace|office|tòa\s+nhà|chung\s+cư|cao\s+ốc|tttm)\b"
+    r"residences|hotel|palace|office|toa\s+nha|chung\s+cu|cao\s+oc|tttm)\b"
 )
 _ADMIN_RE = re.compile(
-    r"^(?:phường|xã(?!\s+đàn\b)|thị\s+trấn|quận|huyện|thị\s+xã|thành\s+phố|"
-    r"tp\.?\s|tp$|p\.(?!\s*\d)\s*|q\.\s*|hà\s+nội|việt\s+nam|"
-    r"ba\s+đình|hoàn\s+kiếm|tây\s+hồ|long\s+biên|cầu\s+giấy|đống\s+đa|"
-    r"hai\s+bà\s+trưng|hoàng\s+mai|thanh\s+xuân|hà\s+đông|nam\s+từ\s+liêm|bắc\s+từ\s+liêm)\b"
+    r"^(?:phuong|xa(?!\s+dan\b)|thi\s+tran|quan|huyen|thi\s+xa|thanh\s+pho|"
+    r"tp\.?\s|tp$|p\.(?!\s*\d)\s*|q\.\s*|ha\s+noi|viet\s+nam|"
+    r"ba\s+dinh|hoan\s+kiem|tay\s+ho|long\s+bien|cau\s+giay|dong\s+da|"
+    r"hai\s+ba\s+trung|hoang\s+mai|thanh\s+xuan|ha\s+dong|nam\s+tu\s+liem|bac\s+tu\s+liem)\b"
 )
-_STREET_PREFIX_RE = re.compile(r"^(?:đường\s+phố|đại\s+lộ|đường|phố|đ\.|d\.)\s+")
-_ALLEY_TOKEN_RE = re.compile(r"^(hẻm|ngách|ngõ)\s+(\d{1,4}[a-z]?(?:/\d{1,4}[a-z]?){0,2})(?:\s+(.*)|$)")
-_HOUSE_TOKEN_RE = re.compile(r"^(?:số(?:\s+nhà)?\s+)?(\d{1,5}[a-z]?(?:/\d{1,5}[a-z]?){0,3})(?:\s+(.*)|$)")
-_KW_DIGIT_RE = re.compile(r"\b(số(?:\s+nhà)?|tầng|lầu|phòng|ngõ|ngách|hẻm)(?=\d)")
+_STREET_PREFIX_RE = re.compile(r"^(?:duong\s+pho|dai\s+lo|duong|pho|d\.)\s+")
+_ALLEY_TOKEN_RE = re.compile(r"^(hem|ngach|ngo)\s+(\d{1,4}[a-z]?(?:/\d{1,4}[a-z]?){0,2})(?:\s+(.*)|$)")
+_HOUSE_TOKEN_RE = re.compile(r"^(?:so(?:\s+nha)?\s+)?(\d{1,5}[a-z]?(?:/\d{1,5}[a-z]?){0,3})(?:\s+(.*)|$)")
+_KW_DIGIT_RE = re.compile(r"\b(so(?:\s+nha)?|tang|lau|phong|ngo|ngach|hem)(?=\d)")
 _LEADING_ZEROS_RE = re.compile(r"^0+(\d)")
 _PUNCT_RE = re.compile(r"[.;:()]+")
 
@@ -47,12 +39,6 @@ class _ParsedAddress:
 
 def _nfc(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
-
-
-def _normalize_vn_tones(text: str) -> str:
-    text = _OA_RE.sub(lambda m: _OA_TONE[m.group(1)], text)
-    text = _OE_RE.sub(lambda m: _OE_TONE[m.group(1)], text)
-    return _UY_RE.sub(lambda m: _UY_TONE[m.group(1)], text)
 
 
 def _fold(text: str) -> str:
@@ -72,7 +58,7 @@ def _norm_number(raw: str) -> str:
 
 
 def _normalize_segment(seg: str) -> str:
-    s = _normalize_vn_tones(_nfc(seg).lower())
+    s = _fold(seg)
     s = _SLASH_SPACE_RE.sub("/", s)
     s = _KW_DIGIT_RE.sub(r"\1 ", s)
     s = _PUNCT_RE.sub(" ", s)
@@ -80,11 +66,11 @@ def _normalize_segment(seg: str) -> str:
 
 
 def _is_unit_or_building(seg: str) -> bool:
-    if re.search(r"\b(?:ngõ|ngách|hẻm)\b", seg) or re.match(r"^số(?:\s+nhà)?\s+\d", seg):
+    if re.search(r"\b(?:ngo|ngach|hem)\b", seg) or re.match(r"^so(?:\s+nha)?\s+\d", seg):
         return False
     if _UNIT_PREFIX_RE.match(seg):
         return True
-    return bool(_BUILDING_WORD_RE.search(seg) and not re.match(r"^(?:đường|phố|đ\.|\d)", seg))
+    return bool(_BUILDING_WORD_RE.search(seg) and not re.match(r"^(?:duong|pho|d\.|\d)", seg))
 
 
 def _canonical_alleys(alleys: list[tuple[str, str]]) -> tuple[str, ...]:
@@ -93,11 +79,11 @@ def _canonical_alleys(alleys: list[tuple[str, str]]) -> tuple[str, ...]:
     hem = ""
     for kind, raw_id in alleys:
         aid = _norm_number(raw_id)
-        if kind == "ngõ":
+        if kind == "ngo":
             ngo = aid
-        elif kind == "ngách":
+        elif kind == "ngach":
             ngach = aid
-        elif kind == "hẻm":
+        elif kind == "hem":
             hem = aid
 
     if ngach and not ngo and ngach.count("/") == 1:
@@ -168,7 +154,11 @@ def _parse_address(raw: str) -> _ParsedAddress:
                 alleys.append((alley_match.group(1), alley_match.group(2)))
                 rest = (alley_match.group(3) or "").strip()
                 continue
-            if not house and not alleys and (house_match := _HOUSE_TOKEN_RE.match(rest)):
+            if (
+                not house
+                and (not alleys or rest.startswith("so "))
+                and (house_match := _HOUSE_TOKEN_RE.match(rest))
+            ):
                 house = _norm_number(house_match.group(1))
                 rest = (house_match.group(2) or "").strip()
                 continue
@@ -187,7 +177,7 @@ def _strip_leading_place_name(address_text: str, name_text: str) -> str:
     if not addr or not name or "," not in addr:
         return addr
     first, rest = addr.split(",", 1)
-    if _fold(first) == _fold(name):
+    if _fold(first) == _fold(name) and not _parse_address(first).house:
         return rest.strip()
     return addr
 

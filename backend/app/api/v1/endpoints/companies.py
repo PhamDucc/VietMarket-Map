@@ -257,7 +257,8 @@ def enrichment(
 ) -> dict[str, Any]:
     # Same registration for metadata, same unambiguous address for suggestions only.
     rows = query(
-        f"""WITH d AS MATERIALIZED ({DIRECTORY}), reg AS (
+        f"""WITH directory AS ({DIRECTORY}), d AS MATERIALIZED (
+       SELECT * FROM directory WHERE NOT shadowed AND review <> 'rejected'), reg AS (
         SELECT registration_code, min(nullif(industry,'')) AS suggested_industry
         FROM d WHERE registration_code <> '' GROUP BY registration_code
         HAVING count(DISTINCT nullif(industry,''))=1

@@ -15,7 +15,8 @@ router = APIRouter(tags=["quality"])
 def quality() -> dict[str, Any]:
     rows = query(f"""WITH d AS ({DIRECTORY}), wards AS ({WARD_SQL}), buckets AS (
       SELECT w.geo_code, d.site_id, d.point_geom, d.industry,
-        CASE WHEN tier='V' THEN 'verified'
+        CASE WHEN d.shadowed THEN 'shadowed' WHEN d.review='rejected' THEN 'rejected'
+             WHEN tier='V' THEN 'verified'
              WHEN tier='A' THEN 'strong_match'
              WHEN tier IN ('B','C') THEN 'reference'
              WHEN tier IN ('I','E') THEN 'estimated'
@@ -29,6 +30,8 @@ def quality() -> dict[str, Any]:
         count(point_geom) AS address_sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
         count(*) FILTER (WHERE coalesce(industry,'')='') AS missing_industry,
         count(*) FILTER (WHERE state='verified') AS verified,
+        count(*) FILTER (WHERE state='shadowed') AS shadowed,
+        count(*) FILTER (WHERE state='rejected') AS rejected,
         count(*) FILTER (WHERE state='strong_match') AS strong_match,
         count(*) FILTER (WHERE state='reference') AS reference,
         count(*) FILTER (WHERE state='estimated') AS estimated,

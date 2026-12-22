@@ -61,7 +61,7 @@ def search(q: str, limit: int, kind: str = "region", extended: bool = False) -> 
           UNION ALL SELECT 'poi',id::text,NULL,name,geom,NULL,NULL,NULL,NULL,NULL FROM pois
           UNION ALL SELECT 'company',site_id,ward_code,name,
             CASE WHEN tier IN ('V','A','B') OR %(extended)s THEN point_geom END,
-            registration_code,address,tier,method,source FROM directory
+            registration_code,address,tier,method,source FROM directory WHERE NOT shadowed AND review <> 'rejected'
         ), matches AS (
           SELECT *, ST_PointOnSurface(geom) AS pt,
             lower(id)=lower(%(q)s) OR COALESCE(registration=%(tax)s,false) AS exact

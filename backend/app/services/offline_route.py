@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from app.services import isochrones as isochrones_svc
 from app.services.isochrones import SCALE, SNAP, WALK_SPEED, Mode
 
-HANOI_BBOX: tuple[float, float, float, float] = (105.28, 20.56, 106.02, 21.39)
+HANOI_BBOX: tuple[float, float, float, float] = (105.28, 20.56, 106.08, 21.39)
 MAX_STRAIGHT_M = 5000.0
 WINDOW_PADDING_M = 1000.0
 NOTE = (

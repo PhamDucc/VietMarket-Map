@@ -149,3 +149,40 @@ def test_explicit_request_with_disabled_gateway(client, monkeypatch):
     )
     assert client.get("/wemap/status").json()["used"] == 0
     assert client.post("/wemap/search", json={"q": "name", "key": "ignored"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "So 5 Ngo 9 Pho Lieu Giai, Ba Dinh, Ha Noi",
+        "Ngõ 9, Số 5 Phố Liễu Giai, Hà Nội",
+        "Tang 3, So 5 Ngo 9 Pho Lieu Giai",
+    ],
+)
+def test_ascii_alley_and_explicit_house(address):
+    item = api.validate_address("Số 5 Ngõ 9 Phố Liễu Giai, Hà Nội", {"address": address}, True)
+    assert item["review_status"] == "priority_review"
+    assert item["verified"] is False
+
+
+def test_operator_guard(client, monkeypatch):
+    from types import SimpleNamespace
+
+    from pydantic import SecretStr
+
+    config = SimpleNamespace(
+        wemap_backend_enabled=True, wemap_operator_secret=SecretStr("synthetic-operator-for-unit-tests")
+    )
+    monkeypatch.setattr(api, "get_settings", lambda: config)
+    monkeypatch.setattr(api, "gateway", lambda: Gateway(Budget(0)))
+    req = {"q": "ABC", "request_wemap": True}
+    assert client.post("/wemap/search", json=req).status_code == 403
+    assert client.post("/wemap/search", json={"q": "ABC"}).status_code == 200
+    assert (
+        client.post(
+            "/wemap/search",
+            json=req,
+            headers={"X-WeMap-Operator": config.wemap_operator_secret.get_secret_value()},
+        ).status_code
+        == 200
+    )

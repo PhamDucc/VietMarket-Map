@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     wemap_backend_enabled: bool = False
     wemap_backend_budget: int = Field(default=0, ge=0)
     wemap_backend_key: SecretStr | None = None
+    wemap_operator_secret: SecretStr | None = None
 
 
 @lru_cache

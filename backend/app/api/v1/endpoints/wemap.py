@@ -1,11 +1,13 @@
 import math
 import re
+import secrets
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 
 from app.api.v1.endpoints.locations import Location, analyze
+from app.core.config import get_settings
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.services import offline_route, wemap_route
@@ -15,7 +17,23 @@ from app.services.regions import search_places
 from app.services.wemap import gateway
 from app.services.wemap_validation import validate_address
 
-router = APIRouter(prefix="/wemap", tags=["wemap"])
+
+async def guard_live(request: Request) -> None:
+    """Offline requests stay public. Direct live actions require a separate server-side secret."""
+    if request.method != "POST" or not get_settings().wemap_backend_enabled:
+        return
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeError) as exc:
+        raise HTTPException(422, "Yêu cầu cần dùng JSON hợp lệ.") from exc
+    if isinstance(body, dict) and body.get("request_wemap") is True:
+        secret = get_settings().wemap_operator_secret
+        supplied = request.headers.get("X-WeMap-Operator", "")
+        if not secret or not secrets.compare_digest(secret.get_secret_value().encode(), supplied.encode()):
+            raise HTTPException(403, "Chỉ người vận hành được thực hiện yêu cầu trực tuyến.")
+
+
+router = APIRouter(prefix="/wemap", tags=["wemap"], dependencies=[Depends(guard_live)])
 
 
 @router.get("/status")
@@ -37,7 +55,8 @@ class CompanyAction(Action):
 def queue(limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) -> dict[str, Any]:
     rows = query(
         f"""WITH d AS MATERIALIZED ({DIRECTORY}), pending AS (
-       SELECT d.address_norm,min(d.address) AS address,min(d.site_id) AS site_id,count(*) AS sites,
+       SELECT d.address_norm,(array_agg(d.address ORDER BY coalesce(tier IN ('A','B'),false),d.site_id))[1] AS address,
+         (array_agg(d.site_id ORDER BY coalesce(tier IN ('A','B'),false),d.site_id))[1] AS site_id,count(*) AS sites,
          count(*) FILTER (WHERE tier='R') AS road_only,
          count(*) FILTER (WHERE tier IS NULL) AS no_evidence,
          count(*) FILTER (WHERE tier IN ('C','I','E','N','Z')) AS weak
@@ -45,9 +64,9 @@ def queue(limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) ->
        AND NOT EXISTS (SELECT FROM d v WHERE v.address_norm=d.address_norm AND v.tier='V')
        AND NOT EXISTS (SELECT FROM address_candidates c JOIN d s ON s.site_id=c.site_id
           WHERE s.address_norm=d.address_norm AND c.provider='wemap')
-       GROUP BY d.address_norm
+       GROUP BY d.address_norm HAVING bool_or(tier IS NULL OR tier NOT IN ('A','B'))
     ) SELECT site_id,address,sites,road_only,no_evidence,weak,count(*) OVER() AS total_addresses
-    FROM pending ORDER BY sites DESC,road_only DESC,no_evidence DESC,weak DESC,site_id
+    FROM pending ORDER BY no_evidence+road_only+weak DESC,road_only DESC,sites DESC,site_id
     LIMIT %s OFFSET %s""",
         (limit + 1, offset),
     )
@@ -65,8 +84,15 @@ def company(body: CompanyAction) -> dict[str, Any]:
         raise HTTPException(404, "Không tìm thấy hồ sơ")
     item["verified"] = item["tier"] == "V"
     saved = query(
-        """SELECT c.label AS address,ST_X(c.geom) AS lng,ST_Y(c.geom) AS lat,
-            'wemap' AS source FROM address_candidates c WHERE site_id=%s AND provider='wemap' ORDER BY id LIMIT 5""",
+        """WITH chosen AS (SELECT site_id,address_norm FROM company_locations WHERE site_id=%s),
+           saved AS (SELECT c.label AS address,ST_X(c.geom) AS lng,ST_Y(c.geom) AS lat,
+              bool_or(s.site_id=t.site_id) AS own
+           FROM chosen t JOIN company_locations s ON (s.site_id=t.site_id
+                 OR (t.address_norm<>'' AND s.address_norm=t.address_norm))
+           JOIN address_candidates c ON c.site_id=s.site_id
+           WHERE c.provider='wemap' AND s.review='pending'
+           GROUP BY c.label,ST_X(c.geom),ST_Y(c.geom))
+           SELECT address,lng,lat,'wemap' AS source FROM saved ORDER BY own DESC,address,lng,lat LIMIT 5""",
         (body.site_id,),
     )
     candidates = []
@@ -156,7 +182,7 @@ class RouteAction(Action):
 
 @router.post("/directions")
 def directions(body: RouteAction) -> dict[str, Any]:
-    if not all(105.28 <= x <= 106.02 and 20.56 <= y <= 21.39 for x, y in (body.origin, body.destination)):
+    if not all(105.28 <= x <= 106.08 and 20.56 <= y <= 21.39 for x, y in (body.origin, body.destination)):
         raise HTTPException(422, "Tọa độ ngoài phạm vi Hà Nội")
     check_center(*body.origin)
     check_center(*body.destination)
@@ -187,7 +213,7 @@ class PoiAction(Action):
 @router.post("/poi")
 def poi(body: PoiAction) -> dict[str, Any]:
     """A named lookup, never bulk ingestion, and no automatic merging."""
-    if not (105.28 <= body.center[0] <= 106.02 and 20.56 <= body.center[1] <= 21.39):
+    if not (105.28 <= body.center[0] <= 106.08 and 20.56 <= body.center[1] <= 21.39):
         raise HTTPException(422, "Tọa độ ngoài phạm vi Hà Nội")
     check_center(*body.center)
     local = query(
