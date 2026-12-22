@@ -5,11 +5,17 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
+from app.services.locality import communes
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
 MapTier = Literal["V", "A", "B", "C", "I", "E", "N", "R", "Z"]
+
+
+@router.get("/communes", summary="Tối đa năm hồ sơ tham khảo mỗi xã Hà Nội")
+def commune_examples() -> dict[str, Any]:
+    return communes()
 
 
 @router.get("/map", summary="Vị trí đã duyệt và lớp đối chiếu OSM theo độ chính xác")
