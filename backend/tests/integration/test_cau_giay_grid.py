@@ -19,6 +19,7 @@ def test_grid_clipping_and_chain_holdout(db_url):
             [
                 ("Phê La (Mẫu)", "cafe"),
                 ("Phê La (Mẫu)", "cafe"),
+                ("Cà Phê Aha", "cafe"),
                 ("Khác", "cafe"),
                 ("Mẫu", "transit"),
                 ("AHA Cafe", "office"),
@@ -30,7 +31,8 @@ def test_grid_clipping_and_chain_holdout(db_url):
                 (f"node/{900000 + i}", name, category),
             )
         grid, holdout, report = build(conn)
-        assert len(holdout["features"]) == report["held_out"] == report["held_in_cells_with_anchors"] == 1
+        assert len(holdout["features"]) == report["held_out"] == report["held_in_cells_with_anchors"] == 2
+        assert {f["properties"]["name"] for f in holdout["features"]} == {"Phê La (Mẫu)", "Cà Phê Aha"}
         assert report["observations"] == {"anchors": 1, "offices": 1, "other_cafes": 1}
         cells = [f["properties"] for f in grid["features"]]
         assert len(cells) > 1 and all(c["population"] is None for c in cells)

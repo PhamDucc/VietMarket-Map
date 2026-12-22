@@ -28,7 +28,7 @@ Khi đổi bộ lọc, gửi cùng `ward`, `kind`, `industry`, `q`, `bbox` cho b
 
 ## 3. Xếp hạng và lưới Cầu Giấy
 
-Gọi `GET /api/v1/scoring/secondary.csv?codes=00166` để tải một dòng. Lặp `codes` để chọn nhiều nơi. CSV UTF-8 có nguồn, kỳ dữ liệu, đơn vị, trọng số, đóng góp và hai kịch bản cạnh tranh. Bộ lọc giữ thứ hạng trên toàn tập đủ điều kiện. Cầu Giấy đạt 61,57 điểm, hạng 15/71. Chỉ số dùng dân cư, giao thông, điểm thu hút và mức cạnh tranh. Chưa dùng số doanh nghiệp để chấm điểm.
+Gọi `GET /api/v1/scoring/secondary.csv?codes=00166` để tải một dòng. Lặp `codes` để chọn nhiều nơi. Proxy GET hiện chỉ chuyển tiếp kiểu nội dung. Dùng liên kết cùng miền với `download="hanoi-secondary.csv"` hoặc tải bằng Blob. Với POST phân tích vị trí, gọi backend từ route máy chủ của frontend. CSV UTF-8 có nguồn, kỳ dữ liệu, đơn vị, trọng số, đóng góp và hai kịch bản cạnh tranh. Bộ lọc giữ thứ hạng trên toàn tập đủ điều kiện. Cầu Giấy đạt 61,57 điểm, hạng 15/71. Chỉ số dùng dân cư, giao thông, điểm thu hút và mức cạnh tranh. Chưa dùng số doanh nghiệp để chấm điểm.
 
 Sau khi nạp ranh và POI, chạy từ gốc dự án.
 
@@ -37,8 +37,8 @@ docker compose exec backend python -m pipelines.cau_giay_grid /data/exports/hano
 ```
 
 - `luoi_250m.geojson` có 82 ô vuông cắt theo ranh phường, tính diện tích trong EPSG:32648. Dùng `area_m2` cho phần còn lại của ô biên. Dân số từng ô là `null` do thiếu dữ liệu đủ chi tiết.
-- `mau_chuoi.geojson` tách 9 điểm khớp tên chuỗi khỏi số quán còn lại trong lưới. Các điểm cùng nhóm và cùng tên được gom theo khoảng cách 20 m. Điểm giao thông được giữ theo mã OSM.
-- `doi_chieu_chuoi.json` ghi nhận 8/9 điểm nằm trong ô có trường học, chợ hoặc điểm giao thông. Các ô này chiếm khoảng 69,8% diện tích phường. Mẫu nhỏ, cùng nguồn với lưới, chỉ dùng để đối chiếu vị trí. Chưa đo hành vi, sở thích hoặc doanh thu.
+- `mau_chuoi.geojson` tách 10 điểm khớp tiền tố tên chuỗi khỏi số quán còn lại trong lưới. Các điểm cùng nhóm và cùng tên được gom theo khoảng cách 20 m. Điểm giao thông được giữ theo mã OSM.
+- `doi_chieu_chuoi.json` ghi nhận 9/10 điểm nằm trong ô có trường học, chợ hoặc điểm giao thông. Các ô này chiếm khoảng 69,8% diện tích phường. Mẫu nhỏ, cùng nguồn với lưới, chỉ dùng để đối chiếu vị trí. Chưa đo hành vi, sở thích hoặc doanh thu.
 
 Ghi công © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0 và giữ thông tin nguồn ranh VPD 5.2.0. Chỉ chia sẻ nội bộ bộ dữ liệu đã được cấp quyền sử dụng.
 

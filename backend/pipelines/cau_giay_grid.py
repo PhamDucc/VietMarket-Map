@@ -12,9 +12,7 @@ from psycopg.rows import dict_row
 from pipelines.load.common import connect
 
 CREDIT = "© OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright"
-CHAINS = (
-    r"^(highlands( coffee)?|phuc long|the coffee house|cong ca phe|starbucks|aha cafe|phe la)([^a-z0-9]|$)"
-)
+CHAINS = r"^(highlands( coffee)?|phuc long|the coffee house|cong ca phe|starbucks|aha cafe|ca phe aha|phe la)([^a-z0-9]|$)"
 SQL = """
 WITH ward AS MATERIALIZED (
     SELECT geom, ST_Transform(geom,32648) AS boundary FROM admin_units
