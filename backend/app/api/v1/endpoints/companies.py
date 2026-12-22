@@ -27,7 +27,12 @@ def company_map(
     """
     terms = ["t.tier=ANY(%s)"]
     args: list[Any] = [tier or ["V", "A", "B"]]
-    for col, value in (("ward_code", ward), ("kind", kind), ("industry", industry)):
+    if ward:
+        terms.append("""(t.ward_code=%s OR (t.tier='R' AND t.ward_code IS NULL AND EXISTS (
+            SELECT 1 FROM admin_units a WHERE a.geo_code=%s AND a.level='xa_phuong'
+            AND a.parent_code='01' AND ST_Intersects(a.geom,t.geom))))""")
+        args.extend([ward, ward])
+    for col, value in (("kind", kind), ("industry", industry)):
         if value:
             terms.append(f"t.{col}=%s")
             args.append(value)

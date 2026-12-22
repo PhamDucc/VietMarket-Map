@@ -26,7 +26,7 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
         method="house_number",
         osm_ids=["node/1"],
         attribution="OSM",
-        reason="sample",
+        reason="thieu_tuyen",
         label="Test",
         wkt="POINT (105.785 21.025)",
     )
@@ -37,7 +37,12 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
     items[1]["location"].update(tier="C")
     items[2]["location"].update(tier="R", method="street", wkt="LINESTRING (105.784 21.025,105.786 21.025)")
     items[3]["location"].update(
-        tier="I", method="interpolation", span_m=10, distance_m=12, osm_ids=["node/1", "node/2"]
+        tier="I",
+        method="interpolation",
+        reason="noi_suy_cung_chan_le",
+        span_m=10,
+        distance_m=12,
+        osm_ids=["node/1", "node/2"],
     )
     with psycopg.connect(db_url) as conn, conn.transaction(force_rollback=True):
 
@@ -64,6 +69,12 @@ def test_map_preserves_review_and_identity(db_url, tmp_path, monkeypatch):
         assert page(tier=["B", "C"], q="pho mau", ward="TEST-A")["has_more"]
         assert page(tier=["B", "C"], q="0000000001")["total"] == 2
         assert page(tier=["R"])["features"][0]["geometry"]["type"] == "LineString"
+        conn.execute("UPDATE admin_units SET parent_code='01' WHERE geo_code='TEST-B'")
+        conn.execute("""UPDATE company_map_evidence SET ward_code=NULL,geom=ST_GeomFromText(
+                     'LINESTRING(105.785 21.025,105.795 21.025)',4326) WHERE site_id='3'""")
+        for ward in ("TEST-A", "TEST-B"):
+            assert page(tier=["R"], ward=ward)["total"] == 1
+        assert page(tier=["R"], ward="missing")["total"] == 0
         assert page(tier=["I"])["features"][0]["properties"]["verified"] is False
         assert page(tier=["I"], bbox="105.70,21.01,105.72,21.06")["total"] == 0
         assert conn.execute(

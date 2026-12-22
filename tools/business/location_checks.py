@@ -87,11 +87,7 @@ def explicit_number(address, key):
         return False
     text = street_key("x " + address)
     m = re.search(
-        r"(?<![\w/.-])"
-        + re.escape(no)
-        + r"\s+(?:(?:đường phố|đường|phố|đ)\s+)?"
-        + re.escape(street)
-        + r"(?!\w)",
+        r"(?<![\w/.-])" + re.escape(no) + r"\s+(?:(?:đường phố|đường|phố|đ)\s+)?" + re.escape(street) + r"$",
         text,
     )
     if not m or re.search(
@@ -109,8 +105,10 @@ def compact(options, region, geo, code):
     )
 
 
-def grade(*, state, exact, clustered, distance, conflict, same_street, previous):
+def grade(*, state, exact, clustered, distance, conflict, same_street, previous, ambiguous=False):
     issues = []
+    if ambiguous:
+        issues.append("dia_chi_hoac_ranh_mo_ho")
     if state != "trong_ranh":
         issues.append(state)
     if not exact:
@@ -129,7 +127,8 @@ def grade(*, state, exact, clustered, distance, conflict, same_street, previous)
         return "A", "khop_so_duong_gan_tuyen_hai_ranh"
     reference = same_street and distance is not None and distance <= 100 and state == "trong_ranh"
     unsafe = (
-        state == "lech_ranh"
+        ambiguous
+        or state == "lech_ranh"
         or not clustered
         or conflict
         or previous

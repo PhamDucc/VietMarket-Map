@@ -8,6 +8,7 @@ import shapely as sh
 from company_map import (
     Matcher,
     anchors,
+    export,
     number_keys,
     number_landmark,
     numbered_lanes,
@@ -109,6 +110,46 @@ class OfflineMapTests(unittest.TestCase):
             ({"conflict": True}, "C"),
         ]:
             self.assertEqual(grade(**(opts | overrides))[0], expected)
+
+    def test_existing_evidence_and_homonyms(self):
+        def audit(addr, oid="node/12", method="house_number"):
+            row = dict(
+                trang_thai_vi_tri="cho_duyet_osm",
+                site_id="S",
+                ten="Test",
+                ma_so="0000000001",
+                dia_chi=addr + ", Phường Cũ, Quận Mẫu, Thành phố Hà Nội",
+            )
+            old = dict(
+                row, osm_id=oid, phuong_phap=method, ma_xa_osm="00001", lon_osm="105.8", lat_osm="21.0201"
+            )
+            with self.assertRaises(ValueError):
+                self.m.match(row, dict(old, ma_so="0000000002"))
+            return self.m.match(row, old)["tier"]
+
+        self.assertEqual(audit("Đối diện số 12 Phố Mẫu"), "C")
+        self.assertEqual(audit("Tòa nhà Hoa Sen, 12 Mẫu Kéo Dài"), "C")
+        self.assertEqual(audit("Lô HH 2-2, số 12 Phố Mẫu"), "A")
+        self.m.landmarks["way/9"][4:6] = ["", "Đường Cũ"]
+        self.geo.roads["cũ"] = self.geo.roads["mẫu"]
+        self.assertEqual(audit("Tòa nhà Hoa Sen, Đường Khác", "way/9", "building"), "C")
+        self.geo.history["phuong cu"].append((100, sh.box(105.86, 21, 105.87, 21.02)))
+        self.assertEqual(audit("Số 12 Phố Mẫu"), "C")
+
+    def test_no_crossing_holes_or_distant_anchors(self):
+        hole = sh.box(105.80005, 21.02005, 105.8001, 21.0202)
+        self.assertIsNone(anchors(self.m.numbers, ("14", "mẫu"), self.area.difference(hole), self.geo))
+        self.m.numbers["12", "mẫu"][0][-1] = 21.0208
+        self.assertIsNone(anchors(self.m.numbers, ("14", "mẫu"), self.area, self.geo))
+
+    def test_duplicate_candidates_fail(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp, patch("company_map.Matcher", return_value=self.m):
+            folder = Path(tmp)
+            (folder / "doanh_nghiep_cho_duyet.csv").write_text("site_id\nA\nA\n", "utf8")
+            with self.assertRaisesRegex(ValueError, "duplicate candidate"):
+                export(folder, folder, folder / "out.gz")
 
     def test_invalid_ring(self):
         with self.assertRaises(ValueError):

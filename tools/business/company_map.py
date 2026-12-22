@@ -24,9 +24,7 @@ from toa_do import normal
 from vn_address import address_keys, street_key
 
 CREDIT = "© OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright"
-UNSAFE = re.compile(
-    r";|\b(?:đối diện|bên cạnh|gần|phía sau|cách số|ngã tư|ngã ba|và số)\b|\d\s*[-–+]\s*\d", re.I
-)
+UNSAFE = re.compile(r";|\b(?:đối diện|bên cạnh|gần|phía sau|cách số|ngã tư|ngã ba|và số)\b", re.I)
 END = re.compile(r",\s*(?:phường|xã(?! đàn)|thị trấn|quận|huyện|thành phố|tp\.)\s+", re.I)
 SECTOR = re.compile(
     r"\b(thôn|làng|xóm|khu đô thị|kđt|kcn|ccn|cụm công nghiệp|khu công nghiệp)\s+([^,;]+)", re.I
@@ -37,11 +35,25 @@ def before_ward(address):
     return normal(END.split(address, 1)[0]).lower()
 
 
+def unsafe_address(text):
+    # Unit codes like "Lô HH 2-2" and "14-15A, Tầng 7" are not civic ranges.
+    for part in text.split(","):
+        if re.search(r"\b\d+[a-z]?\s*[-–+]\s*\d", part):
+            if re.match(r"^\s*(?:phòng|tầng|lô|căn)\b", part) and not re.search(
+                r"\b(?:số|phố|đường)\b", part
+            ):
+                continue
+            if re.fullmatch(r"\s*\d+-\d+[a-z]?\s*", part) and re.search(r"\btầng\b.*\bsố\s+\d", text):
+                continue
+            return True
+    return bool(UNSAFE.search(text))
+
+
 def number_keys(address):
     text = before_ward(address)
-    if UNSAFE.search(text) or len(re.findall(r"\bsố(?: nhà)?\s*\d", text)) > 1:
+    if unsafe_address(text) or len(re.findall(r"\bsố(?: nhà)?\s*\d", text)) > 1:
         return []
-    keys = address_keys(address)
+    keys = address_keys(re.sub(r"^nhà\s+số\s+", "Số ", address, flags=re.I))
     if keys:
         return keys
     if LANE.search(text) or re.search(r"\b(thôn|xóm|tổ|lô|km)\b", text):
@@ -171,6 +183,13 @@ def anchors(numbers, key, region, geo, junctions=None):
     code = geo.ward(*xy)
     if not code or not sh.contains_xy(region, *xy) or not all(geo.ward(*p[-2:]) == code for p in (a, b)):
         return None
+    segment = sh.LineString([a[-2:], b[-2:]])
+    if not region.covers(segment) or not geo.wards[code].covers(segment):
+        return None
+    for anchor in (a, b):
+        gap, _ = geo.nearest(street, anchor[-2:])
+        if gap is None or gap > 60:
+            return None
     distance, way = geo.nearest(street, xy)
     if distance is None or distance > 60:
         return None
@@ -231,7 +250,21 @@ class Matcher:
             else ("lech_ranh" if regions and not inside else "thieu_ranh")
         )
         key = reference(no, street)
-        exact = bool(key and (key in keys or explicit_number(address, key)))
+        civic = before_ward(address)
+        ambiguous = (
+            len(regions) > 1 or unsafe_address(civic) or len(re.findall(r"\bsố(?: nhà)?\s*\d", civic)) > 1
+        )
+        exact = bool(
+            key
+            and (
+                key in keys
+                or (
+                    not keys
+                    and any(explicit_number(part, key) for part in civic.split(","))
+                    and (not LANE.search(civic) or LANE.search(key[1]))
+                )
+            )
+        )
         road = street_key(street)
         distance, way = geo.nearest(road, (x, y))
         options = {v[0]: v for k in set(keys) | {key} for v in self.numbers.get(k, [])}
@@ -240,16 +273,15 @@ class Matcher:
             or len(options) <= 1
             or (state == "trong_ranh" and compact(list(options.values()), inside[0][1], geo, code))
         )
-        known = {k[1] for k in keys}
-        same = bool(
-            named and road and (road in known or f" {road} " in " " + street_key("x " + address) + " ")
-        )
+        known = set(road_keys(address, keys))
+        same = bool(named and road and road in known)
         tier, reason = grade(
             state=state,
             exact=exact,
             clustered=clustered,
             distance=distance,
-            conflict=named and bool(keys and ((no and not exact) or (road and road not in known))),
+            ambiguous=ambiguous,
+            conflict=named and bool((keys and no and not exact) or (known and road and road not in known)),
             same_street=same,
             previous=row["trang_thai_vi_tri"] == "cho_duyet_wemap",
         )
@@ -268,7 +300,7 @@ class Matcher:
 
     def additional(self, row, region, keys):
         address = row["dia_chi"]
-        if UNSAFE.search(before_ward(address)):
+        if unsafe_address(before_ward(address)):
             return None
         direct = [v for k in keys for v in self.numbers.get(k, []) if sh.contains_xy(region, *v[-2:])]
         if match := one_site(direct):
@@ -347,8 +379,9 @@ class Matcher:
         address = row["dia_chi"]
         keys = number_keys(address)
         if existing:
-            keys = address_keys(address)
-            if any(normal(existing[k]) != normal(row[k]) for k in ("ten", "dia_chi")):
+            if any(normal(existing[k]) != normal(row[k]) for k in ("ten", "dia_chi")) or (
+                normal(existing["ma_so"]).replace("-", "") != normal(row["ma_so"]).replace("-", "")
+            ):
                 raise ValueError("Stale candidate identity: " + row["site_id"])
             result = self.audit(row, existing["osm_id"], existing["phuong_phap"], keys)
             if result["ward_code"] != existing["ma_xa_osm"] or not sh.from_wkt(result["wkt"]).equals_exact(
@@ -372,7 +405,12 @@ def read_csv(path):
 
 def export(folder, raw, output):
     index = Matcher(raw)
-    candidates = {r["site_id"]: r for r in read_csv(folder / "doanh_nghiep_cho_duyet.csv")}
+    candidates = {}
+    for candidate in read_csv(folder / "doanh_nghiep_cho_duyet.csv"):
+        sid = candidate["site_id"]
+        if not sid or sid in candidates:
+            raise ValueError(f"Invalid or duplicate candidate {sid}")
+        candidates[sid] = candidate
     seen = set()
     counts = Counter()
     temp = output.with_suffix(".tmp")

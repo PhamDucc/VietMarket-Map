@@ -36,6 +36,11 @@ def checked(item: dict[str, Any]) -> tuple[Any, ...]:
         item["method"] not in METHODS.get(tier, set())
         or not isinstance(ids, list)
         or not ids
+        or len(set(ids)) != len(ids)
+        or any(
+            v is not None and (type(v) is not int or v < 1)
+            for v in (item.get("street_id"), item.get("historic_id"))
+        )
         or not all(re.fullmatch(r"(?:way|node)/[1-9]\d*", i) for i in ids)
         or not all(item[k].strip() for k in ("reason", "attribution", "label"))
         or (tier != "R" and (not item["ward_code"] or geom.geom_type != "Point"))
@@ -58,8 +63,20 @@ def checked(item: dict[str, Any]) -> tuple[Any, ...]:
         or item["reason"] != "khop_so_duong_gan_tuyen_hai_ranh"
     ):
         raise ValueError("Incomplete high confidence match")
+    if tier == "B" and (
+        (distance is not None and distance > 150)
+        or not set(item["reason"].split("|"))
+        <= {"thieu_ranh", "thieu_khop_so_nha_duong", "thieu_tuyen", "xa_tuyen"}
+    ):
+        raise ValueError("Conflicting reference evidence")
+    max_span = 120 if item["reason"] == "noi_suy_co_moc_ngo" else 180
     if tier == "I" and (
-        len(ids) < 2 or span is None or not 3 <= span <= 180 or distance is None or distance > 60
+        item["reason"] not in {"noi_suy_cung_chan_le", "noi_suy_co_moc_ngo"}
+        or len(ids) < 2
+        or span is None
+        or not 3 <= span <= max_span
+        or distance is None
+        or distance > 60
     ):
         raise ValueError("Missing interpolation evidence")
     return (
