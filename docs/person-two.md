@@ -2,6 +2,8 @@
 
 Các nhánh tính năng `Anh/` nối tiếp nhau. Để xem riêng một tính năng, so sánh với nhánh ngay trước. Người 1 giữ mã frontend, SDK và tương tác bản đồ. Xem [quy trình ngoại tuyến](research-hanoi.md) và [mô tả công cụ thu thập](hanoi-fieldwork.md).
 
+Để vẽ doanh nghiệp, xem [API bản đồ và hướng dẫn nạp các lớp OSM](company-map.md). Lớp mặc định gồm dữ liệu đã duyệt và hai nhóm địa chỉ OSM có nhãn riêng.
+
 ## Dựng bản minh họa
 
 Dùng Docker Compose và một cơ sở dữ liệu riêng cho bản minh họa. Giải nén gói dữ liệu đi kèm vào gốc repo để có thư mục `data/raw`. Giữ nguyên tệp ghi công. Đọc hướng dẫn cấu hình cục bộ trong README của dự án. Không đưa khóa thật vào mã nguồn, lịch sử lệnh, JSON mẫu hay Git.
