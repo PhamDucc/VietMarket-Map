@@ -7,20 +7,20 @@ def compare_supply(local: dict[str, Any], wards: list[dict[str, Any]]) -> dict[s
     def rate(row: dict[str, Any]) -> float | None:
         if row["confidence"] != "observed" or not row["observed"] or not row["residents"]:
             return None
-        return round(10000 * row["observed"] / row["residents"], 3)
+        return 10000 * row["observed"] / row["residents"]
 
     values = [v for w in wards if (v := rate(w)) is not None]
     per_capita = rate(local)
     comparison = None
-    if per_capita is not None and len(values) > 1:
+    if per_capita is not None and local in wards and len(values) > 1:
         comparison = {
             "rank_desc": 1 + sum(v > per_capita for v in values),
-            "tied_areas": values.count(per_capita),
+            "other_tied_areas": values.count(per_capita) - 1,
             "including_selected": len(values),
         }
     return {
         "observed_cafes": local["observed"],
-        "per_10k_residents": per_capita,
+        "per_10k_residents": round(per_capita, 3) if per_capita is not None else None,
         "per_km2": round(local["observed"] / local["area_km2"], 3)
         if local["observed"] and local["area_km2"]
         else None,

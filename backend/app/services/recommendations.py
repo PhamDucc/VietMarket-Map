@@ -10,7 +10,7 @@ from app.db.session import query, query_one
 from app.services.market_area import CATEGORIES, WARD_SQL, metrics
 
 DEFAULTS = {"population": 40.0, "anchors": 25.0, "access": 15.0, "competition": 20.0}
-ANCHORS = {"education", "office", "market", "health", "retail"}
+ANCHORS = {"education", "office", "market", "health", "retail", "transit"}
 
 
 class Recommend(BaseModel):
@@ -113,17 +113,23 @@ def recommend(body: Recommend) -> dict[str, Any]:
     metrics(zones)
     result = select(zones, body)
     # Compare the same candidate pool and eligibility policy, changing only competition.
-    if result["results"] and sum((DEFAULTS | body.weights)[k] for k in ("population", "anchors", "access")):
+    result["sensitivity"] = None
+    weights = DEFAULTS | body.weights
+    if (
+        result["status"] == "ok"
+        and not result["top_tie"]
+        and weights["competition"] > 0
+        and sum(weights[k] for k in ("population", "anchors", "access")) > 0
+    ):
         alternative = select(zones, body.model_copy(update={"weights": {**body.weights, "competition": 0.0}}))
-        first, other = result["results"][0], alternative["results"][0]
-        result["sensitivity"] = {
-            "scenario": "no_competition",
-            "shift_m": round(distance(first, other)),
-            "same_top": (first["i"], first["j"]) == (other["i"], other["j"]),
-            "alternative": [other["lng"], other["lat"]],
-        }
-    else:
-        result["sensitivity"] = None
+        if alternative["status"] == "ok" and not alternative["top_tie"]:
+            first, other = result["results"][0], alternative["results"][0]
+            result["sensitivity"] = {
+                "scenario": "no_competition",
+                "shift_m": round(distance(first, other)),
+                "same_top": (first["i"], first["j"]) == (other["i"], other["j"]),
+                "alternative": [other["lng"], other["lat"]],
+            }
     result.update(
         ward=body.ward,
         name=ward["name"],
@@ -249,6 +255,7 @@ def select(zones: list[dict[str, Any]], body: Recommend) -> dict[str, Any]:
         "evidence_only": body.evidence_only,
         "candidate_count": len(zones),
         "eligible_count": len(eligible),
+        "top_tie": len(eligible) > 1 and eligible[0]["score"] == eligible[1]["score"],
         "results": results,
         "status": "insufficient_comparison"
         if not results or results[0]["evidence"]["status"] == "insufficient_comparison"

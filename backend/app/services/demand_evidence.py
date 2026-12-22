@@ -205,7 +205,7 @@ def demand_evidence(base: dict[str, Any]) -> dict[str, Any]:
         ranking_basis = "anchors"
     else:
         status = "sufficient"
-        ranking_basis = "per_10k_residents"
+        ranking_basis = "anchors"
 
     hypotheses: list[dict[str, Any]] = []
     for sig in signals:

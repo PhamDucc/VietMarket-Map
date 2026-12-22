@@ -74,17 +74,6 @@ def get_prices(budget_vnd: Annotated[int | None, Query(ge=0, le=10000000)] = Non
     return prices(budget_vnd)
 
 
-NEEDS = {
-    "education": (
-        "Đồ uống vừa ngân sách, có chỗ ngồi",
-        "Đối chiếu giá cùng dung tích, Wi-Fi và chỗ ngồi trên thực đơn, trang cửa hàng.",
-    ),
-    "office": ("Mua nhanh trước giờ làm", "Đối chiếu giờ mở cửa và lựa chọn đặt trước."),
-    "transit": ("Mang đi thuận đường", "Kiểm tra đường đi bộ tới điểm đón và dịch vụ mang đi."),
-    "market": ("Điểm dừng gần nơi mua sắm", "Đối chiếu lối vào chợ, giờ phục vụ và khoảng cách đi bộ."),
-}
-
-
 @router.get("/insights")
 def insights(ward: Ward) -> dict[str, Any]:
     base = segments(ward)
@@ -92,26 +81,24 @@ def insights(ward: Ward) -> dict[str, Any]:
     gap = next((r for r in markets if r["geo_code"] == ward), None)
     if gap is None:
         raise HTTPException(404, "Địa bàn không còn trong tập so sánh")
-    ideas = []
-    for group in base["segments"]:
-        if not group["anchors"]:
-            continue
-        need, check = NEEDS[group["segment"]]
-        ideas.append(
-            {
-                "segment": group["segment"],
-                "anchors": group["anchors"],
-                "hypothesis": need,
-                "next_evidence": check,
-                "measured_preference": None,
-            }
-        )
+    demand = demand_evidence(base)
+    # Preserve the original compact response shape for clients of Anh/52–72.
+    ideas = [
+        {
+            "segment": h["segment"],
+            "anchors": h["observed_anchors"],
+            "hypothesis": h["need_hypothesis"],
+            "next_evidence": h["secondary_checks"][0],
+            "measured_preference": None,
+        }
+        for h in demand["hypotheses"]
+    ]
     interpretation = "insufficient"
     if gap["confidence"] == "observed" and gap["gap"] is not None:
         interpretation = "below_benchmark" if gap["gap"] > 0 else "at_or_above_benchmark"
     return {
         "observations": base,
-        "demand_evidence": demand_evidence(base),
+        "demand_evidence": demand,
         "cafe_supply": gap,
         "competition": compare_supply(gap, markets),
         "supply_status": interpretation,

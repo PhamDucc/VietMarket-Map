@@ -62,7 +62,7 @@ def test_demand_evidence_sufficient_signals_ranking_and_separation():
     obs = result["observations"]
     assert obs["total_anchors"] == 10
     assert obs["observed_segment_count"] == 3
-    assert obs["ranking_basis"] == "per_10k_residents"
+    assert obs["ranking_basis"] == "anchors"
     assert obs["leading_segments"] == ["office"]
     assert obs["has_tie"] is False
     assert obs["has_top_tie"] is False
