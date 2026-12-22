@@ -1,6 +1,6 @@
 # VietMarket Map · Bàn giao ba dịch vụ thị trường cho người 1
 
-Dùng bản `main` chứa các nhánh Anh/48–51. Backend phục vụ ba thao tác liên tiếp. Người dùng chọn ngành và xã/phường, xem điểm gợi ý rồi bấm vào một điểm để tính vùng phục vụ. Ba API chạy trên dữ liệu cục bộ. Chúng không cần khóa WeMap, phiếu khảo sát hay kết nối Internet. Bản đồ nền WeMap SDK của frontend được cấu hình riêng.
+Xem [hướng dẫn tích hợp mới nhất](handoff-person-1.md) cho các thay đổi sau Anh/51, gồm xếp hạng theo bằng chứng và chế độ đi tới cửa hàng. Backend phục vụ ba thao tác liên tiếp. Người dùng chọn ngành và xã/phường, xem điểm gợi ý rồi bấm vào một điểm để tính vùng phục vụ. Ba API chạy trên dữ liệu cục bộ. Chúng không cần khóa WeMap, phiếu khảo sát hay kết nối Internet. Bản đồ nền WeMap SDK của frontend được cấu hình riêng.
 
 ## Chạy trên máy
 
@@ -67,7 +67,7 @@ Mở [Swagger cục bộ](http://127.0.0.1:8000/docs). Các đường dẫn sau 
 
 * `mode` nhận `walk` hoặc `motorbike`. Chọn một hoặc nhiều mốc 5, 10, 15 phút, không lặp. Đánh dấu `center` và `snapped` khi có độ lệch. Bán kính tìm đường là 100 m, cộng thời gian đi bộ từ tâm tới đường gần nhất.
 * Vẽ `bands[].geometry` từ mốc lớn xuống nhỏ để vùng nhỏ nằm trên cùng. Chấp nhận Polygon và MultiPolygon có lỗ. Dùng `minutes`, `area_km2`, `road_length_m`, `population_estimate`, `area_coverage`, `counts[category]` cho bảng. Các vùng tích lũy, tuyệt đối không cộng ba hàng. Giữ giá trị thiếu ở trạng thái chưa có dữ liệu. Khi độ phủ dưới 1, hiển thị cảnh báo vùng có thể vượt ranh dữ liệu.
-* Tính từ tâm đi ra trên mạng có hướng theo mã nút OSM bằng Dijkstra. Đi bộ 5 km/h, bậc thang 3 km/h. Xe máy 10, 15 hoặc 20 km/h theo loại đường, giảm theo giới hạn số nếu thấp hơn. Xét một chiều, rào chắn và quyền đi lại theo thẻ đã lọc. Chưa mô hình hóa tắc đường, quan hệ cấm rẽ hay giới hạn theo giờ.
+* Mặc định `direction=outbound` tính từ tâm đi ra. Chọn `direction=inbound` để đảo hướng chi phí và tính vùng có thể đi đến tâm. Cả hai sử dụng mạng có hướng theo mã nút OSM bằng Dijkstra. Đi bộ 5 km/h, bậc thang 3 km/h. Xe máy 10, 15 hoặc 20 km/h theo loại đường, giảm theo giới hạn số nếu thấp hơn. Xét một chiều, rào chắn và quyền đi lại theo thẻ đã lọc. Chưa mô hình hóa tắc đường, quan hệ cấm rẽ hay giới hạn theo giờ.
 * Vùng hiển thị là tập ô 20 m chạm đoạn đường đến được, mở rộng một ô xung quanh để xấp xỉ mặt tiền. POI trong ô có thể ở bên kia hàng rào. Dân số ước tính theo phần diện tích giao từng xã và giả định dân cư phân bố đều. Không dùng làm hướng dẫn di chuyển thực tế.
 
 ## Đối chiếu bản Hà Nội
