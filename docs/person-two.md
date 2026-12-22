@@ -45,9 +45,11 @@ Thực hiện theo [hướng dẫn thu thập, nhập và duyệt](hanoi-fieldwo
 
 Khi ghi nhận kết quả âm, thêm `--outcomes /data/raw/outcomes.csv` cho lệnh `pipelines.companies`. Tệp có các cột `site_id,ten,dia_chi,review,bang_chung`. Trường `review` nhận `unmatched` hoặc `rejected`.
 
-CSV đầu vào yêu cầu `site_id,ten,dia_chi`. Các cột thêm gồm `ma_so,loai_hinh,nganh,tinh_trang,nguon`. Mã 13 chữ số lưu ở hồ sơ cơ sở. Số pháp nhân xác định được tính theo mã 10 chữ số riêng biệt. Khi tên, địa chỉ chuẩn hóa hoặc mã đăng ký thay đổi, hệ thống bỏ điểm đã duyệt và giữ lịch sử duyệt. Danh sách mặc định có cả hồ sơ thiếu vị trí. Chỉ đưa `review=verified` lên bản đồ. Tỷ lệ xác minh là tỷ lệ trong tập đã nhập. Thống kê theo phường chỉ gồm hồ sơ đã gán mã.
+CSV đầu vào yêu cầu `site_id,ten,dia_chi`. Các cột thêm gồm `ma_so,loai_hinh,nganh,tinh_trang,nguon`. Mã 13 chữ số lưu ở hồ sơ cơ sở. Số pháp nhân xác định được tính theo mã 10 chữ số riêng biệt. Khi tên, địa chỉ chuẩn hóa hoặc mã đăng ký thay đổi, hệ thống bỏ điểm đã duyệt và giữ lịch sử duyệt. Danh sách mặc định có cả hồ sơ thiếu vị trí. Chỉ tính `review=verified` trong chỉ số địa chỉ đã duyệt. Dùng `/companies/map` cho lớp bản đồ có nhãn độ tin cậy. Tỷ lệ xác minh là tỷ lệ trong tập đã nhập. Thống kê theo phường chỉ gồm hồ sơ đã gán mã.
 
 ## Hợp đồng API cho người 1
+
+Bắt đầu với [hướng dẫn tích hợp và kiểm tra Hà Nội](hanoi-acceptance.md). Dùng `/scoring/secondary` làm bảng xếp hạng chính. Các API khảo sát và xếp hạng cũ bên dưới chỉ để tương thích. Bản minh họa Hà Nội không cần khảo sát.
 
 Dùng tiền tố `/api/v1`. [28 ví dụ JSON](api-examples.json) được sinh từ dữ liệu tổng hợp trong kiểm thử. Tọa độ của vòng tròn được lược bỏ trong ví dụ, API trả Polygon đầy đủ. Proxy frontend hiện chuyển tiếp GET. Với POST, gọi backend từ route phía máy chủ của frontend giống luồng xếp hạng hiện tại.
 

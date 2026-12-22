@@ -35,6 +35,10 @@ Mặc định có **1.754 hồ sơ tại 627 vị trí**. Bật thêm C và I c�
 
 ## Hợp đồng API
 
+Dùng `GET /api/v1/companies/map/coverage` cho thống kê tất cả các lớp và `GET /api/v1/scoring/secondary.csv` để tải bảng xếp hạng. Xem [hướng dẫn kiểm tra kết quả](hanoi-acceptance.md).
+
+Các quy tắc sau áp dụng cho `GET /api/v1/companies/map`.
+
 - Mỗi phản hồi là một GeoJSON FeatureCollection WGS84 theo thứ tự kinh độ, vĩ độ. `id` bằng `site_id`. Trường `properties` có `tier`, `verified`, `review`, `name`, `address`, `registration_code`, `kind`, `industry`, `method`, `label`, `ward_code`, `reason`, `osm_ids` và `attribution`. Các trường `historic_id`, `street_id`, `distance_m`, `span_m` có thể trống. Khoảng cách đến đường và độ dài đoạn là xấp xỉ tính bằng mét, không phải sai số GPS.
 - Truyền lặp `tier` để chọn nhiều lớp. Khi truyền giá trị, nêu đủ các nhóm muốn xem. `q` hỗ trợ tên, địa chỉ không dấu, mã số và ID. Có thể lọc thêm `ward`, `kind`, `industry`, `bbox=west,south,east,north`. Đường qua nhiều phường có thể có `ward_code=null` và vẫn xuất hiện khi lọc theo phường giao cắt.
 - Phân trang ổn định theo `id`, mặc định 500, tối đa 2.000. Khi `has_more=true`, tăng `offset` bằng số đối tượng vừa nhận. Hủy truy vấn cũ khi đổi bộ lọc. Tổng `total` là số hồ sơ. Đừng đếm lại các tuyến cắt nhiều phường khi gộp các lần tải.

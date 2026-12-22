@@ -81,9 +81,11 @@ Bỏ `--annex` và đường dẫn của nó nếu chưa có phụ lục. Bỏ `
 
 Mã số sai định dạng được giữ trong danh bạ nguồn, để trống và gắn cờ `kiem_tra_ma_so` trong bản tổng hợp. Ngày và trạng thái đăng ký phản ánh nội dung trang nguồn tại thời điểm truy cập. Các nhóm đã tải chi tiết được chọn vì có điểm tham khảo, do đó có thể thiên về các phố đã có địa chỉ số hóa.
 
-Khi dùng --landmarks, bước ghép số nhà giữ cả ngõ và ngách, cho phép nhiều biểu diễn OSM cách nhau tối đa 25 m rồi kiểm tra ranh. Khi không đủ căn cứ ghép trực tiếp, hệ thống thử tên tòa nhà và đối chiếu đường nếu có. Ứng viên cần được duyệt riêng. Kết quả nội suy theo số nhà chỉ nằm trong uoc_tinh_noi_suy.csv. Xem [phương pháp](research-hanoi.md).
+Khi dùng --landmarks, bước ghép số nhà giữ cả ngõ và ngách, cho phép nhiều biểu diễn OSM cách nhau tối đa 25 m rồi kiểm tra ranh. Khi không đủ căn cứ ghép trực tiếp, hệ thống thử tên tòa nhà và đối chiếu đường nếu có. Ứng viên cần được duyệt riêng. Bước này xuất `uoc_tinh_noi_suy.csv`. Quy trình [bản đồ doanh nghiệp](company-map.md) xét riêng các điểm nội suy cho lớp I đang ẩn. Xem [phương pháp](research-hanoi.md).
 
 ## 4. Tùy chọn WeMap đã tắt trong đợt này
+
+Đọc nhật ký sẵn có từ gốc repo bằng `python tools/business/wemap_usage.py data/raw/hanoi_live`. Lệnh này không dùng khóa, không kết nối mạng. `local_attempts_observed` đếm lần thử tại máy. `last_observation` chỉ ghi thông tin giới hạn mà nhà cung cấp có thể gửi kèm phản hồi. `account_quota_remaining=null` nghĩa là chưa xác định. Không dùng số này làm ngân sách gọi mới.
 
 Không chạy bước này khi dựng demo. Bản ngoại tuyến dùng các kết quả đã lưu. Mục này chỉ mô tả quy trình cho một đợt khác có phê duyệt riêng.
 
@@ -107,7 +109,7 @@ python ../../../tools/business/wemap_batch.py --selection selected.csv --local-f
 Pop-Location
 ```
 
-Mỗi địa chỉ duy nhất có thể phục vụ nhiều hồ sơ. Đếm lượt trước khi gửi, dừng khi đạt trần hoặc gặp lỗi. Trạng thái 429 tạo thời gian chờ. Tạo tệp `pause-wemap` trong thư mục chạy để dừng trước lượt tiếp theo. Không tự chạy lại sau lỗi. Giữ nguyên `tra_cuu.sqlite` để tái sử dụng kết quả được phép lưu.
+Mỗi địa chỉ duy nhất có thể phục vụ nhiều hồ sơ. Đếm lượt trước khi gửi, dừng khi đạt trần hoặc gặp lỗi. Công cụ dừng khi thấy bộ đếm còn 0 và xử lý thời gian chờ khi gặp 429 hoặc khi 503 có `Retry-After`. Tạo tệp `pause-wemap` trong thư mục chạy để dừng trước lượt tiếp theo. Không tự chạy lại sau lỗi. Giữ nguyên `tra_cuu.sqlite` để tái sử dụng kết quả được phép lưu.
 
 4. Kiểm tra phản hồi qua `ung_vien.csv`, đối chiếu địa chỉ, số nhà, ranh giới, tên cơ sở hoặc nguồn thứ hai. Ghi `site_id,ung_vien,bang_chung` vào `duyet.csv` trong thư mục phiên tra. Mỗi hồ sơ duyệt tối đa một điểm. Loại kết quả chỉ về tâm đường, phường hoặc cửa ngõ khác số nhà. Kiểm tra mã số trong hồ sơ và kết quả đầu ra còn khớp.
 5. Từ `data/raw/hanoi_live`, chạy `python ../../../tools/business/toa_do.py --publish duyet.csv` để tạo bản duyệt. Lưu bản duyệt làm đầu vào riêng cho bước xuất và nhập. Giữ bằng chứng, thời điểm tra và ghi công.
