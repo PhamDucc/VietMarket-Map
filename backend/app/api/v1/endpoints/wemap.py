@@ -2,10 +2,13 @@ import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
+from app.services import offline_route, wemap_route
+from app.services.isochrones import Mode
+from app.services.market_area import check_center
 from app.services.regions import search_places
 from app.services.wemap import gateway
 from app.services.wemap_validation import validate_address
@@ -138,3 +141,24 @@ def search(body: SearchAction) -> dict[str, Any]:
         "reason": reason,
         "note": "Giữ mã hồ sơ từ danh bạ. Địa điểm WeMap chưa chứng minh danh tính pháp nhân.",
     }
+
+
+class RouteAction(Action):
+    origin: tuple[StrictFloat, StrictFloat]
+    destination: tuple[StrictFloat, StrictFloat]
+    mode: Mode = "walk"
+
+
+@router.post("/directions")
+def directions(body: RouteAction) -> dict[str, Any]:
+    check_center(*body.origin)
+    check_center(*body.destination)
+    if body.origin == body.destination:
+        raise HTTPException(422, "Điểm đi và điểm đến trùng nhau.")
+    reason: str | None = "not_requested"
+    if body.request_wemap:
+        result, reason = wemap_route.directions(gateway(), body.origin, body.destination, body.mode)
+        if result is not None:
+            return result
+    local = offline_route.route(body.origin, body.destination, body.mode)
+    return {**local, "fallback_reason": reason}

@@ -129,6 +129,7 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
 
 ANALYSIS_ROUTES = frozenset(
     {
+        "wemap/directions",
         "wemap/search",
         "wemap/company",
         "market/recommendations",
