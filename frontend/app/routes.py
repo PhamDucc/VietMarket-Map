@@ -125,3 +125,20 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
     r = api.proxy_get(path, list(request.query_params.multi_items()))
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
+
+
+ANALYSIS_ROUTES = frozenset(
+    {"market/recommendations", "market/isochrones", "locations/analyze", "survey/count"}
+)
+
+
+@router.post("/api/v1/{path:path}")
+def analysis_proxy(path: str, payload: dict[str, Any], api: Api) -> Response:
+    """Only pass analytical JSON to fixed internal routes."""
+    if path not in ANALYSIS_ROUTES:
+        raise HTTPException(404, "Chức năng chưa được mở qua giao diện.")
+    try:
+        r = api.proxy_post(path, payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, "Dữ liệu JSON không hợp lệ.") from exc
+    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
