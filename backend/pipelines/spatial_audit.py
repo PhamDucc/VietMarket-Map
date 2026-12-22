@@ -10,17 +10,19 @@ from app.services.market_area import WARD_SQL
 
 def spatial_audit() -> dict[str, Any]:
     pois = query(f"""WITH w AS ({WARD_SQL})
-        SELECT p.osm_id, count(w.geo_code) AS matches FROM pois p
-        LEFT JOIN w ON ST_Contains(w.geom,p.geom)
+        SELECT p.osm_id,count(w.geo_code) FILTER(WHERE ST_Contains(w.geom,p.geom)) AS matches,
+        count(w.geo_code) AS covered FROM pois p
+        LEFT JOIN w ON ST_Covers(w.geom,p.geom)
         WHERE p.source_id='osm_pois'
-        GROUP BY p.id,p.osm_id HAVING count(w.geo_code)<>1 ORDER BY p.osm_id""")
+        GROUP BY p.id,p.osm_id HAVING count(w.geo_code) FILTER(WHERE ST_Contains(w.geom,p.geom))<>1 ORDER BY p.osm_id""")
     roads = query(f"""WITH w AS ({WARD_SQL}), touched AS (
         SELECT DISTINCT r.osm_id FROM w JOIN road_segments r ON ST_Intersects(w.geom,r.geom)
         WHERE r.source_id='osm_roads')
         SELECT osm_id FROM road_segments r WHERE source_id='osm_roads'
         AND NOT EXISTS (SELECT FROM touched t WHERE t.osm_id=r.osm_id) ORDER BY osm_id""")
     sites = query(f"""WITH d AS ({DIRECTORY}), w AS ({WARD_SQL})
-        SELECT d.site_id,count(w.geo_code) AS matches FROM d
+        SELECT d.site_id,d.ward_code AS declared_ward,count(w.geo_code) AS matches,
+        array_agg(w.geo_code ORDER BY w.geo_code) FILTER (WHERE w.geo_code IS NOT NULL) AS matched_wards FROM d
         LEFT JOIN w ON ST_Contains(w.geom,d.point_geom)
         WHERE d.point_geom IS NOT NULL AND NOT d.shadowed AND d.review <> 'rejected'
         GROUP BY d.site_id,d.ward_code
@@ -35,6 +37,7 @@ def spatial_audit() -> dict[str, Any]:
     return {
         "loaded": counts,
         "poi_unassigned": sum(r["matches"] == 0 for r in pois),
+        "poi_on_boundary_only": sum(r["matches"] == 0 and r["covered"] > 0 for r in pois),
         "poi_ambiguous": sum(r["matches"] > 1 for r in pois),
         "roads_outside": len(roads),
         "address_conflicts": len(sites),

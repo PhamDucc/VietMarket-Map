@@ -5,7 +5,7 @@ from typing import Any
 
 from app.db.session import query
 from app.repositories.company_index import DIRECTORY
-from app.services.locality import clean
+from app.services.address_parts import fold
 
 TOKENS = {
     "Đồ uống": ("cà phê", "cafe", "coffee", "trà sữa"),
@@ -20,20 +20,25 @@ TOKENS = {
     "Lưu trú": ("khách sạn", "dịch vụ lưu trú"),
 }
 PATTERNS = {
-    key: re.compile(r"\b(?:" + "|".join(map(re.escape, words)) + r")\b") for key, words in TOKENS.items()
+    key: re.compile(r"\b(?:" + "|".join(re.escape(fold(w)) for w in words) + r")\b")
+    for key, words in TOKENS.items()
 }
 
 
 def hint(row: dict[str, Any]) -> dict[str, Any] | None:
-    if row.get("industry"):
+    if (row.get("industry") or "").strip():
         return None
     if row["variants"] > 1:
         return {"basis": "conflict", "suggestion": None, "evidence": None}
     if row["variants"] == 1:
         return {"basis": "registration", "suggestion": row["label"], "evidence": row["reference_site"]}
-    name = clean(row["name"])
+    name = fold(row["name"] or "")
+    if re.search(r"\b(vat lieu|thiet bi|vat tu|dung cu|may moc)\b", name):
+        return None
     found = [(key, m.group()) for key, pattern in PATTERNS.items() if (m := pattern.search(name))]
-    if len(found) != 1:
+    if len(found) > 1:
+        return {"basis": "keyword_conflict", "suggestion": None, "evidence": [word for _, word in found]}
+    if not found:
         return None
     return {"basis": "name_keyword", "suggestion": found[0][0], "evidence": found[0][1]}
 
@@ -43,17 +48,17 @@ def industry_hints(site_id: str | None, limit: int, offset: int) -> dict[str, An
         f"""WITH directory AS ({DIRECTORY}), d AS MATERIALIZED (
         SELECT * FROM directory WHERE NOT shadowed AND review <> 'rejected'
     ), registry AS (
-        SELECT registration_code,count(DISTINCT trim(industry)) AS variants,min(trim(industry)) AS label,
+        SELECT registration_code,count(DISTINCT lower(trim(industry))) AS variants,min(trim(industry)) AS label,
                min(site_id) AS reference_site FROM d
         WHERE registration_code <> '' AND trim(industry) <> '' GROUP BY registration_code
     )
     SELECT site_id,name,ward_code,coalesce(variants,0) AS variants,label,reference_site FROM d
     LEFT JOIN registry USING(registration_code)
     WHERE coalesce(trim(industry),'')='' AND (%s::text IS NULL OR site_id=%s)
-    ORDER BY variants DESC NULLS LAST,site_id""",
+    ORDER BY CASE WHEN variants=1 THEN 0 WHEN variants IS NULL THEN 1 ELSE 2 END,site_id""",
         (site_id, site_id),
     )
-    summary = {"registration": 0, "name_keyword": 0, "conflict": 0, "unknown": 0}
+    summary = {"registration": 0, "name_keyword": 0, "conflict": 0, "keyword_conflict": 0, "unknown": 0}
     results = []
     count = 0
     for row in records:

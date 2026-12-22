@@ -28,7 +28,9 @@ def quality() -> dict[str, Any]:
     ), totals AS (
       SELECT geo_code, grouping(geo_code) AS overall, count(*) AS sites,
         count(point_geom) AS address_sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
-        count(*) FILTER (WHERE coalesce(industry,'')='') AS missing_industry,
+        count(*) FILTER (WHERE coalesce(trim(industry),'')='') AS missing_industry,
+        count(*) FILTER (WHERE state NOT IN ('shadowed','rejected')) AS active_sites,
+        count(*) FILTER (WHERE state NOT IN ('shadowed','rejected') AND coalesce(trim(industry),'')='') AS active_missing_industry,
         count(*) FILTER (WHERE state='verified') AS verified,
         count(*) FILTER (WHERE state='shadowed') AS shadowed,
         count(*) FILTER (WHERE state='rejected') AS rejected,

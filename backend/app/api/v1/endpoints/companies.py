@@ -5,8 +5,9 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
+from app.services.address_parts import unique_names
 from app.services.industry import industry_hints
-from app.services.locality import clean, communes, historic_names, locality
+from app.services.locality import communes, historic_names, locality
 from app.services.market_area import WARD_SQL
 from app.services.pois import BadRequest, parse_bbox
 
@@ -32,10 +33,12 @@ def address_context(site_id: str = Query(min_length=1, max_length=100)) -> dict[
     )
     if not row:
         raise HTTPException(404, "Không tìm thấy hồ sơ")
-    current = {
-        clean(w["name"]): w["geo_code"]
-        for w in query(f"WITH wards AS ({WARD_SQL}) SELECT name,geo_code FROM wards")
-    }
+    current = unique_names(
+        {
+            w["name"]: w["geo_code"]
+            for w in query(f"WITH wards AS ({WARD_SQL}) SELECT name,geo_code FROM wards")
+        }
+    )
     historic = historic_names()
     match = locality(row["address"] or "", current, historic)
     suggested = match[0] if match and match[0] in current.values() else None
@@ -43,8 +46,10 @@ def address_context(site_id: str = Query(min_length=1, max_length=100)) -> dict[
     return {
         **row,
         "suggested_ward": suggested if not conflict else None,
+        "text_ward": suggested,
+        "has_address_point": row["tier"] in ("V", "A", "B", "C", "I", "E"),
         "conflict": conflict,
-        "basis": match[1] if match else None,
+        "basis": match[1] if match and suggested else None,
         "historic_index": bool(historic),
         "requires_confirmation": True,
         "source": "Danh bạ Hà Nội / © OpenStreetMap contributors, ODbL / VN-2025",
@@ -304,9 +309,9 @@ def enrichment(
     rows = query(
         f"""WITH directory AS ({DIRECTORY}), d AS MATERIALIZED (
        SELECT * FROM directory WHERE NOT shadowed AND review <> 'rejected'), reg AS (
-        SELECT registration_code, min(nullif(industry,'')) AS suggested_industry
+        SELECT registration_code, min(nullif(trim(industry),'')) AS suggested_industry
         FROM d WHERE registration_code <> '' GROUP BY registration_code
-        HAVING count(DISTINCT nullif(industry,''))=1
+        HAVING count(DISTINCT nullif(lower(trim(industry)),''))=1
     ), shared AS (
         SELECT address_norm, count(*) AS sites, count(DISTINCT ST_AsBinary(point_geom)) AS positions,
            min(ST_X(point_geom)) AS lng, min(ST_Y(point_geom)) AS lat,
@@ -314,7 +319,7 @@ def enrichment(
         FROM d WHERE address_norm<>'' GROUP BY address_norm
     ), pool AS (
         SELECT d.site_id,d.name,d.address,d.registration_code,d.tier,d.ward_code,d.industry,
-            CASE WHEN coalesce(d.industry,'')='' THEN reg.suggested_industry END AS suggested_industry,
+            CASE WHEN coalesce(trim(d.industry),'')='' THEN reg.suggested_industry END AS suggested_industry,
             coalesce(s.sites,0) AS shared_sites,coalesce(s.positions,0) AS positions,
             CASE WHEN s.positions=1 AND d.point_geom IS NULL AND d.review='pending'
              AND (d.ward_code IS NULL OR d.ward_code=s.point_ward)

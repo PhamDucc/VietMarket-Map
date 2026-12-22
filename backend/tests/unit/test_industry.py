@@ -10,7 +10,9 @@ def test_never_overwrite_or_promote_conflicts():
 
 def test_unambiguous_words_only():
     assert hint(dict(name="SÀN ĐỊA ỐC ABC", variants=0)) == dict(
-        basis="name_keyword", suggestion="Bất động sản", evidence="địa ốc"
+        basis="name_keyword", suggestion="Bất động sản", evidence="dia oc"
     )
-    for name in ["MyCafePro", "Kinh doanh tổng hợp", "Vận tải và Du lịch", ""]:
+    assert hint(dict(name="Vận tải và Du lịch", variants=0))["basis"] == "keyword_conflict"
+    assert hint(dict(name="CA PHE 123", industry=" ", variants=0))["suggestion"] == "Đồ uống"
+    for name in ["MyCafePro", "Kinh doanh tổng hợp", "Vật liệu xây dựng", "Thiết bị y tế", "", None]:
         assert hint(dict(name=name, variants=0)) is None
