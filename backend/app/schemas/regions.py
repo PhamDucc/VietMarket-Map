@@ -40,6 +40,12 @@ class ProfileOut(AreaOverview):
 
 
 class PlaceResult(BaseModel):
+    site_id: str | None = None
+    tier: str | None = None
+    method: str | None = None
+    source: str | None = None
+    address: str | None = None
+    verified: bool = False
     kind: str
     id: str
     geo_code: str | None

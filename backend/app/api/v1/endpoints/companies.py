@@ -160,9 +160,9 @@ def companies(
     args: list[Any] = []
     if q.strip():
         terms.append(
-            "(strpos(unaccent(lower(name)),unaccent(lower(%s)))>0 OR registration_code=%s OR site_id=%s)"
+            "(strpos(unaccent(lower(name)),unaccent(lower(%s)))>0 OR strpos(unaccent(lower(address)),unaccent(lower(%s)))>0 OR registration_code=%s OR site_id=%s)"
         )
-        args.extend([q.strip(), q.strip().replace("-", ""), q.strip()])
+        args.extend([q.strip(), q.strip(), q.strip().replace("-", ""), q.strip()])
     for col, value in (("ward_code", ward), ("kind", kind), ("review", review), ("industry", industry)):
         if value:
             terms.append(col + "=%s")

@@ -50,9 +50,11 @@ def profile(geo_code: str) -> Row | None:
     return r
 
 
-def search_places(q: str, limit: int = 8, kind: str = "region") -> dict[str, Any]:
+def search_places(q: str, limit: int = 8, kind: str = "region", extended: bool = False) -> dict[str, Any]:
     q = q.strip()
-    results = repo.search(q, limit, kind) if q else []
+    results = []
+    if q:
+        results = repo.search(q, limit, kind, True) if extended else repo.search(q, limit, kind)
     message = None
     if q and not results:
         message = (
