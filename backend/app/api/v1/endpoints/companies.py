@@ -5,12 +5,43 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db.session import query, query_one
 from app.repositories.company_index import DIRECTORY
 from app.repositories.layers import feature_page
-from app.services.locality import communes
+from app.services.locality import clean, communes, historic_names, locality
+from app.services.market_area import WARD_SQL
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
 MapTier = Literal["V", "A", "B", "C", "I", "E", "N", "R", "Z"]
+
+
+@router.get("/address-context", summary="Đối chiếu địa bàn cũ và địa chỉ hiện tại theo mã hồ sơ")
+def address_context(site_id: str = Query(min_length=1, max_length=100)) -> dict[str, Any]:
+    row = query_one(
+        f"""WITH d AS ({DIRECTORY})
+        SELECT site_id,address,ward_code,tier FROM d
+        WHERE site_id=%s AND NOT shadowed AND review <> 'rejected'""",
+        (site_id,),
+    )
+    if not row:
+        raise HTTPException(404, "Không tìm thấy hồ sơ")
+    current = {
+        clean(w["name"]): w["geo_code"]
+        for w in query(f"WITH wards AS ({WARD_SQL}) SELECT name,geo_code FROM wards")
+    }
+    historic = historic_names()
+    match = locality(row["address"] or "", current, historic)
+    suggested = match[0] if match and match[0] in current.values() else None
+    conflict = bool(suggested and row["ward_code"] and suggested != row["ward_code"])
+    return {
+        **row,
+        "suggested_ward": suggested if not conflict else None,
+        "conflict": conflict,
+        "basis": match[1] if match else None,
+        "historic_index": bool(historic),
+        "requires_confirmation": True,
+        "source": "Danh bạ Hà Nội / © OpenStreetMap contributors, ODbL / VN-2025",
+        "note": "Tên địa bàn cũ có thể trùng hoặc bị chia tách. Kết quả chỉ để đối chiếu địa bàn.",
+    }
 
 
 @router.get("/communes", summary="Tối đa năm hồ sơ tham khảo mỗi xã Hà Nội")

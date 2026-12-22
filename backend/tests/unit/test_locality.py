@@ -1,4 +1,23 @@
-from app.services.locality import samples
+from app.services.locality import locality, samples
+from pipelines.ward_crosswalk import build
+
+
+def test_old_address_suggests_only_unique_unsplit_ward():
+    from shapely.geometry import box, mapping
+
+    area = box(0, 0, 2, 2)
+    old = [
+        ["xa do", 1, area.wkt],
+        ["xa trung", 2, area.wkt],
+        ["xa trung", 3, area.wkt],
+        ["xa khac", 4, box(0, 0, 3, 2).wkt],
+    ]
+    lookup = build(old, [{"geometry": mapping(area), "properties": {"ma_xa": "00001"}}])
+    assert lookup == {"xa do": "00001"}
+    assert locality("Thôn A, Xã Đô, Huyện B, Hà Nội", {}, lookup) == ("00001", "historic_overlap")
+    assert locality("Xã Đô, Huyện B, Hà Nội", {"xã đô": "00002"}) is None
+    assert locality("Xã Đô, Hà Nội", {"xã đô": "00002"}, lookup) == ("00002", "address_text")
+    assert locality("Xã Đô, Hà Nam", {"xã đô": "00002"}, lookup) is None
 
 
 def test_bounded_examples_keep_unknowns_off_map():
