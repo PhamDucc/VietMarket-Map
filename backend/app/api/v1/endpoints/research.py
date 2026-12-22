@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query
 
 from app.db.session import query_one
+from app.services.competition import compare_supply
 from app.services.demand_evidence import demand_evidence
 from app.services.market_area import WARD_SQL
 from app.services.market_gaps import market_gaps
@@ -25,11 +26,16 @@ def segments(ward: Ward) -> dict[str, Any]:
     row = query_one(
         f"""WITH wards AS ({WARD_SQL}),
     points AS (
-        SELECT p.id,p.category FROM wards w JOIN pois p ON ST_Contains(w.geom,p.geom)
+        SELECT p.id,p.category,nullif(btrim(p.name),'') AS title FROM wards w JOIN pois p ON ST_Contains(w.geom,p.geom)
         WHERE w.geo_code=%s AND p.source_id='osm_pois'
         AND NOT EXISTS (SELECT FROM wards o WHERE o.geo_code<>w.geo_code AND ST_Contains(o.geom,p.geom))
-    ), grouped AS (SELECT category,count(*) AS n FROM points GROUP BY category)
-    SELECT name, population,(SELECT jsonb_object_agg(category,n) FROM grouped) AS counts
+    ), grouped AS (SELECT category,count(*) AS n FROM points GROUP BY category),
+    labels AS (SELECT min(title) AS label,count(*) AS listings FROM points
+        WHERE category='cafe' AND title IS NOT NULL GROUP BY lower(title)
+        ORDER BY listings DESC,label LIMIT 10)
+    SELECT name, population,(SELECT jsonb_object_agg(category,n) FROM grouped) AS counts,
+        (SELECT count(title) FROM points WHERE category='cafe') AS named_cafes,
+        (SELECT jsonb_agg(labels ORDER BY listings DESC,label) FROM labels) AS cafe_labels
     FROM wards WHERE geo_code=%s""",
         (ward, ward),
     )
@@ -55,6 +61,8 @@ def segments(ward: Ward) -> dict[str, Any]:
         "population": pop,
         "observed_pois": sum(counts.values()),
         "observed_cafes": counts.get("cafe", 0),
+        "named_cafes": row["named_cafes"],
+        "cafe_labels": row["cafe_labels"] or [],
         "segments": groups,
         "sources": ["osm_pois", "hn_plan 2025"],
         "note": "Điểm hút khách chỉ gợi ý nhóm có thể hiện diện. Các nhóm có thể chồng nhau. Chưa đo số khách hay tỷ lệ mua.",
@@ -80,7 +88,10 @@ NEEDS = {
 @router.get("/insights")
 def insights(ward: Ward) -> dict[str, Any]:
     base = segments(ward)
-    gap = market_gaps("cafe", ward)["results"][0]
+    markets = market_gaps("cafe")["results"]
+    gap = next((r for r in markets if r["geo_code"] == ward), None)
+    if gap is None:
+        raise HTTPException(404, "Địa bàn không còn trong tập so sánh")
     ideas = []
     for group in base["segments"]:
         if not group["anchors"]:
@@ -102,6 +113,7 @@ def insights(ward: Ward) -> dict[str, Any]:
         "observations": base,
         "demand_evidence": demand_evidence(base),
         "cafe_supply": gap,
+        "competition": compare_supply(gap, markets),
         "supply_status": interpretation,
         "hypotheses": ideas,
         "service_gap_confirmed": None,
