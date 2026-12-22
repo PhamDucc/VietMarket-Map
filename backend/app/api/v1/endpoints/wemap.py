@@ -1,7 +1,10 @@
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.db.session import query, query_one
+from app.repositories.company_index import DIRECTORY
 from app.services.wemap import gateway
 
 router = APIRouter(prefix="/wemap", tags=["wemap"])
@@ -11,3 +14,67 @@ router = APIRouter(prefix="/wemap", tags=["wemap"])
 def status() -> dict[str, Any]:
     """Local budget only. Does not contact WeMap."""
     return gateway().status()
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_strip_whitespace=True)
+    request_wemap: bool = Field(default=False, strict=True)
+
+
+class CompanyAction(Action):
+    site_id: str = Field(min_length=1, max_length=128)
+
+
+@router.get("/queue")
+def queue(limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) -> dict[str, Any]:
+    rows = query(
+        f"""WITH d AS MATERIALIZED ({DIRECTORY}), pending AS (
+       SELECT d.address_norm,min(d.address) AS address,min(d.site_id) AS site_id,count(*) AS sites,
+         count(*) FILTER (WHERE tier='R') AS road_only,
+         count(*) FILTER (WHERE tier IS NULL) AS no_evidence,
+         count(*) FILTER (WHERE tier IN ('C','I','E','N','Z')) AS weak
+       FROM d WHERE review='pending' AND address_norm<>'' AND NOT shadowed
+       AND NOT EXISTS (SELECT FROM d v WHERE v.address_norm=d.address_norm AND v.tier='V')
+       AND NOT EXISTS (SELECT FROM address_candidates c JOIN d s ON s.site_id=c.site_id
+          WHERE s.address_norm=d.address_norm AND c.provider='wemap')
+       GROUP BY d.address_norm
+    ) SELECT site_id,address,sites,road_only,no_evidence,weak,count(*) OVER() AS total_addresses
+    FROM pending ORDER BY sites DESC,road_only DESC,no_evidence DESC,weak DESC,site_id
+    LIMIT %s OFFSET %s""",
+        (limit + 1, offset),
+    )
+    return {"results": rows[:limit], "has_more": len(rows) > limit, "calls": 0}
+
+
+@router.post("/company")
+def company(body: CompanyAction) -> dict[str, Any]:
+    item = query_one(
+        f"""WITH d AS ({DIRECTORY}) SELECT site_id,address,review,shadowed,tier,ward_code,
+       method,source,ST_X(point_geom) AS lng,ST_Y(point_geom) AS lat FROM d WHERE site_id=%s""",
+        (body.site_id,),
+    )
+    if item is None:
+        raise HTTPException(404, "Không tìm thấy hồ sơ")
+    item["verified"] = item["tier"] == "V"
+    saved = query(
+        """SELECT c.label AS address,ST_X(c.geom) AS lng,ST_Y(c.geom) AS lat,
+            'wemap' AS source FROM address_candidates c WHERE site_id=%s AND provider='wemap' ORDER BY id LIMIT 5""",
+        (body.site_id,),
+    )
+    candidates = []
+    reason: str | None = "not_requested"
+    if item["review"] != "pending" or item["shadowed"] or not item["address"]:
+        reason = "not_eligible"
+    elif saved:
+        candidates = saved
+        reason = "saved"
+    elif body.request_wemap:
+        candidates, reason = gateway().search(item["address"])
+    for candidate in candidates:
+        candidate["verified"] = False
+    return {
+        "local": item,
+        "candidates": candidates,
+        "reason": reason,
+        "note": "Đối chiếu địa chỉ đăng ký. Không thay đổi trạng thái duyệt hoặc vị trí đang hiển thị.",
+    }
