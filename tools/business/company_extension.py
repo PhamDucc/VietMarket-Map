@@ -32,7 +32,7 @@ def numbered(name, alias, street, number, osm_number=None):
     return (
         name,
         rf"\b{re.escape(alias)}\b",
-        rf"(?<![\w/.-]){number}\s+(?:(?:duong|pho) )?{road}\s*(?=,|$)",
+        rf"(?<![\w/.,+–-]){number}\s+(?:(?:duong|pho) )?{road}\s*(?=,|$)",
         street,
         number if osm_number is None else osm_number,
     )
@@ -100,7 +100,8 @@ BUILDINGS = {
     ),
 }
 RANGE = r"([1-9]\d*[a-z]?)\s*[-–]\s*([1-9]\d*[a-z]?)"
-ON_STREET = re.compile(r"(?<![\w./-])" + RANGE + r"\s*,?\s+([^,]+)")
+ON_STREET = re.compile(r"(?<![\w./+–-])" + RANGE + r"\s*,?\s+([^,]+)")
+UNIT_END = re.compile(r"\b(?:phòng|tầng|lô|căn|ngõ|ngách|thửa|lầu)\s*(?:số\s*)?$")
 EXCLUDE = re.compile(r"\b(?:thôn|đội|xóm|cụm|km|lô|tổ|khu công nghiệp)\b")
 
 
@@ -162,10 +163,21 @@ class Extension:
         if UNSAFE.search(text) or len(re.findall(r"\bsố(?: nhà)?\s*\d", text)) > 1:
             return None
         if not LANE.search(text):
+            # Never read the tail of a compound house number as a standalone number.
+            text = re.sub(r"(?<=\d)\s*([/–+-])\s*(?=\d)", r"\1", text)
             token = flat(text)
             for oid, (name, alias, pattern, street, number) in BUILDINGS.items():
-                if not (re.search(alias, token) and re.search(pattern, token)):
+                match = re.search(pattern, token)
+                if not match or not re.search(alias, token):
                     continue
+                start = match.start()
+                if re.search(
+                    r"\b(?:phong|tang|lo|can|ngo|ngach|thua|lau)\s*(?:so\s*)?$",
+                    token[:start],
+                ):
+                    return None
+                if token[start].isdigit() and re.search(r"[\w/+.–-]$", token[:start]):
+                    return None
                 obj = self.buildings.get(oid)
                 if not obj or obj[1] != "building" or obj[4] != number:
                     return None
@@ -178,10 +190,7 @@ class Extension:
             ranges = list(ON_STREET.finditer(text))
             if len(ranges) == 1:
                 m = ranges[0]
-                if re.search(
-                    r"\b(?:phòng|tầng|lô|căn|ngõ|ngách|thửa)\s*(?:số\s*)?$",
-                    text[: m.start()],
-                ):
+                if UNIT_END.search(text[: m.start()]):
                     return None
                 street = street_key(m[3])
                 possible = self.ranges.get((m[1], m[2], street), [])
@@ -228,9 +237,18 @@ def eligible(folder):
 
 
 def export(folder, raw, output):
-    if output.resolve() in {
-        (folder / f).resolve() for f in ("company_map.jsonl.gz", "danh_ba_tong_hop.csv")
-    }:
+    inputs = {folder / "company_map.jsonl.gz", folder / "danh_ba_tong_hop.csv"}
+    inputs.update(
+        raw / f
+        for f in (
+            "hanoi_addresses.jsonl.gz",
+            "hanoi_landmarks.jsonl.gz",
+            "hanoi_roads.jsonl.gz",
+            "hanoi_historic_wards.json",
+            "hn_126_danso_2025.geojson",
+        )
+    )
+    if output.resolve() in {p.resolve() for p in inputs}:
         raise ValueError("Choose a separate output file")
     index = Extension(raw)
     counts = Counter()

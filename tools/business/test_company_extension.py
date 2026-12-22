@@ -126,7 +126,20 @@ class ExtensionTests(unittest.TestCase):
         self.idx.buildings[building[0]] = building
         addr = "Tòa AZ Lâm Viên, số 107 đường Nguyễn Phong Sắc" + self.suffix
         self.assertEqual(self.idx.match(addr)["method"], "building_alias")
-        for bad in ["107A", "7", "2107", "8/107", "101-107"]:
+        for bad in [
+            "107A",
+            "7",
+            "2107",
+            "8/107",
+            "101-107",
+            "101 – 107",
+            "101 - 107",
+            "101–107",
+            "8 / 107",
+            "8 + 107",
+            "tầng 107",
+            "phòng số 107",
+        ]:
             self.assertIsNone(self.idx.match(addr.replace("107", bad)))
         building[4] = "107A"
         self.assertIsNone(self.idx.match(addr))
@@ -172,5 +185,10 @@ class ExtensionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             export(self.raw, self.raw, out)
         self.assertEqual(before, out.read_bytes())
-        with self.assertRaises(ValueError):
-            export(self.raw, self.raw, self.raw / "company_map.jsonl.gz")
+        for source in [
+            "company_map.jsonl.gz",
+            "hanoi_addresses.jsonl.gz",
+            "hanoi_landmarks.jsonl.gz",
+        ]:
+            with self.assertRaisesRegex(ValueError, "separate"):
+                export(self.raw, self.raw, self.raw / source)
