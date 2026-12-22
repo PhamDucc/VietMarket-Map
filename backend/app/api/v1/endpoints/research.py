@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, Query
 
 from app.db.session import query_one
+from app.services.demand_evidence import demand_evidence
 from app.services.market_area import WARD_SQL
 from app.services.market_gaps import market_gaps
 from app.services.menu import prices
@@ -99,6 +100,7 @@ def insights(ward: Ward) -> dict[str, Any]:
         interpretation = "below_benchmark" if gap["gap"] > 0 else "at_or_above_benchmark"
     return {
         "observations": base,
+        "demand_evidence": demand_evidence(base),
         "cafe_supply": gap,
         "supply_status": interpretation,
         "hypotheses": ideas,
