@@ -284,6 +284,32 @@
   }
 
   // ---------- khởi tạo bản đồ (bước 1-2 của quy trình tích hợp WeMap) ----------
+  // A blocked base style cannot emit style.load. Leave the SDK once and let
+  // the server render the local map without embedding the browser credential.
+  let styleTimer, leavingSdk = false;
+  function useLocalMap(reason) {
+    if (leavingSdk) return;
+    const target = new URL($("#local-map-link")?.href || "/?map=local", location.origin);
+    target.searchParams.set("reason", reason);
+    leavingSdk = true;
+    state.ready = false;
+    clearTimeout(styleTimer);
+    const previous = state.map;
+    state.map = null;
+    try {
+      previous?.remove();
+    } finally {
+      location.replace(target);
+    }
+  }
+
+  function watchStyle() {
+    clearTimeout(styleTimer);
+    styleTimer = setTimeout(() => {
+      if (!state.ready) useLocalMap("network");
+    }, 18000);
+  }
+
   function initMap() {
     if ($("#local-map")) {
       state.local = window.localCompanyMap(selectArea);
@@ -291,7 +317,7 @@
     }
     if (!$("#map")) return;
     if (!CFG.wemapToken || !window.wemapgl) {
-      showMapError("Không tải được SDK WeMap. Kiểm tra kết nối hoặc dùng chế độ nội bộ không có token.");
+      useLocalMap("sdk");
       return;
     }
     const gl = window.wemapgl;
@@ -299,15 +325,18 @@
     try {
       map = new gl.Map({
         accessToken: CFG.wemapToken,
+        style: "wemap://osm-bright/style.json",
         container: "map",
         center: [105.8, 21.0],
         zoom: 11,
       });
-    } catch (e) {
-      showMapError("Không khởi tạo được bản đồ WeMap: " + e);
+    } catch {
+      useLocalMap("sdk");
       return;
     }
     state.map = map;
+    watchStyle();
+    let geocoderAdded = false;
     // Bước 6: tìm kiếm, đổi style. Bọc try để lỗi plugin không làm hỏng cả bản đồ.
     try {
       map.addControl(new gl.NavigationControl(), "bottom-right");
@@ -317,20 +346,21 @@
         const id = event.target.value;
         if (!["osm-bright", "osm-liberty", "mapbox-bright"].includes(id)) return;
         state.ready = false;
+        watchStyle();
         $("#sdk-status").textContent = "Đang đổi nền WeMap…";
         // Full reload guarantees style.load and reinstalls application sources.
         map.setStyle("wemap://" + id + "/style.json", { diff: false });
       });
-      map.addControl(new gl.WeGeocoder({ provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
-        placeholder: "Tìm địa chỉ..." }), "top-left");
-    } catch (e) {
-      console.warn("Không thêm được plugin WeMap:", e);
+    } catch {
+      console.warn("Không thêm được điều khiển WeMap.");
     }
     map.on("error", (ev) => {
-      if ([401, 403].includes(ev?.error?.status)) {
-        $("#sdk-status").textContent = "WeMap từ chối truy cập. Kiểm tra khóa và tên miền.";
+      if (leavingSdk) return;
+      const status = Number(ev?.error?.status);
+      if ([401, 403, 429].includes(status)) {
+        useLocalMap(String(status));
       } else if (!state.ready) {
-        $("#sdk-status").textContent = "Chưa tải được nền WeMap. Kiểm tra kết nối và hạn mức.";
+        useLocalMap("network");
       }
     });
 
@@ -348,7 +378,20 @@
     map.on("resize", refreshRoads);
     // Bước 3-4: Source + Layer, tô màu bằng expressions. Thêm lại sau mỗi lần đổi style.
     map.on("style.load", () => {
+      if (leavingSdk) return;
+      clearTimeout(styleTimer);
       $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
+      if (!geocoderAdded) {
+        try {
+          map.addControl(new gl.WeGeocoder({
+            provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
+            placeholder: "Tìm địa chỉ...",
+          }), "top-left");
+          geocoderAdded = true;
+        } catch {
+          $("#sdk-status").textContent += " Tìm kiếm WeMap chưa sẵn sàng.";
+        }
+      }
       ensureLayers(map);
       if (!map.getSource("hanoi-streets")) {
         map.addSource("hanoi-streets", { type: "geojson", data: roads });

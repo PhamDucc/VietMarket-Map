@@ -160,6 +160,15 @@ dd small, .dl-row small { color: var(--muted); font-weight: 400; }
 
 .banner { position: absolute; z-index: 5; top: 0; left: 0; right: 0; background: var(--bad); color: #fff; padding: 8px 14px; font-size: 13px; text-align: center; }
 .banner code { background: rgba(255, 255, 255, 0.2); color: #fff; }
+#fallback-status {
+  color: #17473d;
+  background: #ebf6f2;
+  border-left: 3px solid #14735b;
+  padding: 9px 11px;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .legend { position: absolute; z-index: 4; left: 12px; bottom: 36px; background: rgba(255, 255, 255, 0.95); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; max-width: 250px; font-size: 12px; }
 .legend p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
 .legend-rows { margin-top: 6px; display: grid; gap: 2px; }

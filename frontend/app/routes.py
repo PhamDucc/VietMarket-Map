@@ -37,6 +37,16 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 Html = HTMLResponse
 
 
+DEFAULT_FALLBACK_STATUS = "Đang dùng bản đồ nội bộ theo yêu cầu (không gọi WeMap)."
+FALLBACK_REASONS: dict[str, str] = {
+    "401": "WeMap báo lỗi xác thực (401). Đang dùng bản đồ nội bộ.",
+    "403": "WeMap từ chối truy cập (403). Kiểm tra quyền và tên miền của khóa. Đang dùng bản đồ nội bộ.",
+    "429": "WeMap đã chạm giới hạn truy cập (429). Đang dùng bản đồ nội bộ.",
+    "network": "Không kết nối được tới dịch vụ WeMap. Đang dùng bản đồ nội bộ.",
+    "sdk": "Không tải hoặc khởi tạo được WeMap SDK. Đang dùng bản đồ nội bộ.",
+}
+
+
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     meta: dict[str, Any] | None = None
@@ -46,8 +56,18 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     except BackendError as e:  # backend hoặc cơ sở dữ liệu chưa sẵn sàng: vẫn hiện trang và báo lỗi rõ
         log.warning("Không đọc được dữ liệu tổng quát: %s", e)
         backend_error = str(e).splitlines()[0]
+    raw_token = settings.wemap_access_token.strip()
+    force_local = request.query_params.get("map") == "local"
+    has_token = bool(raw_token) and not force_local
+    token = raw_token if has_token else ""
+    companies_mode = request.query_params.get("companies")
+    local_map_url = (
+        f"/?map=local&companies={companies_mode}" if companies_mode in ("all", "off") else "/?map=local"
+    )
+    reason = request.query_params.get("reason", "")
+    fallback_status = FALLBACK_REASONS.get(reason, DEFAULT_FALLBACK_STATUS) if force_local else None
     app_config = {
-        "wemapToken": settings.wemap_access_token,
+        "wemapToken": token,
         "apiBase": "/api/v1",  # proxy của frontend, xem api_proxy()
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
@@ -59,12 +79,16 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         {
             "meta": meta,
             "backend_error": backend_error,
-            "has_token": bool(settings.wemap_access_token),
+            "has_token": has_token,
+            "force_local": force_local,
+            "local_map_url": local_map_url,
+            "fallback_status": fallback_status,
             "app_config": app_config,
             "weights": meta["weights"] if meta else {},
             "weight_labels": meta["weight_labels"] if meta else {},
             "weight_short": meta["weight_short_labels"] if meta else {},
         },
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

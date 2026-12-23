@@ -5,7 +5,7 @@ import base64
 import hashlib
 import tarfile
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi.testclient import TestClient
 from playwright.sync_api import Route, sync_playwright
@@ -22,6 +22,10 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
     try:
         with TestClient(app, base_url=origin) as client:
             html = client.get("/?companies=all").text
+            fallback = {
+                code: client.get(f"/?companies=all&map=local&reason={code}").text
+                for code in ("401", "403", "429", "network", "sdk")
+            }
     finally:
         app.dependency_overrides.pop(get_settings, None)
     assets = {}
@@ -35,6 +39,7 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
             assets["https://unpkg.com/wemap-gl-js@0.0.4/" + name] = asset
     styles = []
     errors = []
+    failure = ""
     cors = {"Access-Control-Allow-Origin": "*"}
 
     def route(r: Route) -> None:
@@ -42,15 +47,32 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
         parts = urlsplit(url)
         if url == origin + "/?companies=all":
             r.fulfill(body=html, content_type="text/html; charset=utf-8")
+        elif url.startswith(origin + "/?map=local"):
+            params = parse_qs(parts.query)
+            reason = params.get("reason", [""])[0]
+            if reason not in fallback or params.get("companies") != ["all"]:
+                errors.append("Invalid recovery URL")
+                r.abort()
+                return
+            r.fulfill(body=fallback[reason], content_type="text/html; charset=utf-8")
         elif url.startswith((origin + "/static/", origin + "/api/v1/")):
             r.continue_()
         elif url in assets:
+            if failure == "sdk" and url.endswith(".js"):
+                r.abort()
+                return
             mime = "application/javascript" if url.endswith(".js") else "text/css"
             r.fulfill(body=assets[url], content_type=mime, headers=cors)
         elif parts.hostname == "apis.wemap.asia" and (
             parts.path == "/" or parts.path.endswith("/style.json")
         ):
             styles.append(parts.path)
+            if failure:
+                if failure == "network":
+                    r.abort()
+                else:
+                    r.fulfill(status=int(failure), body="denied", headers=cors)
+                return
             layer = {"id": "background", "type": "background"}
             r.fulfill(json={"version": 8, "sources": {}, "layers": [layer]}, headers=cors)
         else:
@@ -103,6 +125,21 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
             page.wait_for_function("()=>document.querySelector('#sdk-status').textContent.includes('Đã nạp')")
             page.wait_for_function(alleys)
             assert len(styles) == 3 and not errors, errors
+            for failure in ("403", "401", "429", "network", "sdk"):
+                styles.clear()
+                page.goto(origin + "/?companies=all", wait_until="commit")
+                page.wait_for_selector("#fallback-status")
+                page.wait_for_selector("#local-dots circle", state="attached")
+                assert parse_qs(urlsplit(page.url).query)["reason"] == [failure], page.url
+                assert page.evaluate("window.APP_CONFIG.wemapToken === ''")
+                assert str(actual["point_sites"]) in page.inner_text("#company-status")
+                if failure == "403":
+                    page.check("#roads-enabled")
+                    page.select_option("#roads-mode", "alley")
+                    page.select_option("#company-ward", "00166")
+                    page.wait_for_selector("#local-roads path.alley", state="attached")
+                assert len(styles) == (0 if failure == "sdk" else 1) and not errors, errors
+                print("Local recovery", failure, "OK · style requests", len(styles))
         finally:
             browser.close()
 

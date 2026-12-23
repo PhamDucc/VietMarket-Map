@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api_client import BackendClient, get_api
+from app.config import Settings, get_settings
 from app.main import app
 
 META = {
@@ -108,6 +109,22 @@ def test_index_when_backend_down_still_renders(down):
     r = down.get("/")
     assert r.status_code == 200
     assert "Không kết nối được backend" in r.text
+
+
+def test_wemap_configuration_isolated_from_local_mode(client):
+    opts = Settings(_env_file=None, wemap_access_token="  offline-test-only  ")
+    app.dependency_overrides[get_settings] = lambda: opts
+    page = client.get("/?companies=off&ignored=sensitive-param")
+    assert "no-store" in page.headers["cache-control"]
+    assert 'href="/?map=local&amp;companies=off"' in page.text
+    assert "sensitive-param" not in page.text and '"offline-test-only"' in page.text
+    assert "wemap-gl.js" in page.text
+    local = client.get("/?map=local&companies=off&reason=403").text
+    assert "offline-test-only" not in local and "wemap-gl" not in local
+    assert "local-map.js" in local and "Chưa có token" not in local and "(403)" in local
+    assert "untrusted-value" not in client.get("/?map=local&reason=untrusted-value").text
+    opts.wemap_access_token = "    "
+    assert "wemap-gl" not in client.get("/").text
 
 
 def test_htmx_partial_when_backend_down_shows_error(down):
