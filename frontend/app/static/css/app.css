@@ -38,6 +38,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #local-areas path { stroke: #82918c; stroke-width: .8; }
 #local-areas path:hover, #local-areas path.selected { stroke: var(--roast); stroke-width: 2.5; }
 #local-pois, #local-lines { pointer-events: none; }
+#local-roads path { vector-effect: non-scaling-stroke; stroke: #536873; stroke-width: 1.35; }
+#local-roads path.alley { stroke: #bf4a0c; stroke-width: 1.9; }
+#local-roads path:hover { stroke-width: 4; }
+#roads-mode, #roads-query { margin-top: 6px; }
 #local-dots circle { r: var(--pin, 200px); stroke: #fff; stroke-width: .5; cursor: pointer; }
 #local-dots circle.shared, #local-dots circle.sample { r: var(--shared, 300px); }
 #local-dots circle.sample { stroke: #93355f; stroke-width: 2.5; }

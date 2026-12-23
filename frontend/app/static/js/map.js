@@ -334,11 +334,33 @@
       }
     });
 
+    let roads = EMPTY;
+    const roadViewport = window.createRoadLayer((data) => {
+      roads = data;
+      if (state.ready) map.getSource("hanoi-streets")?.setData(data);
+    });
+    function refreshRoads() {
+      if (!state.ready) return;
+      const b = map.getBounds();
+      roadViewport([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+    }
+    map.on("moveend", refreshRoads);
+    map.on("resize", refreshRoads);
     // Bước 3-4: Source + Layer, tô màu bằng expressions. Thêm lại sau mỗi lần đổi style.
     map.on("style.load", () => {
       $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
       ensureLayers(map);
+      if (!map.getSource("hanoi-streets")) {
+        map.addSource("hanoi-streets", { type: "geojson", data: roads });
+        map.addLayer({ id: "hanoi-streets", type: "line", source: "hanoi-streets",
+          paint: {
+            "line-width": ["case", ["get", "alley"], 2, 1.3],
+            "line-color": ["case", ["get", "alley"], "#bf4a0c", "#536873"]
+          }
+        }, "pois-circle");
+      }
       state.ready = true;
+      refreshRoads();
       updateAreas(); updatePois(); updateDraw();
       fitToData();
     });

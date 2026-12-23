@@ -51,10 +51,18 @@ def layer(
     group: list[str] | None,
     limit: int,
     offset: int,
+    *,
+    alley: bool = False,
 ) -> dict[str, Any]:
     terms, args = filters(bbox, ward, q)
     if kind == "roads":
-        sql = """SELECT t.osm_id id,t.name,t.highway,t.access,t.foot,t.oneway,t.service,t.source_id,t.observed_at,t.geom FROM road_segments t"""
+        # Preserve diacritics here: Ngô Quyền is a street, not a named ngõ.
+        is_alley = """(coalesce(t.service='alley',false) OR
+            lower(trim(coalesce(t.name,''))) ~ '^(ngõ|ngách|hẻm|kiệt)([[:space:]]|$|[0-9])')"""
+        sql = f"""SELECT t.osm_id id,t.name,t.highway,t.access,t.foot,t.oneway,t.service,
+                  t.source_id,t.observed_at,t.geom,{is_alley} AS alley FROM road_segments t"""
+        if alley:
+            terms.append(is_alley)
         category = "t.highway"
     else:
         sql = "SELECT t.id,t.name,t.category,t.verified,t.source_id,t.observed_at,t.geom FROM pois t"
