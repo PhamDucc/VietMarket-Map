@@ -25,6 +25,34 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .panel.right { border-left: 1px solid var(--line); padding-top: 0; }
 .stage { position: relative; min-width: 0; }
 .map-canvas { position: absolute; inset: 0; }
+#local-map { height: 100%; display: grid; grid-template-rows: auto minmax(0,1fr) auto; background: #e8efed; }
+#local-map svg { width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#local-map svg:active { cursor: grabbing; }
+.local-toolbar, .local-caption {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px; background: var(--panel);
+}
+.local-toolbar strong, .local-caption strong { margin-right: auto; }
+.local-toolbar button { min-width: 32px; min-height: 32px; }
+.local-caption span { font-size: 11px; color: var(--muted); }
+#local-areas path, #local-dots circle, #local-lines path { vector-effect: non-scaling-stroke; }
+#local-areas path { stroke: #82918c; stroke-width: .8; }
+#local-areas path:hover, #local-areas path.selected { stroke: var(--roast); stroke-width: 2.5; }
+#local-pois, #local-lines { pointer-events: none; }
+#local-dots circle { r: var(--pin, 200px); stroke: #fff; stroke-width: .5; cursor: pointer; }
+#local-dots circle.shared, #local-dots circle.sample { r: var(--shared, 300px); }
+#local-dots circle.sample { stroke: #93355f; stroke-width: 2.5; }
+#local-dots circle:hover { stroke: var(--ink); stroke-width: 2; }
+#local-popup {
+  position: absolute; z-index: 5; right: 10px; top: 64px; width: min(360px, 92%); max-height: 50%;
+  overflow: auto; overflow-wrap: anywhere; padding: 12px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--panel); box-shadow: 0 3px 20px #24352930;
+}
+#local-popup button { position: sticky; top: 0; }
+.stage:has(#local-map) .legend { bottom: 68px; max-width: 185px; pointer-events: none; }
+.stage:has(#local-map) .legend p { display: none; }
+@media (max-width: 600px) {
+  .stage:has(#local-map) .legend { font-size: 10px; padding: 5px; max-width: 120px; }
+}
 
 .brand { font-size: 20px; margin: 0; letter-spacing: -0.01em; color: var(--roast); }
 .company-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }

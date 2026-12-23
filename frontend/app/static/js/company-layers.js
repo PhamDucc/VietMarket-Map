@@ -167,7 +167,7 @@
         properties: { key, area: tier === "D", color: colors[category], count: items.length },
       });
     }
-    draw(groups, dots, [...routes.values()], [...segmentRoutes.values()]);
+    draw(groups, dots, [...routes.values()], [...segmentRoutes.values()], siteIds.size);
     fill(list, visible);
     status.textContent =
       addresses.size +
@@ -285,7 +285,17 @@
       load();
     });
   }
-  search.addEventListener("input", render);
+  let searchTimer;
+  search.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(render, 130);
+  });
+  window.installLocalCompanyLayers = (paint) => {
+    draw = (groups, dots, lines, segments, sites = 0) => {
+      paint(dots, lines, segments, sites, ward.value, (key, target) => fill(target, groups.get(key) || []));
+    };
+    render();
+  };
   window.installCompanyLayers = (map, gl, drawing) => {
     let groups,
       ready = false,

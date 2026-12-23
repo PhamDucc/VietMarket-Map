@@ -28,6 +28,33 @@ def accept(page: Page, url: str) -> None:
     def data(path: str):
         return page.evaluate("p=>fetch('/api/v1/companies/'+p).then(r=>r.json())", path)
 
+    actual = data("references/coverage")["summary"]
+    page.wait_for_function(
+        """n => document.querySelectorAll('#local-dots circle:not(.sample)').length === n
+        && document.querySelectorAll('#local-areas path').length === 126""",
+        arg=actual["positions"],
+    )
+    assert f"{actual['point_sites']} hồ sơ có điểm" in page.locator("#company-status").inner_text()
+    poi = page.locator("input[name=cat]").first
+    page.route("**/api/v1/pois?*", lambda route: route.fulfill(status=503, body="offline"))
+    poi.check()
+    page.locator("#poi-error").wait_for(state="visible")
+    assert page.locator("#local-dots circle:not(.sample)").count() == actual["positions"]
+    poi.uncheck()
+    page.unroute("**/api/v1/pois?*")
+    poi.check()
+    page.locator("#poi-error").wait_for(state="hidden")
+    assert page.locator("#local-pois path").first.get_attribute("d")
+    poi.uncheck()
+    for level, size in (("tinh", 34), ("quoc_gia", 1), ("xa_phuong", 126)):
+        page.select_option("#area-level", level)
+        assert page.locator("#local-areas path").count() == size
+    page.locator("#local-dots circle.shared").last.dispatch_event("click")
+    assert page.locator("#local-popup p").count() >= 2
+    page.click("#company-clear")
+    assert not page.locator("#local-popup").is_visible()
+    assert not page.locator("#local-dots circle").count()
+
     count = data("map/coverage?include_extended=true")["summary"]["address_sites"]
     one = data("map?limit=1")["features"][0]["properties"]["site_id"]
     entrances = data("guides/coverage?tier=G")["distinct_sites"]
@@ -109,7 +136,7 @@ def accept(page: Page, url: str) -> None:
     page.click("#company-samples summary")
     assert sample["samples"][0]["name"] in page.locator("#company-samples").text_content()
     page.fill("#company-query", sample["samples"][0]["site_id"])
-    assert page.evaluate("demo.sources['company-points'].data.features.length") == 0
+    page.wait_for_function("() => demo.sources['company-points'].data.features.length === 0")
     assert sample["samples"][0]["name"] in page.locator("#company-samples").text_content()
     page.fill("#company-query", "")
     page.select_option("#company-ward", "")
