@@ -1,10 +1,29 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
+## Anh/110–116 · Nền WeMap, đường ngõ và độ tin cậy của dữ liệu
+
+Trên máy đã nạp bộ Hà Nội Anh/108, cập nhật mã từ `main` và dựng lại backend cùng frontend. Dùng đúng dự án Docker Compose và volume PostGIS hiện tại. Đợt này không có migration, không cần nạp lại dữ liệu. Số liệu bên dưới lấy từ bản cục bộ ngày 23/12/2026. Kho Git không chứa cơ sở dữ liệu hoặc khóa.
+
+### Kiểm tra nhanh trên giao diện
+
+1. Mở [bản đồ](http://127.0.0.1:8080/). Khi cần dùng nền WeMap, cấu hình `WEMAP_ACCESS_TOKEN` cho riêng frontend trong môi trường cục bộ rồi tạo lại container frontend. Dùng khóa được phép hiển thị phía trình duyệt và giới hạn theo tên miền nếu tài khoản hỗ trợ. Không gửi khóa qua chat, URL hoặc Git. Thiếu khóa thì dùng bản đồ SVG nội bộ. Hộp chọn nền bằng chữ tránh tải trước ảnh mẫu. Nạp nền, đổi nền, kéo bản đồ và tra địa chỉ bằng dịch vụ WeMap có thể tiêu quota.
+2. Bật **Hiện đường trong vùng nhìn**, chọn **Ngõ, ngách và hẻm** rồi chọn xã/phường, ví dụ mã `00166`. Đoạn ngõ màu cam, đường khác màu xám. Chuyển sang **Trục đường chính**, thử tìm tên và thu nhỏ. Lớp OSM lấy từ PostGIS trên cả hai chế độ. Khung nhìn phải rộng và cao tối đa 0,13° để tránh tải cả 208.148 đoạn. Số đoạn phụ thuộc kích thước màn hình. Đường không tên, không có nhãn ngõ có thể chỉ xuất hiện ở **Tất cả đường**.
+3. **Hiện toàn thành phố** cho 8.081 hồ sơ trên 4.214 vị trí ở 126 xã/phường. Trong đó 3.340 hồ sơ có điểm địa chỉ với nhiều mức chắc chắn, 4.741 chỉ có chỉ dẫn hoặc mốc. **Chỉ đã duyệt (V)** có 51 hồ sơ. **Đã duyệt và OSM mức A** có 1.378 hồ sơ, gồm 1.327 điểm OSM chưa duyệt. Không dùng điểm chỉ dẫn để suy ra vị trí trụ sở hay đếm đối thủ tại một mặt bằng.
+4. Vào [Studio](http://127.0.0.1:8080/studio) → **Doanh nghiệp**. Kết hợp lọc nguồn ngành với độ tin cậy và tìm kiếm. Trong 19.468 hồ sơ sau khi bỏ hồ sơ bị loại hoặc che trùng, 1.693 có ngành từ danh bạ, 80 từ hồ sơ công khai, 11 từ cùng mã đăng ký, 5.129 gợi ý theo tên, 512 tên đa nghĩa và 12.043 chưa rõ. Không ghi gợi ý đè lên ngành gốc. Có 521 hồ sơ cần đối chiếu vị trí. Cờ cảnh báo xuất hiện khi điểm nằm ngoài hoặc thiếu ranh giới, cách đoạn đường đối chiếu trên 60 m, hoặc cùng địa chỉ có độ lệch trên 30 m theo một trục. Khoảng cách trống nghĩa là thiếu đoạn đường để đo. Các cờ chỉ phục vụ rà soát.
+5. Trong **Nhu cầu & giá**, so chỉ số khi trọng số dân số là 40%, 60% và 80%, phần còn lại dành cho POI bổ trợ. Với cà phê, xem 14 giá niêm yết thuộc 4 nhóm món từ 5 thương hiệu. Giá menu không đo mức sẵn lòng chi. Chỉ nhập số đơn tổng hợp cùng ngành, cùng tháng theo từng dòng `mã_xã_5_chữ_số,tổng_đơn`, một dòng mỗi xã. Không nhập thông tin cá nhân. Thiếu dữ liệu khác với 0 đơn. Spearman cần ít nhất 5 cặp hợp lệ và cả hai dãy có biến thiên. Kết quả phản ánh tương quan thứ hạng, không chứng minh nguyên nhân. PDF/XLSX phân biệt toàn mẫu với các địa bàn được xuất. Bản cài không kèm đơn hàng thực tế.
+
+### Hợp đồng API và kiểm thử
+
+- `GET /api/v1/roads?bbox=105.79,21.01,105.83,21.04&alley=true&limit=1500&offset=0` trả GeoJSON, có `properties.alley`. Lọc thêm bằng `q`, `highway`. Thứ tự bbox là tây, nam, đông, bắc. Giao diện chờ 250 ms khi di chuyển, hủy yêu cầu cũ và giới hạn 6.000 đoạn. Nếu bị cắt, thu nhỏ vùng truy vấn. Ghi công © OpenStreetMap contributors, ODbL.
+- `GET /api/v1/studio/verification?accuracy=check&budget=0&limit=20` trả `location_counts`, `industry_sources` cho toàn danh bạ và `matched` cho kết quả lọc. Các giá trị `accuracy` gồm `verified, strong, estimate, check, guide, missing`. Thử thêm `basis=name_keyword`. Tra cứu và hàng đợi xác thực đều chạy nội bộ. Cờ `check` được xét trước nhóm độ tin cậy. Nút lọc trên bản đồ dựa vào tầng gốc.
+- `POST /api/v1/studio/dashboard` với `{"category":"cafe"}` trả `wards[].sensitivity`, `validation`, `prices.groups`. Khi đổi ngành, xóa mẫu đơn cũ. Báo cáo có mục **Độ nhạy** và **Phương pháp**.
+- Từ thư mục `frontend` có Playwright và Chrome, dùng bộ Hà Nội đầy đủ, để trống khóa. Chạy `python -m tests.accept_roads --channel chrome` và `python -m tests.accept_evidence --channel chrome`. Để thử SDK cục bộ, đặt `BACKEND_URL` trỏ tới backend đang chạy, sau đó chạy `python -m tests.accept_sdk <đường-dẫn-gói-wemap-gl-js-0.0.4.tgz> --channel chrome`. Bài này kiểm tra SRI, chạy SDK thật với kiểu nền thử, chặn mạng ngoài và kiểm tra giữ lớp khi đổi nền. Việc xác nhận khóa và tải ô bản đồ trực tuyến là bước riêng.
+
 ## Bản Anh/109 · Kiểm tra trên trang chính
 
 Sau khi nạp đủ dữ liệu Hà Nội, mở [trang chính](http://127.0.0.1:8080/). Các lớp doanh nghiệp tự bật khi có bộ địa giới Hà Nội đầy đủ. Chọn **Tắt hết** hoặc mở [bản đồ không bật sẵn doanh nghiệp](http://127.0.0.1:8080/?companies=off) để kiểm tra từng lớp. **Hiện toàn thành phố** trở về các xã, phường. Dùng ô **Địa giới** để xem riêng cấp xã, cấp tỉnh hoặc cả nước.
 
-Khi chưa cấu hình token, trang vẽ các lớp địa giới và điểm bằng SVG từ API nội bộ. Nhấp điểm để xem hồ sơ cùng vị trí, lọc xã hoặc kéo để di chuyển. Bật POI theo nhu cầu. Chế độ này không có nền đường WeMap, tìm kiếm WeMap hay vẽ vùng tự do. Các tiện ích HTMX vẫn phụ thuộc CDN. Cấu hình token sẽ dùng SDK WeMap và có thể phát sinh lượt sử dụng. Chỉ chạy kiểm tra `python -m tests.accept_guides http://127.0.0.1:8080` từ thư mục frontend trên bộ Hà Nội đầy đủ khi để trống token. Bài thử kiểm tra SVG thật và mô phỏng giao diện lập trình SDK có chặn mạng ngoài.
+Khi chưa cấu hình token, trang vẽ địa giới, đường và điểm bằng SVG từ API nội bộ. Nhấp điểm để xem hồ sơ cùng vị trí, lọc xã hoặc kéo để di chuyển. Bật POI theo nhu cầu. Chế độ này không có nền WeMap, tìm kiếm WeMap hay vẽ vùng tự do. Các tiện ích HTMX vẫn phụ thuộc CDN. Chỉ chạy kiểm tra `python -m tests.accept_guides http://127.0.0.1:8080` từ thư mục frontend trên bộ Hà Nội đầy đủ khi để trống token. Bài thử kiểm tra SVG thật và mô phỏng giao diện lập trình SDK có chặn mạng ngoài.
 
 ## Bản Anh/104–108
 
