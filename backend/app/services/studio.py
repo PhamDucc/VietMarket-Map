@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.db.session import query
 from app.services.market_area import WARD_SQL, Category, check_center, metrics
 from app.services.menu import prices
+from app.services.order_validation import order_validation
 from app.services.segments import segments
 
 
@@ -129,6 +130,14 @@ def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
         pop = r["population"]
         base = 60 * pop / peak_pop + 40 * r["signals"] / peak_signal if pop and r["pois"] else None
         r["demand"] = round(base, 1) if base is not None else None
+        r["sensitivity"] = (
+            {
+                "population_40": round(40 * pop / peak_pop + 60 * r["signals"] / peak_signal, 1),
+                "population_80": round(80 * pop / peak_pop + 20 * r["signals"] / peak_signal, 1),
+            }
+            if base is not None
+            else None
+        )
         r["with_orders"] = (
             round(0.7 * base + 30 * r["orders"] / peak_orders, 1)
             if base is not None and r["orders"] is not None and peak_orders > 0
@@ -139,6 +148,7 @@ def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "category": study.category,
         "period": study.period,
         "coverage": len(orders),
+        "validation": order_validation(rows),
         "comparable": peak_orders > 0,
         "complete": len(rows) == 126 and all(r["population"] for r in rows),
         "method": "Chỉ số tương đối 60% dân số và 40% POI bổ trợ, chuẩn hóa theo cực đại từng biến. Nếu có đơn, cột riêng kết hợp 70% chỉ số và 30% số đơn cùng tháng trong mẫu. Không phải doanh số hay khảo sát.",

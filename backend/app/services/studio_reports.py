@@ -15,6 +15,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
+from app.services.order_validation import order_validation
 from app.services.studio import Comparison, Input, Study, compare, dashboard
 
 
@@ -64,6 +65,16 @@ def tables(report: Report) -> dict[str, Table]:
     ]
     areas.extend([[r[k] for k in fields] for r in selected])
     result: dict[str, Table] = {"Địa bàn": areas}
+    result["Độ nhạy"] = [["Mã", "Địa bàn", "40% dân số", "60% dân số", "80% dân số"]] + [
+        [
+            r["ward"],
+            r["name"],
+            (r.get("sensitivity") or {}).get("population_40"),
+            r["demand"],
+            (r.get("sensitivity") or {}).get("population_80"),
+        ]
+        for r in selected
+    ]
     if report.comparison:
         plan = report.comparison
         if plan.category != report.study.category:
@@ -131,6 +142,18 @@ def tables(report: Report) -> dict[str, Table]:
             "POI cùng ngành là dấu hiệu cạnh tranh. Dân số trong bán kính phân bổ theo diện tích. Không phải doanh số.",
         ],
     ]
+    validation = order_validation(selected)
+    rho = validation["rho"] if validation["rho"] is not None else "chưa xác định"
+    result["Phương pháp"].extend(
+        [
+            ["Độ nhạy", "Thay trọng số dân số 40%, 60%, 80%. Trọng số còn lại dành cho POI bổ trợ."],
+            [
+                "Đối chiếu đơn",
+                f"Trong các địa bàn xuất báo cáo có {validation['n']} cặp hợp lệ. Spearman = {rho}.",
+            ],
+            ["Giới hạn mẫu", validation["note"]],
+        ]
+    )
     return result
 
 

@@ -182,6 +182,11 @@ function renderSignal() {
   const box = $("signals");
   box.replaceChildren(
     el("strong", fmt(r.demand) + " / 100"),
+    el("p", r.sensitivity
+      ? "Nếu trọng số dân số là 40% hoặc 80%, chỉ số lần lượt là " +
+        fmt(r.sensitivity.population_40) + " và " + fmt(r.sensitivity.population_80) +
+        ". Phần còn lại tính theo POI bổ trợ."
+      : "Thiếu dân số hoặc POI để so sánh các trọng số."),
     el("p", "Chỉ số kết hợp đơn hàng  " + fmt(r.with_orders)),
   );
   for (const [key, n] of Object.entries(r.segments))
@@ -193,6 +198,14 @@ function renderPrices() {
   if (!data?.prices) return;
   const price = $("price").valueAsNumber;
   const items = data.prices.groups.flatMap((g) => g.items).sort((a, b) => a.vnd - b.vnd);
+  const families = { black_coffee: "Cà phê đen", milk_coffee: "Cà phê sữa",
+    bac_xiu: "Bạc xỉu", milk_coffee_special: "Cà phê sữa đặc biệt" };
+  table("price-groups",
+    ["Nhóm món", "Số mẫu", "Thấp nhất (đ)", "Trung vị (đ)", "Cao nhất (đ)", "Số món ≤ giá dự kiến"],
+    data.prices.groups.map((g) => [
+      families[g.family] || g.family, g.sample_size, g.min_vnd, g.median_vnd, g.max_vnd,
+      price > 0 ? g.items.filter((item) => item.vnd <= price).length : null,
+    ]));
   table(
     "prices",
     ["Thương hiệu", "Sản phẩm", "Giá (đ)", "Chênh lệch (đ)", "Ngày tra"],
@@ -242,6 +255,10 @@ async function refresh(next = study) {
     }),
   );
   $("method").textContent = data.method;
+  const validation = data.validation;
+  $("validation").textContent = validation.n + " / " + rows.length + " địa bàn đủ dữ liệu. " +
+    (validation.rho == null ? "" : "Spearman = " + validation.rho.toLocaleString("vi-VN", { maximumFractionDigits: 4 }) + ". ") +
+    validation.note;
   const ward = $("ward").value;
   $("ward").replaceChildren(...rows.map((r) => new Option(r.name + " · " + r.ward, r.ward)));
   if (rows.some((r) => r.ward === ward)) $("ward").value = ward;
