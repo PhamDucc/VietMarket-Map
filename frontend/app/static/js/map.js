@@ -25,7 +25,7 @@
     pois: null,
     indicator: CFG.defaultIndicator || "cafe_density",
     opacity: Number(($("#opacity") || {}).value || 0.75),
-    visibleCats: CATS.map((c) => c.id),
+    visibleCats: $$('input[name="cat"]:checked').map((el) => el.value),
     selected: null,
     breaks: [],
     drawing: false,
@@ -134,7 +134,7 @@
     const note = document.createElement("p");
     note.textContent = ind.note;
     const src = document.createElement("p");
-    src.textContent = "© WeMap · © OpenStreetMap contributors. Số liệu từ dữ liệu mở có thể thiếu hoặc lệch.";
+    src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors. Số liệu từ dữ liệu mở có thể thiếu hoặc lệch.";
     el.append(title, unit, rows, note, src);
     el.hidden = false;
   }
@@ -181,6 +181,7 @@
   function updateAreas() {
     const { fc, missing } = areasWithValue();
     renderLegend(missing);
+    if (state.local) state.local.areas(fc, state.breaks, classColors(state.breaks.length), NO_DATA, state.opacity);
     const map = state.map;
     if (!state.ready) return;
     const src = map.getSource("areas");
@@ -189,6 +190,7 @@
   }
 
   function updatePaint() {
+    if (state.local) state.local.highlight(state.selected, state.opacity);
     const map = state.map;
     if (!state.ready || !map.getLayer("areas-fill")) return;
     map.setPaintProperty("areas-fill", "fill-color", fillExpression(state.breaks));
@@ -197,6 +199,7 @@
   }
 
   function updatePois() {
+    if (state.local) state.local.pois(state.pois || EMPTY, state.visibleCats, CATS);
     const map = state.map;
     if (!state.ready) return;
     const src = map.getSource("pois");
@@ -239,6 +242,7 @@
     if (window.htmx) {
       htmx.ajax("GET", "/ui/regions/" + encodeURIComponent(code) + "/profile", { target: "#profile" });
     }
+    if (opts.fly && state.local) state.local.fit(code);
     if (opts.fly && state.map) {
       let center = opts.center;
       if (!center && state.areas) {
@@ -281,7 +285,15 @@
 
   // ---------- khởi tạo bản đồ (bước 1-2 của quy trình tích hợp WeMap) ----------
   function initMap() {
-    if (!CFG.wemapToken || !window.wemapgl || !$("#map")) return;
+    if ($("#local-map")) {
+      state.local = window.localCompanyMap(selectArea);
+      return;
+    }
+    if (!$("#map")) return;
+    if (!CFG.wemapToken || !window.wemapgl) {
+      showMapError("Không tải được SDK WeMap. Kiểm tra kết nối hoặc dùng chế độ nội bộ không có token.");
+      return;
+    }
     const gl = window.wemapgl;
     let map;
     try {
@@ -353,10 +365,6 @@
       if (event.target.value) selectArea(event.target.value, { fly: true });
       else { state.fitted = false; fitToData(); }
     });
-    $("#company-city")?.addEventListener("click", () => {
-      state.fitted = false;
-      fitToData();
-    });
     $$('input[name="indicator"]').forEach((el) =>
       el.addEventListener("change", () => { state.indicator = el.value; updateAreas(); }));
     const op = $("#opacity");
@@ -365,6 +373,7 @@
       el.addEventListener("change", () => {
         state.visibleCats = $$('input[name="cat"]:checked').map((x) => x.value);
         updatePois();
+        loadPois();
       }));
 
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
@@ -391,22 +400,65 @@
   }
 
   // ---------- nạp dữ liệu ----------
-  async function loadData() {
+  async function loadPois() {
+    if (state.pois || state.loadingPois || !state.visibleCats.length) return;
+    state.loadingPois = true;
     try {
-      async function loadAllPois() {
-        const result = {type: "FeatureCollection", features: []};
-        let page;
-        do {
-          page = await getJSON("/pois?limit=8000&offset=" + result.features.length);
-          if (page.has_more && !page.features.length) throw new Error("Thiếu trang dữ liệu POI");
-          result.features.push(...page.features);
-        } while (page.has_more);
-        return result;
+      const result = {type: "FeatureCollection", features: []};
+      let page;
+      do {
+        page = await getJSON("/pois?limit=8000&offset=" + result.features.length);
+        if (page.has_more && !page.features.length) throw new Error("Thiếu trang dữ liệu POI");
+        result.features.push(...page.features);
+      } while (page.has_more);
+      state.pois = result;
+      updatePois();
+      $("#poi-error").hidden = true;
+    } catch {
+      $("#poi-error").hidden = false;
+    } finally {
+      state.loadingPois = false;
+    }
+  }
+
+  async function loadData() {
+    loadPois();
+    try {
+      const areas = await getJSON("/regions");
+      // Render one level at a time so a province never obscures its wards.
+      const picker = $("#area-level");
+      for (const [id, name] of [["xa_phuong", "Xã, phường Hà Nội"], ["tinh", "Tỉnh, thành phố"], ["quoc_gia", "Việt Nam"]]) {
+        const size = areas.features.filter(f => f.properties.level === id).length;
+        if (size) picker.add(new Option(name + " (" + size + ")", id));
       }
-      const [areas, pois] = await Promise.all([getJSON("/regions"), loadAllPois()]);
-      state.areas = areas; state.pois = pois;
-      updateAreas(); updatePois();
-      fitToData();
+      $("#area-picker").hidden = picker.length < 2;
+      const changeLevel = () => {
+        state.areas = picker.value
+          ? { ...areas, features: areas.features.filter(f => f.properties.level === picker.value) }
+          : areas;
+        state.fitted = false;
+        updateAreas();
+        fitToData();
+      };
+      picker.addEventListener("change", changeLevel);
+      $("#company-city").addEventListener("click", () => {
+        picker.selectedIndex = 0;
+        changeLevel();
+        state.local?.fit("");
+      });
+      $("#company-ward").addEventListener("change", (event) => {
+        const code = event.target.value;
+        if (code && picker.value !== "xa_phuong") {
+          picker.selectedIndex = 0;
+          changeLevel();
+          state.local?.fit(code);
+        }
+        if (state.ready) {
+          const b = bboxOf({ features: state.areas.features.filter(f => !code || f.properties.geo_code === code) });
+          if (b) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
+        }
+      });
+      changeLevel();
     } catch (e) {
       showMapError("Không tải được dữ liệu bản đồ: " + e.message);
     }
@@ -414,6 +466,8 @@
 
   bindControls();
   initMap();
+  const mode = new URLSearchParams(location.search).get("companies");
+  if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
   renderDrawButtons();
   loadData();
 })();

@@ -1,5 +1,11 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
+## Bản Anh/109 · Kiểm tra trên trang chính
+
+Sau khi nạp đủ dữ liệu Hà Nội, mở [trang chính](http://127.0.0.1:8080/). Các lớp doanh nghiệp tự bật khi có bộ địa giới Hà Nội đầy đủ. Chọn **Tắt hết** hoặc mở [bản đồ không bật sẵn doanh nghiệp](http://127.0.0.1:8080/?companies=off) để kiểm tra từng lớp. **Hiện toàn thành phố** trở về các xã, phường. Dùng ô **Địa giới** để xem riêng cấp xã, cấp tỉnh hoặc cả nước.
+
+Khi chưa cấu hình token, trang vẽ các lớp địa giới và điểm bằng SVG từ API nội bộ. Nhấp điểm để xem hồ sơ cùng vị trí, lọc xã hoặc kéo để di chuyển. Bật POI theo nhu cầu. Chế độ này không có nền đường WeMap, tìm kiếm WeMap hay vẽ vùng tự do. Các tiện ích HTMX vẫn phụ thuộc CDN. Cấu hình token sẽ dùng SDK WeMap và có thể phát sinh lượt sử dụng. Chỉ chạy kiểm tra `python -m tests.accept_guides http://127.0.0.1:8080` từ thư mục frontend trên bộ Hà Nội đầy đủ khi để trống token. Bài thử kiểm tra SVG thật và mô phỏng giao diện lập trình SDK có chặn mạng ngoài.
+
 ## Bản Anh/104–108
 
 Mở [bản đồ Hà Nội](http://localhost:8080/) và chọn **Doanh nghiệp Hà Nội → Hiện toàn thành phố**. Bộ lọc cho phép chọn xã, phường rồi tìm theo mã, tên hoặc địa chỉ. **Tắt hết** xóa lựa chọn. Khi chưa bật SDK, dùng **Danh sách và tọa độ** để kiểm tra các lớp.

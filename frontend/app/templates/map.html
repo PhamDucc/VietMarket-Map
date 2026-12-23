@@ -20,6 +20,9 @@
     </section>
 
     <section>
+      <label id="area-picker" hidden>Địa giới
+        <select id="area-level" class="input"></select>
+      </label>
       <h2>Tô màu theo</h2>
       {% for i in INDICATORS %}
       <label class="radio">
@@ -33,9 +36,10 @@
 
     <section>
       <h2>Lớp điểm</h2>
+      <p class="hint" id="poi-error" role="alert" hidden>Không tải được POI. Bật lại lớp để thử lại.</p>
       {% for c in CATS %}
       <label class="check">
-        <input type="checkbox" name="cat" value="{{ c.id }}" checked>
+        <input type="checkbox" name="cat" value="{{ c.id }}" {% if has_token %}checked{% endif %}>
         <i style="background: {{ c.color }}" aria-hidden="true"></i>
         <span>{{ c.label }}</span>
       </label>
@@ -44,7 +48,7 @@
 
     <section>
       <h2>Doanh nghiệp Hà Nội</h2>
-      <div id="company-layers">
+      <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
         <div class="company-actions">
           <button type="button" id="company-city" class="btn primary">Hiện toàn thành phố</button>
           <button type="button" id="company-clear" class="btn">Tắt hết</button>
@@ -99,21 +103,36 @@
       (<code>docker compose logs backend</code>).</div>
     {% endif %}
 
-    {% if not has_token %}
-    <div class="map-msg">
-      <h2>Chưa có token WeMap</h2>
-      <p>Bản đồ cần một WeMap Access Token. Mở file <code>.env</code> ở thư mục gốc, điền
-        <code>WEMAP_ACCESS_TOKEN=...</code> rồi chạy lại <code>docker compose up -d --force-recreate frontend</code>.</p>
-      <p>Các bảng bên trái và bên phải vẫn dùng được khi chưa có bản đồ.</p>
-    </div>
-    {% elif meta and meta.n_areas == 0 %}
+    {% if meta and meta.n_areas == 0 %}
     <div class="map-msg">
       <h2>Chưa có dữ liệu địa bàn</h2>
       <p>Chạy lệnh nạp dữ liệu (xem README bước 5), rồi tải lại trang.</p>
     </div>
     {% endif %}
 
-    <div id="map" class="map-canvas"></div>
+    <div id="map" class="map-canvas">
+      {% if not has_token %}
+      <div id="local-map">
+        <div class="local-toolbar">
+          <strong>Bản đồ nội bộ</strong>
+          <button type="button" class="btn small" id="local-home">Toàn cảnh</button>
+          <button type="button" class="btn small" id="local-minus" aria-label="Thu nhỏ">−</button>
+          <button type="button" class="btn small" id="local-plus" aria-label="Phóng to">+</button>
+        </div>
+        <svg role="img" aria-label="Địa giới và các điểm doanh nghiệp theo lớp đang bật">
+          <g id="local-areas" fill-rule="evenodd"></g>
+          <g id="local-pois"></g>
+          <g id="local-lines" fill="none"></g>
+          <g id="local-dots"></g>
+        </svg>
+        <div class="local-caption">
+          <strong id="local-count" aria-live="polite">Đang tải địa giới…</strong>
+          <span>Gồm cả mốc tham khảo · Chưa có token WeMap · © OpenStreetMap contributors</span>
+        </div>
+        <div id="local-popup" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
+      </div>
+      {% endif %}
+    </div>
     <div id="legend" class="legend" aria-label="Chú giải" hidden></div>
     <div id="map-error" class="map-error" role="alert" hidden></div>
   </main>
@@ -160,5 +179,6 @@
         integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
 {% endif %}
 <script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
+{% if not has_token %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', path='js/map.js') }}"></script>
 {% endblock %}
