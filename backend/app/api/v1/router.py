@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     roads,
     scoring,
     search,
+    studio,
     survey,
     wemap,
 )
@@ -35,6 +36,7 @@ for r in (
     pois.router,
     roads.router,
     search.router,
+    studio.router,
     survey.router,
     scoring.router,
 ):

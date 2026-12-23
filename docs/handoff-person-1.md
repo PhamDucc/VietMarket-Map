@@ -1,10 +1,76 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Tích hợp Anh/73–81
+## Bàn giao Anh/84–95 và dữ liệu Hà Nội
 
-Cập nhật mã từ `main`. Cơ sở dữ liệu vẫn ở migration 0010. Nếu đã có gói Anh/52–72, chỉ cần giải nén gói bổ sung vào thư mục gốc của dự án. Tệp mới là `data/exports/hanoi/ward_crosswalk.json`. Nếu cài mới, giải nén gói đầy đủ `VietMarket_Map_Nguoi_1_Anh73-81.zip` rồi [nạp dữ liệu Hà Nội](research-hanoi.md). Không đưa gói nội bộ, dữ liệu thô hoặc khóa lên Git.
+Mở [bản main của VietMarket Map](https://github.com/PhamDucc/VietMarket-Map/tree/main) và dùng trang [Phân tích thị trường](http://localhost:8080/studio) sau khi khởi động dịch vụ. Từ bản đồ có liên kết ngay dưới tên dự án. Trang `/studio` chạy độc lập với SDK, không cần khóa và không gửi yêu cầu tới WeMap. Bản đồ chính vẫn dùng WeMap khi cấu hình token. Khi thử ngoại tuyến, mở thẳng `/studio`.
 
-Các đường dẫn API dưới đây dùng tiền tố `/api/v1`. Proxy frontend đã cho phép các thao tác đọc mới. Màn hình và các lớp bản đồ do người 1 tích hợp. Khi kiểm thử offline, để trống token bản đồ và tắt gọi WeMap ở backend. Trang có token có thể tự tải tài nguyên của SDK.
+### 1. Cài đặt và kiểm chứng
+
+1. Sao lưu cơ sở dữ liệu và dữ liệu cục bộ trước khi cập nhật. Giải nén gói nội bộ tại thư mục gốc dự án. Dùng `VietMarket_Map_Ha_Noi_Anh84-95.zip` khi cài mới. Chỉ dùng `Cap_nhat_Ha_Noi_Anh84-95.zip` nếu đã nạp đúng danh bạ Anh/82–83 gồm 19.470 hồ sơ. Gói bổ sung có hai lớp bản đồ, tệp bổ sung thông tin đăng ký và bảng đối chiếu ngõ. Không đưa gói, khóa hoặc tệp môi trường lên Git.
+2. Chạy `docker compose up -d --build` để thêm thư viện Excel, PDF và font tiếng Việt. Không có migration mới sau 0010. Cài mới theo [quy trình nạp Hà Nội](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/research-hanoi.md). Sau khi nạp danh bạ và lớp đã duyệt, cập nhật hai lớp dưới đây nếu quy trình chưa nạp chúng.
+3. Dùng các lệnh sau từ thư mục gốc. Thứ tự lớp chính trước, lớp mở rộng sau.
+
+```sh
+docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_map.jsonl.gz --apply
+docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_extension.jsonl.gz --extension --apply
+docker compose exec backend python -m tests.accept_hanoi
+```
+
+### 2. Lớp doanh nghiệp trên bản đồ
+
+| Chế độ | Số hồ sơ | Vị trí phân biệt |
+|---|---:|---:|
+| Mặc định V, A, B | 1.825 | 637 |
+| Bật thêm C, I | 2.824 | 1.189 |
+| Bật thêm E | 3.323 | 1.521 |
+
+Để hiển thị đầy đủ, gọi `GET /api/v1/companies/map?tier=V&tier=A&tier=B&tier=C&tier=I&tier=E&limit=500&offset=0`. Phân trang bằng `offset` và thu hẹp bằng `bbox`. Đọc nhãn theo `tier`. Không cộng số vị trí của các lớp vì có thể trùng điểm. Đối chiếu bằng `GET /api/v1/companies/map/coverage?include_extended=true` khi cần tổng thành phố.
+
+Có điểm tại 52/126 xã, phường. Đây là độ phủ của danh bạ thu thập. Chỉ 51 hồ sơ V đã được duyệt. Các lớp OSM là bằng chứng khác mức, cần chú giải. Dùng cụm điểm khi nhiều hồ sơ cùng tọa độ. Không ghim tâm phường, điểm đầu ngõ hoặc nhãn tòa nhà như tọa độ chính xác của cửa hàng. Lớp E chỉ hiển thị khi người dùng bật. Xem cờ lọc bản đồ bên dưới.
+
+So với Anh/82–83, bổ sung 15 hồ sơ ở 5 phường, tăng ròng 9 vị trí. Gồm 5 tham chiếu tòa nhà C, 1 số nhà ngõ và 9 nội suy dọc ngõ E. Không thay đổi các điểm cũ. Còn 15.454 hồ sơ có địa chỉ chờ đối chiếu, 691 thiếu địa chỉ và 2 bị che do trùng mã cùng địa chỉ với hồ sơ đã duyệt.
+
+Trong 4.905 hồ sơ ngõ ở địa bàn phường cũ, đọc được cấu trúc 2.623 hồ sơ, nối được 1.718 với tuyến OSM và đủ điều kiện thêm điểm cho 10 hồ sơ. 178 gợi ý ngách mất dấu phân cách chỉ dùng để đối chiếu. Kiểm thử giấu 364 số nhà có 129 dự đoán, 1 sai quá 50 m và 0 sai quá 100 m. Mẫu nhỏ và chỉ đánh giá các dự đoán thành công. Không dùng kết quả này như cam kết sai số. Xem `bao_cao/lane_quality.json` và `data/exports/hanoi/lane_audit.csv`.
+
+Để tái tạo từ gói Anh/82–83 cùng dữ liệu OSM gốc, chạy từ thư mục gốc bằng Python có Shapely. Chọn thư mục đầu ra chưa tồn tại. Không chạy trình thu thập khi thử ngoại tuyến.
+
+```sh
+python tools/business/lane_export.py data/exports/hanoi data/raw ../audit-hanoi
+```
+
+### 3. Bảy dịch vụ nghiên cứu thị trường
+
+Mọi đường dẫn API trong bảng có tiền tố `/api/v1/studio`. Frontend đi qua proxy cùng nguồn. Chọn nhóm ngành trước, dùng mã xã/phường 5 chữ số dạng chuỗi để giữ số 0 đầu.
+
+| Dịch vụ | Cách dùng và dữ liệu |
+|---|---|
+| Bảng điều khiển | `POST /dashboard` với `{"category":"cafe"}`. Tổng hợp 126 địa bàn, 8.807.523 dân và 14.723 POI thuộc đúng một vùng. 6 POI ngoài vùng không được tính. |
+| Cạnh tranh | Chọn tối thiểu hai thanh hoặc tên phường trong Tổng quan. So sánh POI cùng ngành theo số tuyệt đối, mỗi 10.000 dân và mỗi km². Số ít có thể phản ánh thiếu dữ liệu. |
+| Nhu cầu và giá | Chọn địa bàn để xem POI bổ trợ và giả thuyết về nhóm khách. Chỉ số 0–100 dùng 60% dân số, 40% POI bổ trợ, mỗi biến chia cho cực đại toàn thành phố. Khi có đơn, cột riêng dùng 70% chỉ số nền và 30% số đơn chuẩn hóa cùng tháng. Cần hai địa bàn đủ dữ liệu và có ít nhất một đơn. Thiếu POI để trống điểm. Không suy ra doanh thu hay mức sẵn lòng trả. Giá chỉ có mẫu thực đơn cà phê. |
+| So sánh mặt bằng | `POST /sites` nhận `category`, `radius` từ 100 đến 3.000 m và 2–8 phần tử `sites` gồm `name`, `lng`, `lat`. Dân số ước lượng theo diện tích giao. Lưu, mở lại và xóa phương án trên trình duyệt. |
+| Xác thực địa chỉ | `GET /verification?budget=0&limit=20&offset=0&q=`. Ưu tiên ngõ nội thành, gom địa chỉ trùng, tách trường hợp đã có bằng chứng cục bộ. Khoảng 0–30 chỉ dùng để mô phỏng số lượt, không truy vấn quota thật. Bộ lọc q áp dụng cho danh bạ, hàng đợi tính toàn thành phố. |
+| Cảnh báo địa điểm | Chọn địa bàn, vào Theo dõi, lưu mốc so sánh. Phát hiện mã POI mới kể cả khi số lượng không đổi và thay đổi dân số hoặc dữ liệu POI. Kiểm tra khi mở trang, đổi ngành, cập nhật hoặc mỗi 5 phút lúc trang hiển thị cho ngành đang chọn. Lưu tối đa 100 sự kiện cục bộ. Không gửi email, không chạy nền khi đóng trang. |
+| Báo cáo | `POST /report` nhận `format` là `pdf` hoặc `xlsx`, `study` như dashboard, `wards` là các mã đã chọn, tùy chọn `comparison` như trên. Để trống danh sách mã để lấy toàn thành phố. Nhận tệp nhị phân. |
+
+Ví dụ cấu trúc giao dịch tổng hợp để kiểm thử. Đây là dữ liệu minh họa, không lưu vào danh bạ hoặc cơ sở dữ liệu. Nhập tổng theo tháng và cùng kênh, cùng nhóm ngành. Đổi ngành sẽ xóa mẫu đang nhập.
+
+```json
+{"category":"cafe","period":"2025-01","transactions":[{"ward":"00004","orders":0},{"ward":"00008","orders":25}]}
+```
+
+Danh bạ trong Studio có thêm 80 ngành công khai, trong đó 79 hồ sơ có mã đăng ký dùng được. Chỉ ghép khi đúng mã hồ sơ, tên, địa chỉ và URL. `public_detail` đến từ tệp bổ sung, `registration` dựa trên hồ sơ cùng mã, `name_keyword` chỉ là gợi ý theo tên. Không thay đổi trường gốc trong các API cũ. Nhãn chi nhánh, văn phòng đại diện, điểm kinh doanh và trụ sở phụ thuộc cụm từ tường minh. Dùng `registered_address` cho các trường hợp còn lại.
+
+### 4. Kiểm tra nhanh trước khi demo
+
+- Khi đã có Playwright và Chrome, chạy từ `frontend` bằng `uv run python -m tests.accept_studio --channel chrome` để kiểm tra cả bảy dịch vụ trên bản cài Hà Nội. Trình duyệt kiểm thử chặn các yêu cầu bên ngoài máy.
+- Mở `/studio`, chọn Cà phê và kiểm tra 1.561 POI cùng ngành. Chọn hai phường, đổi thước đo trên biểu đồ và mở bảng so sánh.
+- Tạo phương án hai mặt bằng, mở lại sau khi tải lại trang, chạy so sánh rồi xuất cả hai định dạng. Đảm bảo PDF đọc được dấu tiếng Việt và Excel giữ số 0 đầu của mã.
+- Theo dõi hai địa bàn. Cập nhật cùng dữ liệu không được phát cảnh báo trùng. Thay đổi ngành không được so với mốc ngành khác.
+- Thử ngân sách 0 và 4. Trường `calls` luôn bằng 0. Giao dịch, phương án và theo dõi không cần phiếu khảo sát.
+
+## Hướng dẫn bản đồ và các chức năng đã có
+
+Thông tin cài đặt và số liệu mới ở trên được ưu tiên hơn các mốc lịch sử. Các đường dẫn trong các phần tiếp theo dùng tiền tố `/api/v1`.
 
 ### 1. Địa bàn và danh bạ
 
@@ -41,7 +107,7 @@ Các đường dẫn dưới đây dùng tiền tố `/api/v1`. Frontend có th�
 |---|---|---|
 | Kiểm tra dữ liệu | GET `/data/quality` | Hiển thị summary, wards và unassigned riêng. Đếm hồ sơ và vị trí riêng. |
 | Tìm tên, địa chỉ, mã đăng ký | GET `/search/places?kind=company&q=HN-98645` | Giữ site_id, method, tier, source, verified. Chỉ vẽ nếu lng và lat khác null. |
-| Xem lớp mở rộng | Thêm `extended=true` khi tìm. Khi vẽ dùng [các tier và phân trang](company-extension.md). | V là lớp đã duyệt. A/B tham khảo mặc định. C/I/E tùy chọn. Không vẽ R/N/Z thành trụ sở. |
+| Xem lớp mở rộng | Thêm `extended=true` khi tìm. Khi vẽ dùng [các tier và phân trang](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/company-extension.md). | V là lớp đã duyệt. A/B tham khảo mặc định. C/I/E tùy chọn. Không vẽ R/N/Z thành trụ sở. |
 | Kiểm tra xung đột | GET `/companies/enrichment?limit=50` | candidate và suggested_industry chỉ là gợi ý thẩm định. |
 | Tra tên cũ | GET `/regions/aliases?q=bach%20khoa` | Cho chọn mã mới, kể cả khi chỉ có một gợi ý. |
 | Tìm lối vào | GET `/regions/alley-entrances?site_id=...` | Tách biểu tượng lối vào, không cộng vào số điểm địa chỉ. |
