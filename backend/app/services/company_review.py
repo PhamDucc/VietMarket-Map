@@ -42,7 +42,9 @@ def role(name: str, kind: str) -> str:
     return "registered_address"
 
 
-def review(records: list[Row], q: str, budget: int, limit: int, offset: int = 0) -> dict[str, Any]:
+def review(
+    records: list[Row], q: str, budget: int, limit: int, offset: int = 0, basis: str | None = None
+) -> dict[str, Any]:
     keys = Counter(
         (r["registration_code"], clean(r["address"]))
         for r in records
@@ -68,6 +70,8 @@ def review(records: list[Row], q: str, budget: int, limit: int, offset: int = 0)
         roles[r["role"]] += 1
         if r["tier"] not in ("V", "A", "B", "C", "I", "E") and address:
             pending[group_key(address)].append(r)
+        if basis and r["basis"] != basis:
+            continue
         if not term or any(
             term in fold(r[k] or "") for k in ("name", "site_id", "registration_code", "address", "industry")
         ):
@@ -119,11 +123,11 @@ def review(records: list[Row], q: str, budget: int, limit: int, offset: int = 0)
     }
 
 
-def directory(q: str, budget: int, limit: int, offset: int) -> dict[str, Any]:
+def directory(q: str, budget: int, limit: int, offset: int, basis: str | None = None) -> dict[str, Any]:
     records = query(f"""WITH d AS ({DIRECTORY}) SELECT d.site_id,d.name,d.registration_code,d.industry,
       d.kind,d.address,d.tier,d.ward_code,s.source AS url
       FROM d JOIN company_locations s ON d.site_id=s.site_id
       WHERE NOT d.shadowed AND d.review<>'rejected' ORDER BY d.site_id""")
     classify(records, supplement())
     lane_hints(records)
-    return review(records, q, budget, limit, offset)
+    return review(records, q, budget, limit, offset, basis)

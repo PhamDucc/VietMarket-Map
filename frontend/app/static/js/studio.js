@@ -446,6 +446,7 @@ async function loadCompanies() {
     limit: 20,
     offset: companyPage * 20,
   });
+  if ($("industry-basis").value) params.set("basis", $("industry-basis").value);
   const d = await request("verification?" + params);
   if (version !== lookupVersion) return;
   companiesLoaded = true;
@@ -477,11 +478,14 @@ async function loadCompanies() {
             : "Cần đối chiếu",
       button(r.example, () => {
         $("firm").value = r.example;
+        $("industry-basis").value = "";
         companyPage = 0;
         run(loadCompanies)();
       }),
     ]),
   );
+  $("industry-summary").textContent = "Toàn danh bạ · " + Object.entries(d.industry_sources)
+    .map(([key, value]) => (basis[key] || key) + " " + fmt(value)).join(" · ");
   $("coverage").textContent =
     fmt(d.matched) +
     " kết quả trên " +
@@ -498,7 +502,7 @@ async function loadCompanies() {
       r.name + (r.possible_duplicate ? " · Có thể trùng" : ""),
       r.review_hint ? r.address + " · Gợi ý cần duyệt " + r.review_hint : r.address,
       r.industry,
-      basis[r.basis],
+      basis[r.basis] + (r.evidence ? " · " + (Array.isArray(r.evidence) ? r.evidence.join(", ") : r.evidence) : ""),
       role[r.role],
       r.tier,
     ]),
@@ -507,7 +511,7 @@ async function loadCompanies() {
   $("next").disabled = (companyPage + 1) * 20 >= d.matched;
   notify("Đã đối chiếu danh bạ ngoại tuyến. Bộ lọc tên áp dụng cho bảng tra cứu.");
 }
-$("lookup").onsubmit = $("batch").onsubmit = run(() => {
+$("industry-basis").onchange = $("lookup").onsubmit = $("batch").onsubmit = run(() => {
   companyPage = 0;
   return loadCompanies();
 });

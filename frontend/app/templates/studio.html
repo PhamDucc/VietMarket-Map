@@ -208,6 +208,16 @@
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">
+                <select id="industry-basis" aria-label="Nguồn ngành nghề">
+                  <option value="">Mọi nguồn ngành nghề</option>
+                  <option value="directory">Danh bạ gốc</option>
+                  <option value="public_detail">Hồ sơ công khai</option>
+                  <option value="registration">Cùng mã đăng ký</option>
+                  <option value="name_keyword">Gợi ý theo tên</option>
+                  <option value="keyword_conflict">Tên đa nghĩa</option>
+                  <option value="conflict">Mâu thuẫn mã</option>
+                  <option value="unknown">Chưa rõ ngành</option>
+                </select>
               <input
                 id="firm"
                 maxlength="100"
@@ -217,7 +227,8 @@
               /><button>Tìm kiếm</button>
             </form>
           </div>
-          <p id="coverage"></p>
+            <p id="industry-summary" class="note"></p>
+            <p id="coverage"></p>
           <div id="firms" class="scroll"></div>
           <div class="flex"><button id="prev">← Trước</button><button id="next">Sau →</button></div>
           <p class="note">
