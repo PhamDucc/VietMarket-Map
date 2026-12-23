@@ -11,6 +11,22 @@ from vn_address import street_key
 # OSM way, exact OSM name, address spelling, required context, optional civic pair.
 # A new label, conflicting number, changed street or a ward split invalidates a rule.
 RULES = {
+    1316925404: ("n07 b1", "n07 b1", r"(?:kdt|khu do thi) (?:moi )?dich vong", "", ""),
+    1316925405: ("n07 b2", "n07 b2", r"(?:kdt|khu do thi) (?:moi )?dich vong", "", ""),
+    839881660: (
+        "toa nha vien dong",
+        "toa nha vien dong",
+        "hoang cau",
+        "36",
+        "hoàng cầu",
+    ),
+    872186257: (
+        "the zen residence",
+        "the zen residence",
+        r"gamuda|gamuda gardens",
+        "",
+        "",
+    ),
     525807370: (
         "n01 t2",
         "n01 t2",
