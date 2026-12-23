@@ -70,6 +70,14 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
             if failure:
                 if failure == "network":
                     r.abort()
+                elif failure == "cors":
+                    # A browser cannot expose an HTML denial without a matching CORS header.
+                    r.fulfill(
+                        status=403,
+                        headers={"Access-Control-Allow-Origin": "https://other.invalid"},
+                        content_type="text/html",
+                        body="<html>Access denied</html>",
+                    )
                 else:
                     r.fulfill(status=int(failure), body="denied", headers=cors)
                 return
@@ -125,21 +133,24 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
             page.wait_for_function("()=>document.querySelector('#sdk-status').textContent.includes('Đã nạp')")
             page.wait_for_function(alleys)
             assert len(styles) == 3 and not errors, errors
-            for failure in ("403", "401", "429", "network", "sdk"):
+            for failure in ("403", "cors", "401", "429", "network", "sdk"):
                 styles.clear()
                 page.goto(origin + "/?companies=all", wait_until="commit")
                 page.wait_for_selector("#fallback-status")
                 page.wait_for_selector("#local-dots circle", state="attached")
-                assert parse_qs(urlsplit(page.url).query)["reason"] == [failure], page.url
+                reason = parse_qs(urlsplit(page.url).query)["reason"][0]
+                # Some browser/test combinations expose the status even for a blocked origin.
+                assert reason in ({"network", "403"} if failure == "cors" else {failure}), page.url
+                assert "Access denied" not in page.content()
                 assert page.evaluate("window.APP_CONFIG.wemapToken === ''")
                 assert str(actual["point_sites"]) in page.inner_text("#company-status")
-                if failure == "403":
+                if failure in {"403", "cors"}:
                     page.check("#roads-enabled")
                     page.select_option("#roads-mode", "alley")
                     page.select_option("#company-ward", "00166")
                     page.wait_for_selector("#local-roads path.alley", state="attached")
                 assert len(styles) == (0 if failure == "sdk" else 1) and not errors, errors
-                print("Local recovery", failure, "OK · style requests", len(styles))
+                print("Local recovery", failure, "OK · style requests", len(styles), "reason", reason)
         finally:
             browser.close()
 
