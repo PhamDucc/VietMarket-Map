@@ -312,19 +312,31 @@
     try {
       map.addControl(new gl.NavigationControl(), "bottom-right");
       map.addControl(new gl.ScaleControl(), "bottom-left");
-      map.addControl(new gl.WeStyleSelector(), "bottom-right");
-      map.addControl(new gl.WeGeocoder({ provider: gl.weGeoCoderProvider({ version: 2 }),
+      // Use a text selector instead of preloading signed thumbnails for every style.
+      $("#wemap-style").addEventListener("change", (event) => {
+        const id = event.target.value;
+        if (!["osm-bright", "osm-liberty", "mapbox-bright"].includes(id)) return;
+        state.ready = false;
+        $("#sdk-status").textContent = "Đang đổi nền WeMap…";
+        // Full reload guarantees style.load and reinstalls application sources.
+        map.setStyle("wemap://" + id + "/style.json", { diff: false });
+      });
+      map.addControl(new gl.WeGeocoder({ provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
         placeholder: "Tìm địa chỉ..." }), "top-left");
     } catch (e) {
       console.warn("Không thêm được plugin WeMap:", e);
     }
     map.on("error", (ev) => {
-      if (ev && ev.error && ev.error.status === 401)
-        showMapError("WeMap trả về 401: token thiếu hoặc không hợp lệ.");
+      if ([401, 403].includes(ev?.error?.status)) {
+        $("#sdk-status").textContent = "WeMap từ chối truy cập. Kiểm tra khóa và tên miền.";
+      } else if (!state.ready) {
+        $("#sdk-status").textContent = "Chưa tải được nền WeMap. Kiểm tra kết nối và hạn mức.";
+      }
     });
 
     // Bước 3-4: Source + Layer, tô màu bằng expressions. Thêm lại sau mỗi lần đổi style.
     map.on("style.load", () => {
+      $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
       ensureLayers(map);
       state.ready = true;
       updateAreas(); updatePois(); updateDraw();

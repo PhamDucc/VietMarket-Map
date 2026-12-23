@@ -1,0 +1,97 @@
+"""Exercise real WeMap GL JS with a local style and no external traffic."""
+
+import argparse
+import base64
+import hashlib
+import tarfile
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from fastapi.testclient import TestClient
+from playwright.sync_api import Route, sync_playwright
+
+from app.config import Settings, get_settings
+from app.main import app
+
+
+def check(archive: Path, origin: str, channel: str | None) -> None:
+    if urlsplit(origin).hostname not in {"127.0.0.1", "localhost"}:
+        raise ValueError("Local deployment required")
+    fake = Settings(_env_file=None, wemap_access_token="offline-sdk-test")
+    app.dependency_overrides[get_settings] = lambda: fake
+    try:
+        with TestClient(app, base_url=origin) as client:
+            html = client.get("/?companies=all").text
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+    assets = {}
+    with tarfile.open(archive) as src:
+        for ext in ("css", "js"):
+            name = "dist/wemap-gl." + ext
+            stream = src.extractfile("package/" + name)
+            assert stream is not None
+            asset = stream.read()
+            assert "sha384-" + base64.b64encode(hashlib.sha384(asset).digest()).decode() in html
+            assets["https://unpkg.com/wemap-gl-js@0.0.4/" + name] = asset
+    styles = []
+    errors = []
+    cors = {"Access-Control-Allow-Origin": "*"}
+
+    def route(r: Route) -> None:
+        url = r.request.url
+        parts = urlsplit(url)
+        if url == origin + "/?companies=all":
+            r.fulfill(body=html, content_type="text/html; charset=utf-8")
+        elif url.startswith((origin + "/static/", origin + "/api/v1/")):
+            r.continue_()
+        elif url in assets:
+            mime = "application/javascript" if url.endswith(".js") else "text/css"
+            r.fulfill(body=assets[url], content_type=mime, headers=cors)
+        elif parts.hostname == "apis.wemap.asia" and (
+            parts.path == "/" or parts.path.endswith("/style.json")
+        ):
+            styles.append(parts.path)
+            layer = {"id": "background", "type": "background"}
+            r.fulfill(json={"version": 8, "sources": {}, "layers": [layer]}, headers=cors)
+        else:
+            if parts.hostname and parts.hostname.endswith("wemap.asia"):
+                errors.append(parts.path)
+            r.abort()
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            channel=channel, args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        )
+        try:
+            page = browser.new_page(service_workers="block")
+            page.route("**/*", route)
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.add_init_script("""let sdk;
+              Object.defineProperty(window,'wemapgl',{get(){return sdk},set(obj){
+                sdk=obj; const Native=obj.Map;
+                obj.Map=class extends Native{constructor(opts){super(opts);window.realMap=this;}}
+              }});""")
+            page.goto(origin + "/?companies=all")
+            actual = page.evaluate("""async ()=>(await (await fetch(
+              '/api/v1/companies/references/coverage')).json()).summary""")
+            assert actual["positions"] > 0
+            rendered = """n=> window.realMap?.getLayer('company-points') &&
+              realMap.queryRenderedFeatures({layers:['company-points']}).length===n"""
+            page.wait_for_function(rendered, arg=actual["positions"])
+            assert len(styles) == 1
+            page.select_option("#wemap-style", "osm-liberty")
+            page.wait_for_function("()=>document.querySelector('#sdk-status').textContent.includes('Đã nạp')")
+            page.wait_for_function(rendered, arg=actual["positions"])
+            assert len(styles) == 2 and not errors, errors
+            print("WeMap GL rendered", actual["positions"], "points before and after style change")
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--origin", default="http://127.0.0.1:8080")
+    parser.add_argument("--channel")
+    opts = parser.parse_args()
+    check(opts.archive, opts.origin.rstrip("/"), opts.channel)

@@ -24,6 +24,16 @@
         <select id="area-level" class="input"></select>
       </label>
       <h2>Tô màu theo</h2>
+      {% if has_token %}
+      <label for="wemap-style" class="field-label">Nền WeMap</label>
+      <select id="wemap-style" class="input">
+        <option value="osm-bright">Bright</option>
+        <option value="osm-liberty">Liberty</option>
+        <option value="mapbox-bright">Mapbox Bright</option>
+      </select>
+      <p class="hint" id="sdk-status" role="status">Đang tải nền WeMap…</p>
+      <p class="hint">Đổi nền và tìm địa chỉ trực tuyến có thể dùng hạn mức. Tìm doanh nghiệp và lọc đường dùng dữ liệu nội bộ.</p>
+      {% endif %}
       {% for i in INDICATORS %}
       <label class="radio">
         <input type="radio" name="indicator" value="{{ i.id }}" {% if i.id == DEFAULT_INDICATOR %}checked{% endif %}>
