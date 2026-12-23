@@ -1,19 +1,63 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản Anh/96–103
+## Bản Anh/104–108
+
+Mở [bản đồ Hà Nội](http://localhost:8080/) và chọn **Doanh nghiệp Hà Nội → Hiện toàn thành phố**. Bộ lọc cho phép chọn xã, phường rồi tìm theo mã, tên hoặc địa chỉ. **Tắt hết** xóa lựa chọn. Khi chưa bật SDK, dùng **Danh sách và tọa độ** để kiểm tra các lớp.
+
+| Kết quả khi bật tất cả lớp | Số hồ sơ phân biệt | Diễn giải |
+|---|---:|---|
+| V, A, B, C, I, E | 3.340 | Có điểm địa chỉ với nhiều mức tin cậy. Chỉ 51 hồ sơ V đã duyệt. |
+| F, G, Q | 1.584 | Chỉ dẫn ngõ hoặc ứng viên cần kiểm tra. Một hồ sơ có thể có nhiều chỉ dẫn. |
+| N, Z, T, L | 3.157 | Mốc số nhà lân cận, địa danh, đoạn đường hoặc mốc địa bàn. |
+| **Tổng có điểm** | **8.081** | **4.214 vị trí** trên 126/126 xã, phường. Có 7.381 hồ sơ ở phường và 700 ở xã. |
+| D | 28 | Chỉ có thông tin địa bàn, tách khỏi 8.081 hồ sơ trên. |
+
+So với Anh/103, thêm 3.157 hồ sơ có mốc hiển thị, giữ nguyên 3.340 điểm địa chỉ. Danh bạ gốc có 19.470 hồ sơ. Tổng số đối tượng GeoJSON là 8.461 do có nhiều chỉ dẫn trên cùng hồ sơ. Khi tính số doanh nghiệp hiển thị hãy đếm `site_id` duy nhất. Có 34 địa bàn dưới 5 hồ sơ có điểm, trong đó 13 địa bàn chỉ có 1. Mật độ điểm phụ thuộc vào chất lượng nguồn. Không dùng chỉ dẫn thay địa chỉ thật để tính cạnh tranh, nhu cầu hay khoảng cách.
+
+### Cập nhật nhanh từ Anh/103 đã nạp đủ dữ liệu
+
+Các lớp mới tính từ dữ liệu sẵn có. Không cần nạp lại danh bạ, tải OSM hay gọi WeMap. Từ gốc kho mã, sau khi cập nhật main và sao lưu cơ sở dữ liệu, chạy
+
+```sh
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m pipelines.company_references --apply
+docker compose exec backend python -m tests.accept_hanoi
+```
+
+Có thể chạy không có `--apply` để xem trước. Nếu thiếu tệp OSM hoặc chưa nạp tuyến, khôi phục gói đầy đủ và nạp theo mục 1. Sau mỗi lần thay danh bạ, lớp chính, lớp E, lớp chỉ dẫn hoặc dữ liệu OSM, tạo lại mốc bằng lệnh `company_references --apply` ở cuối quy trình.
+
+### Cách dùng API và kết quả đối soát
+
+- `GET /api/v1/companies/references/coverage` trả `summary`, `tiers` và `wards` trên toàn thành phố, bao gồm tất cả tùy chọn. Kiểm tra `point_sites=8081`, `positions=4214`, `point_wards=126`, `address_sites=3340`, `guide_sites=1584`, `reference_sites=3157`, `sample_sites=28`.
+- `GET /api/v1/companies/references?tier=N&tier=Z&tier=T&tier=L&limit=2000&offset=0` trả GeoJSON của mốc mới. Lặp tham số `tier`, lọc theo `ward`, `q` hoặc `bbox` và tải tiếp theo `has_more`. Để hiện đủ ba nhóm, lấy thêm hai API `/companies/map` và `/companies/guides` ở mục 2 với tất cả lớp được bật. Giao diện tự thực hiện khi chọn **Hiện toàn thành phố**.
+- N gồm 149 mốc số nhà lân cận. Z gồm 805 địa danh. T gồm 2.109 điểm giữa dọc các tuyến OSM đơn, liên tục, dài 5–800 m trong cùng địa bàn. Phóng từ mức 13 để xem đường nét đứt. Chiều dài tuyến không phải sai số định vị.
+- L gồm 94 hồ sơ ở 25 xã, tham chiếu địa danh, khu công nghệ, mốc công cộng, cầu hoặc nút giao có tên tương ứng. Điểm là vị trí mốc. Giữ `is_address=false`, `verified=false` và `requires_confirmation=true`. Khi địa giới đổi, đối chiếu cả tên cũ có dấu và huyện theo [Nghị quyết 1286 năm 2024](https://xaydungchinhsach.chinhphu.vn/nghi-quyet-so-1286-nq-ubtvqh15-ve-viec-sap-xep-don-vi-hanh-chinh-cap-xa-cua-thanh-pho-ha-noi-119241122151657096.htm) và [Nghị quyết 1656 năm 2025](https://xaydungchinhsach.chinhphu.vn/toan-van-nghi-quyet-so-1656-nq-ubtvQH15-sap-xep-cac-dvhc-cap-xa-cua-thanh-pho-ha-noi-nam-2025-119250616192433872.htm). Không suy toàn bộ xã bị chia tách về một địa bàn. Riêng Hòa Lạc cần địa chỉ ghi rõ khu công nghệ cao và khớp mốc OSM.
+- Tối đa 5 mẫu bổ sung L và D cho mỗi xã được đối chiếu. D nằm trong `wards[].samples` và không có tọa độ. Nếu dữ liệu đợt khác chỉ có mẫu cấp xã, `area_label` dùng riêng để vẽ vòng rỗng của xã. Không dùng vị trí của nhãn làm tọa độ doanh nghiệp.
+
+### Tệp nội bộ và tái xuất
+
+Trong `bao_cao/`, mở `Ho_so_hien_thi_Ha_Noi_8081.csv` dưới dạng UTF-8 và đặt mã xã thành văn bản. CSV chọn một mốc cho mỗi hồ sơ, ưu tiên F rồi G rồi Q khi trùng chỉ dẫn. Cột `cac_lop` giữ danh sách lớp. `Diem_hien_thi_Ha_Noi.geojson` chứa tất cả 8.461 điểm kể cả chỉ dẫn bổ sung. Bảng `Do_phu_xa_phuong_Ha_Noi.csv` và `Do_phu_Ha_Noi.json` dùng để kiểm tra độ phủ. Dùng thư mục đích chưa tồn tại khi xuất lại
+
+```sh
+docker compose exec backend python -m pipelines.export_company_display /data/exports/ban_do_108
+```
+
+### Cài đặt và tích hợp
 
 Mã nằm trên [nhánh main](https://github.com/PhamDucc/VietMarket-Map/tree/main). Dùng [bản đồ](http://localhost:8080/) để tra doanh nghiệp và [bảng phân tích](http://localhost:8080/studio) để so sánh thị trường. Khi không cấu hình khóa frontend, danh sách và tọa độ vẫn dùng được. Chỉ mở nền bản đồ WeMap với token khi được phép sử dụng quota. Giữ phần gọi WeMap từ backend ở chế độ tắt. Các lớp mới đọc dữ liệu đã nạp cục bộ.
 
 ### 1. Cài đặt và kiểm chứng
 
-1. Sao lưu dữ liệu đang dùng. Cập nhật mã từ main. Giải nén một gói nội bộ ngay tại gốc dự án để có thư mục `data/`. Dùng `VietMarket_Map_Ha_Noi_Anh96-103.zip` cho bản mới. Nếu đã có đúng bản Anh/84–95 với 19.470 hồ sơ, chỉ cần `Cap_nhat_Ha_Noi_Anh96-103.zip`. Gói nhỏ thay ba tệp lớp bản đồ và giữ nguyên danh bạ. Kiểm tra `SHA256SUMS.txt` trước khi nạp. Không đưa gói, danh bạ, khóa hay tệp môi trường lên Git.
-2. Chạy `docker compose up -d --build` và `docker compose exec backend alembic upgrade head`. Migration 0011 thêm bảng riêng cho chỉ dẫn và tự xóa chỉ dẫn khi hồ sơ nguồn thay đổi tên, mã, địa chỉ chuẩn hóa hoặc trạng thái duyệt.
-3. Khi cài mới, làm theo [quy trình nạp Hà Nội](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/research-hanoi.md) để nạp địa giới, dân số, OSM, danh bạ và lớp đã duyệt từ gói. Bỏ qua các bước thu thập trực tuyến. Sau đó chạy theo thứ tự dưới đây cho cả hai trường hợp.
+1. Sao lưu dữ liệu đang dùng. Cập nhật mã từ main. Khi cài mới, giải nén `VietMarket_Map_Ha_Noi_Anh104-108.zip` ngay tại gốc dự án để có thư mục `data/`. Nếu đã có đủ dữ liệu Anh/103, làm theo phần cập nhật nhanh ở trên. Gói nhỏ `Cap_nhat_Ha_Noi_Anh104-108.zip` chỉ chứa báo cáo, tài liệu và bảng kiểm tra tệp, không thay thế gói cài mới. Kiểm tra `SHA256SUMS.txt` trước khi nạp. Không đưa gói, danh bạ, khóa hay tệp môi trường lên Git.
+2. Chạy `docker compose up -d --build` và `docker compose exec backend alembic upgrade head`. Migration 0011 lưu chỉ dẫn ngõ. Migration 0012 thêm bảng mốc riêng, không thay đổi điểm địa chỉ.
+3. Khi cài mới, làm theo [quy trình nạp Hà Nội](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/research-hanoi.md) để nạp địa giới, dân số, OSM, danh bạ và lớp đã duyệt từ gói. Bỏ qua các bước thu thập trực tuyến. Sau khi có các lớp nguồn, chạy theo thứ tự dưới đây nếu chưa nạp đủ.
 
 ```sh
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_map.jsonl.gz --apply
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_extension.jsonl.gz --extension --apply
 docker compose exec backend python -m pipelines.company_guides /data/exports/hanoi/company_guides.jsonl.gz --apply
+docker compose exec backend python -m pipelines.company_references --apply
 docker compose exec backend python -m tests.accept_hanoi
 ```
 
@@ -31,7 +75,7 @@ Trong **Doanh nghiệp Hà Nội**, bật từng nhóm. Tìm theo tên, mã hồ
 
 - **V** gồm 51 hồ sơ đã duyệt. **A** gồm 1.327 khớp OSM mạnh. **B** gồm 447 và **C** gồm 552 điểm tham khảo. **I** gồm 460 và **E** gồm 503 điểm ước tính. Mọi lớp ngoài V đều chưa được xác minh. Không dùng số điểm như số cửa hàng độc lập.
 - Lấy đủ sáu lớp bằng `GET /api/v1/companies/map?tier=V&tier=A&tier=B&tier=C&tier=I&tier=E&limit=500&offset=0`. Đối chiếu tổng bằng `GET /api/v1/companies/map/coverage?include_extended=true`. Phân trang tới khi `has_more=false`. Tọa độ GeoJSON theo thứ tự kinh độ, vĩ độ.
-- So với Anh/95, thêm 17 hồ sơ tại 9 phường, tăng ròng 6 vị trí. Có 13 tham chiếu cùng đường bao tòa nhà, 1 số nhà ngõ được phân biệt bằng địa bàn, 2 nội suy cùng địa chỉ trong ngõ và 1 địa chỉ trùng bản ghi đã ước tính. Giữ nguyên 3.323 điểm hồ sơ trước đó. Còn 15.437 hồ sơ có địa chỉ chờ đối chiếu, 691 thiếu địa chỉ và 2 bị che do trùng mã cùng địa chỉ với hồ sơ đã duyệt.
+- Ở bản Anh/103 so với Anh/95, thêm 17 hồ sơ tại 9 phường, tăng ròng 6 vị trí. Có 13 tham chiếu cùng đường bao tòa nhà, 1 số nhà ngõ được phân biệt bằng địa bàn, 2 nội suy cùng địa chỉ trong ngõ và 1 địa chỉ trùng bản ghi đã ước tính. Giữ nguyên 3.323 điểm hồ sơ trước đó. Còn 15.437 hồ sơ có địa chỉ chờ đối chiếu, 691 thiếu địa chỉ và 2 bị che do trùng mã cùng địa chỉ với hồ sơ đã duyệt.
 - Tệp `bao_cao/Ho_so_co_toa_do_Ha_Noi_3340.csv` chứa toàn bộ điểm địa chỉ. `bao_cao/Bo_sung_OSM_Ha_Noi_17.csv` chứa phần tăng. Khi mở CSV, đặt mã địa bàn và mã số doanh nghiệp thành văn bản để giữ số 0 đầu.
 
 #### Chỉ dẫn ngõ và ứng viên cần kiểm tra
@@ -140,7 +184,7 @@ Các đường dẫn dưới đây dùng tiền tố `/api/v1`. Frontend có th�
 | Tìm lối vào | GET `/regions/alley-entrances?site_id=...` | Tách biểu tượng lối vào, không cộng vào số điểm địa chỉ. |
 | Dân số | GET `/regions/01/profile` | 8.807.523 người tham chiếu từ 126 xã/phường năm 2025. |
 
-Mốc kiểm tra Anh/103 gồm 19.470 hồ sơ, 691 thiếu địa chỉ và 17.775 thiếu ngành. Sáu lớp địa chỉ có 3.340 hồ sơ tại 1.527 vị trí thuộc 52 địa bàn. Chỉ 51 hồ sơ đã duyệt. Chưa có mẫu số để tính tỷ lệ bao phủ toàn bộ doanh nghiệp Hà Nội.
+Mốc kiểm tra danh bạ Anh/108 gồm 19.470 hồ sơ, 691 thiếu địa chỉ và 17.775 thiếu ngành. Sáu lớp địa chỉ có 3.340 hồ sơ tại 1.527 vị trí thuộc 52 địa bàn. Chỉ 51 hồ sơ đã duyệt. Chưa có mẫu số để tính tỷ lệ bao phủ toàn bộ doanh nghiệp Hà Nội.
 
 ## Từ chọn phường tới quyết định
 

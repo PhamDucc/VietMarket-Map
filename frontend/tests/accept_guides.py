@@ -82,10 +82,44 @@ def accept(page: Page, url: str) -> None:
     assert page.evaluate("demo.sources['company-points'].data.features.length===1")
     page.fill("#company-query", "")
     expect(count, total)
-    page.locator("#company-layers summary").click()
+    page.locator("#company-records summary").click()
     assert page.locator("#company-list p").count() == 20
     page.click("#company-list button")
     assert page.locator("#company-list p").count() == 40
+    coverage = data("references/coverage")
+    summary = coverage["summary"]
+    page.click("#company-city")
+    expect(count, total)
+    text = page.locator("#company-status").text_content()
+    assert f"{summary['point_sites']} hồ sơ có điểm tại {summary['point_wards']}" in text
+    assert f"{summary['represented_wards']} địa bàn" in text
+    assert page.locator("#company-ward option").count() == 127
+    assert page.evaluate("demo.sources['company-segments'].data.features.length") > 0
+    assert (
+        page.evaluate("demo.sources['company-points'].data.features.filter(f=>!f.properties.area).length")
+        == summary["positions"]
+    )
+    assert summary["point_wards"] == 126
+    assert summary["point_sites"] == count + total + summary["reference_sites"]
+    assert len({w["ward"] for w in coverage["wards"] if w["point_sites"]}) == 126
+    sample = next(w for w in coverage["wards"] if w["samples"])
+    page.select_option("#company-ward", sample["ward"])
+    expect(sample["address_sites"], sample["guide_sites"])
+    assert page.evaluate("demo.sources['company-points'].data.features.length") == sample["positions"]
+    page.click("#company-samples summary")
+    assert sample["samples"][0]["name"] in page.locator("#company-samples").text_content()
+    page.fill("#company-query", sample["samples"][0]["site_id"])
+    assert page.evaluate("demo.sources['company-points'].data.features.length") == 0
+    assert sample["samples"][0]["name"] in page.locator("#company-samples").text_content()
+    page.fill("#company-query", "")
+    page.select_option("#company-ward", "")
+    expect(count, total)
+    for value in ("NZL", "T"):
+        page.uncheck(f'#company-layers input[value="{value}"]')
+    expect(count, total)
+    assert page.evaluate("demo.sources['company-segments'].data.features.length") == 0
+    page.click("#company-clear")
+    assert page.evaluate("demo.sources['company-points'].data.features.length") == 0
     assert not errors, errors
     print("Map adapter, search, toggles, popup, style reload, paging ok")
 

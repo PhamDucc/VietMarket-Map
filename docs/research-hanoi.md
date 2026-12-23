@@ -67,7 +67,7 @@ Các tâm là mốc so sánh OSM way/1582527687 và way/339940204. API bán kín
 
 ## Tái lập và nghiệm thu
 
-Giải nén `Du_lieu_nhap_backend_Ha_Noi.zip` vào thư mục gốc dự án. Nếu dùng gói cũ chưa có `company_extension.jsonl.gz`, bỏ qua lệnh `--extension`. Xem [lớp E](company-extension.md). Dùng cơ sở dữ liệu mới dành riêng cho demo. Chờ db sẵn sàng.
+Giải nén `VietMarket_Map_Ha_Noi_Anh104-108.zip` vào thư mục gốc dự án. Với các gói cũ, bỏ qua lệnh nạp lớp tùy chọn có tệp nguồn bị thiếu. Chỉ tạo mốc tham khảo sau khi đã nạp đủ dữ liệu Anh/103 hoặc mới hơn. Xem [hướng dẫn cập nhật và nghiệm thu](handoff-person-1.md). Dùng cơ sở dữ liệu mới dành riêng cho demo. Chờ db sẵn sàng.
 
 ```sh
 docker compose up -d --build db backend
@@ -78,6 +78,8 @@ docker compose exec backend python -m pipelines.companies /data/exports/hanoi/da
 docker compose exec backend python -m pipelines.candidates osm /data/exports/hanoi/doi_chieu_osm.csv --replace-sites
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_map.jsonl.gz --apply
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_extension.jsonl.gz --extension --apply
+docker compose exec backend python -m pipelines.company_guides /data/exports/hanoi/company_guides.jsonl.gz --apply
+docker compose exec backend python -m pipelines.company_references --apply
 docker compose exec backend python -m pipelines.secondary
 docker compose exec backend python -m pipelines.cau_giay_grid /data/exports/hanoi
 docker compose exec backend python -m pipelines.coverage_audit /data/exports/hanoi
