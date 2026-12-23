@@ -43,6 +43,25 @@
     </section>
 
     <section>
+      <h2>Doanh nghiệp Hà Nội</h2>
+      <div id="company-layers">
+        <label class="check"><input type="checkbox" value="VAB"><i style="background:#126653"></i>Địa chỉ V, A, B</label>
+        <label class="check"><input type="checkbox" value="CIE"><i style="background:#4164bd"></i>Tham khảo và ước tính C, I, E</label>
+        <label class="check"><input type="checkbox" value="F"><i style="background:#d97706"></i>F · Đại diện ngõ ngắn</label>
+        <label class="check"><input type="checkbox" value="G"><i style="background:#64748b"></i>G · Lối vào ngõ</label>
+        <label class="check"><input type="checkbox" value="Q"><i style="background:#ab3872"></i>Q · Ứng viên cần duyệt</label>
+        <label class="check"><input type="checkbox" value="restored">Kèm ngách suy đoán từ số viết liền</label>
+        <p class="hint">Chỉ V đã duyệt. F, G và Q không tính vào điểm địa chỉ.</p>
+        <input id="company-query" type="search" placeholder="Tìm trong các lớp đã bật" aria-label="Tìm doanh nghiệp theo tên, mã hoặc địa chỉ" style="max-width:100%">
+        <p class="hint" id="company-status" role="status"></p>
+        <details><summary>Danh sách và tọa độ</summary>
+          <div class="hint" id="company-list" style="max-height:250px;overflow:auto;overflow-wrap:anywhere"></div>
+        </details>
+        <small>© OpenStreetMap contributors · ODbL</small>
+      </div>
+    </section>
+
+    <section>
       <h2>Vùng khảo sát</h2>
       <p class="hint" id="draw-hint">Bấm "Vẽ vùng", chấm các đỉnh trên bản đồ (từ 3 điểm), rồi bấm "Hoàn tất".</p>
       <div class="btn-row">
@@ -126,5 +145,6 @@
 <script src="https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js"
         integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
 {% endif %}
+<script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
 <script src="{{ url_for('static', path='js/map.js') }}"></script>
 {% endblock %}
