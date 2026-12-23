@@ -121,6 +121,11 @@ def ui_survey_count(request: Request, api: Api, polygon: Annotated[str, Form()])
     return templates.TemplateResponse(request, "partials/survey_count.html", ctx)
 
 
+@router.get("/studio", response_class=HTMLResponse)
+def studio(request: Request) -> Response:
+    return templates.TemplateResponse(request, "studio.html", {})
+
+
 @router.get("/api/v1/{path:path}")
 def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
@@ -132,6 +137,7 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
 
 READ_ROUTES = frozenset(
     {
+        "studio/verification",
         "meta",
         "pois",
         "roads",
@@ -164,6 +170,9 @@ READ_ROUTES = frozenset(
 
 ANALYSIS_ROUTES = frozenset(
     {
+        "studio/dashboard",
+        "studio/sites",
+        "studio/report",
         "wemap/directions",
         "wemap/poi",
         "wemap/location",
@@ -192,4 +201,14 @@ def analysis_proxy(path: str, payload: dict[str, Any], api: Api) -> Response:
         r = api.proxy_post(path, payload)
     except (TypeError, ValueError) as exc:
         raise HTTPException(422, "Dữ liệu JSON không hợp lệ.") from exc
+    if path == "studio/report" and r.status_code == 200:
+        fmt = "pdf" if payload.get("format") == "pdf" else "xlsx"
+        return Response(
+            r.content,
+            media_type=r.headers.get("content-type"),
+            headers={
+                "Content-Disposition": f'attachment; filename="vietmarket-hanoi.{fmt}"',
+                "Cache-Control": "no-store",
+            },
+        )
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))

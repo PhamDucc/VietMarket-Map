@@ -24,10 +24,17 @@ def canonical(street):
     text = street_key(street)
     text = re.sub(r"^nghách (?=\d)", "ngách ", text)
     text = re.sub(r"^(ngõ|ngách|hẻm) số (?=\d)", r"\1 ", text)
-    return re.sub(r"^ngách (\d+[a-z]?) ngõ (\d+[a-z]?) (.+)$", r"ngách \2/\1 \3", text)
+    text = re.sub(r"^ngách (\d+[a-z]?) ngõ (\d+[a-z]?) (.+)$", r"ngách \2/\1 \3", text)
+    text = re.sub(
+        r"^hẻm (\d+[a-z]?) ngách (\d+[a-z]?)/(\d+[a-z]?) ", r"hẻm \2/\3/\1 ", text
+    )
+    text = re.sub(r"^ngõ (\d+[a-z]?/\d+[a-z]?/\d+[a-z]? )", r"hẻm \1", text)
+    return re.sub(r"^ngõ (\d+[a-z]?/\d+[a-z]? )", r"ngách \1", text)
 
 
 def parent_of(name):
+    if match := re.fullmatch(r"hẻm (\d+[a-z]?/\d+[a-z]?)/\d+[a-z]? (.+)", name):
+        return f"ngách {match[1]} {match[2]}"
     if match := re.fullmatch(r"ngõ \d+[a-z]? (.+)", name):
         return match[1]
     if match := re.fullmatch(r"ngách (\d+[a-z]?)/\d+[a-z]? (.+)", name):
@@ -67,6 +74,7 @@ class Alleys:
         for oid, no, road, x, y in rows(raw / "hanoi_addresses.jsonl.gz"):
             key = canonical(road)
             no = re.sub(r"^(?:số(?: nhà)?|nhà số)\s*", "", no.strip().lower())
+            no = no.lstrip("0")
             if LANE_START.match(key) and NUMBER.fullmatch(no):
                 self.houses[key][no].append((oid, x, y))
 
@@ -133,7 +141,7 @@ class Alleys:
                 points[n] = (f"way/{way}", *xy)
         return points
 
-    def estimate(self, row, *, ignore=None):
+    def estimate(self, row, *, ignore=None, bounded=False):
         address = row["dia_chi"]
         old = row["location"]
         if not old or old.get("method") != "alley" or old["tier"] != "R":
@@ -213,6 +221,8 @@ class Alleys:
         ):
             return None
         n = int(number)
+        if bounded and any(re.fullmatch(number + "[a-z]", tag) for tag in houses):
+            return None
         if n > 500:
             return None
         # Only anchors along the selected trunk may determine an offset.
@@ -240,7 +250,16 @@ class Alleys:
                 (v for v in observations if v > n and (not same or (v - n) % 2 == 0)),
                 default=None,
             )
-            if not lo or not hi or hi - lo > (40 if same else 14):
+            if (
+                not lo
+                or not hi
+                or hi - lo
+                > (40 if same else (24 if bounded and path.length <= 120 else 14))
+            ):
+                continue
+            if bounded and any(
+                t[-1].isalpha() and lo < int(t[:-1]) < hi for t in houses
+            ):
                 continue
             a, l = observations[lo]
             b, h = observations[hi]
@@ -264,6 +283,8 @@ class Alleys:
             ids = [a[0], b[0]]
             reason = "noi_suy_doc_ngo_cung_phia" if same else "noi_suy_doc_ngo_hai_phia"
             if lo in branches or hi in branches:
+                if bounded and (span > 65 or path.length > 250):
+                    continue
                 reason = "noi_suy_doc_ngo_co_moc_ngach"
             kind = "alley_interpolation"
             ends = (a[-2:], b[-2:])
@@ -278,6 +299,8 @@ class Alleys:
             if hi is None or hi > 36:
                 return None
             b, span = observations[hi]
+            if bounded and (path.length > 100 or span > 70):
+                return None
             if not 3 <= span <= 100 or not 1 <= span / hi <= 12:
                 return None
             if any(

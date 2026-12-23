@@ -11,7 +11,7 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONUNBUFFERED=1
 
 # libexpat1: rasterio (đọc GeoTIFF WorldPop) cần thư viện này, image slim không có sẵn
-RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 \
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir uv==0.5.11
 

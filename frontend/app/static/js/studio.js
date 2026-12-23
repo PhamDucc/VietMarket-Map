@@ -1,0 +1,645 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n == null ? "—" : typeof n === "number" ? n.toLocaleString("vi-VN") : n);
+const fold = (s) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll("đ", "d");
+const el = (tag, content, cls) => {
+  const n = document.createElement(tag);
+  if (content != null) n.textContent = content;
+  if (cls) n.className = cls;
+  return n;
+};
+function button(text, fn, on) {
+  const n = el("button", text);
+  n.type = "button";
+  n.onclick = fn;
+  if (on != null) n.setAttribute("aria-pressed", on);
+  return n;
+}
+function table(where, labels, lines) {
+  const out = el("table"),
+    head = out.createTHead().insertRow();
+  for (const label of labels) head.append(el("th", label));
+  const body = out.createTBody();
+  for (const line of lines) {
+    const tr = body.insertRow();
+    for (const cell of line) tr.insertCell().append(cell instanceof Node ? cell : fmt(cell));
+  }
+  $(where).replaceChildren(lines.length ? out : el("p", "Chưa có dữ liệu phù hợp.", "empty"));
+}
+function notify(msg, error = false) {
+  $("status").textContent = msg;
+  $("status").className = error ? "error" : "";
+}
+function run(fn) {
+  return async (e) => {
+    e?.preventDefault();
+    try {
+      await fn();
+    } catch (err) {
+      notify(err.message, true);
+    }
+  };
+}
+async function request(path, payload) {
+  const r = await fetch(
+    "/api/v1/studio/" + path,
+    payload
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }
+      : { cache: "no-store" },
+  );
+  if (!r.ok) {
+    let msg;
+    try {
+      msg = (await r.json()).detail;
+    } catch {}
+    throw Error(
+      typeof msg === "string" ? msg : "Kiểm tra dữ liệu đầu vào và kết nối máy chủ (" + r.status + ").",
+    );
+  }
+  return path === "report" ? r.blob() : r.json();
+}
+const prefix = "vmm.studio.v1.";
+function get(k, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(prefix + k)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function put(k, x) {
+  try {
+    localStorage.setItem(prefix + k, JSON.stringify(x));
+  } catch {
+    throw Error("Không thể lưu trên trình duyệt. Kiểm tra dung lượng và quyền lưu trữ.");
+  }
+}
+let data,
+  study = { category: "cafe" },
+  chosen = new Set(),
+  sequence = 0,
+  comparison = null,
+  companyPage = 0,
+  companiesLoaded = false;
+const category = () => $("category").value;
+function tab(name) {
+  if (data) notify("Hà Nội · " + data.wards.length + " xã, phường · 0 lượt WeMap");
+  for (const b of document.querySelectorAll("[data-tab]")) {
+    const active = b.dataset.tab === name;
+    b.setAttribute("aria-pressed", active);
+    $(b.dataset.tab).hidden = !active;
+  }
+  if (name === "review" && !companiesLoaded) run(loadCompanies)();
+  if (name === "alerts") showAlerts();
+}
+document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+function pick(code) {
+  if (chosen.has(code)) chosen.delete(code);
+  else chosen.add(code);
+  renderWards();
+}
+$("clear").onclick = () => {
+  chosen.clear();
+  renderWards();
+};
+function renderWards() {
+  if (!data) return;
+  const term = fold($("search").value.trim()),
+    key = $("metric").value;
+  const rows = data.wards
+    .filter((r) => fold(r.name + " " + r.ward).includes(term))
+    .sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
+  const chart = $("bars");
+  chart.replaceChildren();
+  for (const r of rows.filter((r) => r[key] != null).slice(0, 8)) {
+    const b = button("", () => pick(r.ward), chosen.has(r.ward));
+    b.className = "bar";
+    const track = el("i"),
+      bar = el("b");
+    bar.style.width = (100 * r[key]) / (rows[0][key] || 1) + "%";
+    track.append(bar);
+    b.append(el("span", r.name), track, el("span", fmt(r[key])));
+    chart.append(b);
+  }
+  if (!chart.childElementCount)
+    chart.append(
+      el(
+        "p",
+        key === "with_orders" ? "Nhập tổng đơn theo tháng ở mục Nhu cầu & giá." : "Không tìm thấy địa bàn.",
+        "empty",
+      ),
+    );
+  const selected = data.wards
+    .filter((r) => chosen.has(r.ward))
+    .sort((a, b) => (a.per_10k ?? Infinity) - (b.per_10k ?? Infinity));
+  if (selected.length)
+    table(
+      "picked",
+      ["Địa bàn", "Đối thủ", "/10k dân", "/km²", "Chỉ số"],
+      selected.map((r) => [
+        button(r.name + " ×", () => pick(r.ward)),
+        r.competitors,
+        r.per_10k,
+        r.per_km2,
+        r.demand,
+      ]),
+    );
+  else
+    $("picked").replaceChildren(
+      el(
+        "p",
+        "Chọn ít nhất hai địa bàn trên biểu đồ hoặc bảng bên dưới để so sánh mật độ POI cùng ngành.",
+        "empty",
+      ),
+    );
+  $("areaTitle").textContent = rows.length + " xã, phường · " + selected.length + " đã chọn";
+  table(
+    "areas",
+    ["Mã", "Địa bàn", "Dân số", "POI", "Cùng ngành", "/10k dân", "/km²", "Nhu cầu", "Đơn", "Kết hợp"],
+    rows.map((r) => [
+      r.ward,
+      button((chosen.has(r.ward) ? "✓ " : "+ ") + r.name, () => pick(r.ward), chosen.has(r.ward)),
+      r.population,
+      r.pois,
+      r.competitors,
+      r.per_10k,
+      r.per_km2,
+      r.demand,
+      r.orders,
+      r.with_orders,
+    ]),
+  );
+}
+$("search").oninput = renderWards;
+$("metric").onchange = renderWards;
+function renderSignal() {
+  const r = data?.wards.find((r) => r.ward === $("ward").value);
+  if (!r) return;
+  const box = $("signals");
+  box.replaceChildren(
+    el("strong", fmt(r.demand) + " / 100"),
+    el("p", "Chỉ số kết hợp đơn hàng  " + fmt(r.with_orders)),
+  );
+  for (const [key, n] of Object.entries(r.segments))
+    box.append(el("p", key + " · " + fmt(n) + " POI bổ trợ"));
+}
+$("ward").onchange = renderSignal;
+function renderPrices() {
+  $("menu").hidden = !data?.prices;
+  if (!data?.prices) return;
+  const price = $("price").valueAsNumber;
+  const items = data.prices.groups.flatMap((g) => g.items).sort((a, b) => a.vnd - b.vnd);
+  table(
+    "prices",
+    ["Thương hiệu", "Sản phẩm", "Giá (đ)", "Chênh lệch (đ)", "Ngày tra"],
+    items.map((x) => {
+      const link = el("a", x.brand);
+      link.href = x.url;
+      link.target = "_blank";
+      link.rel = "noreferrer noopener";
+      return [link, x.product, x.vnd, price > 0 ? x.vnd - price : null, x.checked_on];
+    }),
+  );
+}
+$("price").oninput = renderPrices;
+async function refresh(next = study) {
+  const token = ++sequence;
+  notify("Đang tổng hợp thị trường…");
+  let result;
+  try {
+    result = await request("dashboard", next);
+  } catch (err) {
+    if (sequence !== token) return;
+    $("category").value = study.category;
+    throw err;
+  }
+  if (sequence !== token) return;
+  $("category").value = next.category;
+  if (next.category !== study.category) {
+    $("csv").value = "";
+    $("period").value = "";
+    $("price").value = "";
+    invalidate();
+  }
+  study = next;
+  data = result;
+  const rows = data.wards,
+    total = (k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
+  $("summary").replaceChildren(
+    ...[
+      ["Địa bàn", rows.length],
+      ["Dân số năm 2025", total("population")],
+      ["POI đã phân vùng", total("pois")],
+      ["POI cùng ngành", total("competitors")],
+    ].map(([label, n]) => {
+      const tile = el("div", null, "tile");
+      tile.append(el("span", label), el("strong", fmt(n)));
+      return tile;
+    }),
+  );
+  $("method").textContent = data.method;
+  const ward = $("ward").value;
+  $("ward").replaceChildren(...rows.map((r) => new Option(r.name + " · " + r.ward, r.ward)));
+  if (rows.some((r) => r.ward === ward)) $("ward").value = ward;
+  $("orderNote").textContent = data.coverage
+    ? data.coverage +
+      " địa bàn có dữ liệu đơn trong tháng " +
+      data.period +
+      (data.comparable
+        ? ". Đổi ngành sẽ xóa mẫu."
+        : ". Cần từ hai địa bàn đủ dữ liệu và tối thiểu một đơn trong mẫu để so sánh.")
+    : "Chưa có giao dịch. Chỉ nhập số tổng hợp, không nhập thông tin khách hàng.";
+  renderWards();
+  renderSignal();
+  renderPrices();
+  try {
+    checkAlerts();
+    showAlerts();
+  } catch (error) {
+    notify(error.message, true);
+    return;
+  }
+  notify(
+    (data.complete ? "Đủ 126 xã, phường" : "Dữ liệu chưa đầy đủ") +
+      "  ·  " +
+      $("category").selectedOptions[0].text +
+      "  ·  Cập nhật lúc " +
+      new Date().toLocaleTimeString("vi-VN") +
+      "  ·  0 lượt WeMap",
+  );
+}
+$("reload").onclick = run(() => refresh());
+$("category").onchange = run(() => refresh({ category: category() }));
+$("orders").onsubmit = run(async () => {
+  if (!data || category() !== study.category) throw Error("Chờ tải xong nhóm ngành.");
+  const lines = $("csv")
+    .value.trim()
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (/^ma_xa[,;]so_don$/i.test(lines[0])) lines.shift();
+  if (!lines.length) throw Error("Cần có ít nhất một dòng dữ liệu.");
+  const transactions = lines.map((s) => {
+    const m = s.match(/^(\d{5})\s*[,;]\s*(\d+)$/);
+    if (!m) throw Error("Dùng mã 5 chữ số, dấu phẩy và tổng số đơn nguyên không âm.");
+    return { ward: m[1], orders: Number(m[2]) };
+  });
+  const wards = new Set(data.wards.map((r) => r.ward));
+  if (transactions.some((r) => !wards.has(r.ward)))
+    throw Error("Mã xã/phường không thuộc địa giới Hà Nội 2025. Tra mã ở Tổng quan.");
+  if (new Set(transactions.map((r) => r.ward)).size !== lines.length)
+    throw Error("Mỗi địa bàn chỉ có một tổng đơn trong tháng.");
+  await refresh({ category: category(), period: $("period").value, transactions });
+  $("ward").value = transactions[0].ward;
+  renderSignal();
+});
+$("resetOrders").onclick = run(async () => {
+  await refresh({ category: category() });
+  $("period").value = "";
+  $("csv").value = "";
+});
+function invalidate() {
+  comparison = null;
+  $("siteResult").replaceChildren();
+}
+$("points").oninput = invalidate;
+$("radius").oninput = invalidate;
+function addPoint(site = {}) {
+  const box = $("points");
+  if (box.childElementCount >= 8) return;
+  const line = el("div", null, "point");
+  for (const [key, caption] of [
+    ["name", "Mặt bằng"],
+    ["lng", "Kinh độ"],
+    ["lat", "Vĩ độ"],
+  ]) {
+    const label = el("label", caption),
+      input = el("input");
+    input.required = true;
+    input.name = key;
+    input.type = key === "name" ? "text" : "number";
+    input.step = "any";
+    input.maxLength = 64;
+    input.value = site[key] ?? "";
+    label.append(input);
+    line.append(label);
+  }
+  line.append(
+    button("Bỏ", () => {
+      if (box.childElementCount > 2) {
+        line.remove();
+        invalidate();
+      } else notify("Cần ít nhất hai mặt bằng.", true);
+    }),
+  );
+  box.append(line);
+  invalidate();
+}
+addPoint({ name: "Điểm A", lng: 105.837, lat: 21.025 });
+addPoint({ name: "Điểm B", lng: 105.851, lat: 21.027 });
+$("addSite").onclick = () => addPoint();
+function readPlan() {
+  const sites = [...$("points").children].map((n) =>
+    Object.fromEntries(
+      [...n.querySelectorAll("input")].map((i) => [
+        i.name,
+        i.type === "number" ? i.valueAsNumber : i.value.trim(),
+      ]),
+    ),
+  );
+  return { category: category(), radius: $("radius").valueAsNumber, sites };
+}
+async function analyze() {
+  invalidate();
+  const input = readPlan();
+  const res = await request("sites", input);
+  if (JSON.stringify(input) !== JSON.stringify(readPlan())) return;
+  comparison = input;
+  table(
+    "siteResult",
+    ["Mặt bằng", "Bán kính (m)", "Dân số ước tính", "Cùng ngành", "/10k dân", "Phủ (%)"],
+    res.sites.map((r) => [
+      r.name,
+      res.radius,
+      r.population_estimate,
+      r.competitors,
+      r.per_10k,
+      Math.round(r.area_coverage * 100),
+    ]),
+  );
+  notify("Đã so sánh " + res.sites.length + " điểm. Báo cáo sẽ kèm phương án này.");
+}
+$("compare").onsubmit = run(analyze);
+function plans() {
+  const saved = get("plans", []);
+  $("plans").replaceChildren(
+    new Option("Mở phương án đã lưu", ""),
+    ...saved.map((p) => new Option(p.name, p.name)),
+  );
+}
+plans();
+$("savePlan").onclick = run(async () => {
+  if (!$("compare").reportValidity()) return;
+  const name = $("planName").value.trim();
+  if (!name) throw Error("Đặt tên phương án trước khi lưu.");
+  const saved = get("plans", []);
+  if (saved.some((x) => x.name === name)) throw Error("Tên đã dùng. Chọn tên khác hoặc xóa bản cũ.");
+  await analyze();
+  if (!comparison) return;
+  put("plans", [...saved, { name, plan: comparison }]);
+  plans();
+  $("plans").value = name;
+  notify("Đã lưu phương án trên trình duyệt này.");
+});
+$("plans").onchange = run(async () => {
+  const entry = get("plans", []).find((p) => p.name === $("plans").value);
+  if (!entry) return;
+  const p = entry.plan;
+  $("planName").value = entry.name;
+  if (category() !== p.category) {
+    $("category").value = p.category;
+    await refresh({ category: p.category });
+  }
+  $("radius").value = p.radius;
+  $("points").replaceChildren();
+  p.sites.forEach(addPoint);
+  await analyze();
+});
+$("deletePlan").onclick = () => {
+  const name = $("plans").value;
+  if (name && confirm("Xóa bản lưu " + name + "?")) {
+    put(
+      "plans",
+      get("plans", []).filter((p) => p.name !== name),
+    );
+    plans();
+    notify("Đã xóa bản lưu.");
+  }
+};
+const role = {
+  outlet: "Điểm kinh doanh",
+  registered_address: "Địa chỉ đăng ký",
+  branch: "Chi nhánh",
+  representative: "Văn phòng đại diện",
+  headquarters: "Trụ sở chính",
+};
+const basis = {
+  directory: "Danh bạ",
+  public_detail: "Hồ sơ công khai",
+  registration: "Cùng mã số",
+  name_keyword: "Gợi ý từ tên",
+  conflict: "Mâu thuẫn mã",
+  keyword_conflict: "Tên đa nghĩa",
+  unknown: "Chưa rõ",
+};
+let lookupVersion = 0;
+async function loadCompanies() {
+  const version = ++lookupVersion;
+  notify("Đang đối chiếu danh bạ…");
+  const params = new URLSearchParams({
+    q: $("firm").value.trim(),
+    budget: $("budget").value,
+    limit: 20,
+    offset: companyPage * 20,
+  });
+  const d = await request("verification?" + params);
+  if (version !== lookupVersion) return;
+  companiesLoaded = true;
+  const q = d.queue;
+  $("quota").textContent =
+    fmt(q.pending) +
+    " hồ sơ có địa chỉ chờ đối chiếu · " +
+    fmt(q.total) +
+    " nhóm · " +
+    fmt(q.lane_hints) +
+    " gợi ý ngách cần kiểm tra · " +
+    q.proposed.length +
+    " lượt dự kiến cho " +
+    q.impact +
+    " hồ sơ · Đã gọi 0 lượt";
+  table(
+    "queue",
+    ["Ưu tiên", "Địa chỉ", "Hồ sơ", "Căn cứ", "Mã mẫu"],
+    (q.budget ? q.proposed : q.top).map((r, i) => [
+      i + 1,
+      r.address,
+      r.records,
+      r.local_match
+        ? "Đã có điểm cùng địa chỉ"
+        : r.review_hint
+          ? "Gợi ý " + r.review_hint
+          : r.urban_lane
+            ? "Ngõ nội thành"
+            : "Cần đối chiếu",
+      button(r.example, () => {
+        $("firm").value = r.example;
+        companyPage = 0;
+        run(loadCompanies)();
+      }),
+    ]),
+  );
+  $("coverage").textContent =
+    fmt(d.matched) +
+    " kết quả trên " +
+    fmt(d.records) +
+    " hồ sơ không bị loại hoặc che trùng · " +
+    fmt(d.industry_sources.public_detail || 0) +
+    " ngành bổ sung · Trang " +
+    (companyPage + 1);
+  table(
+    "firms",
+    ["Hồ sơ", "Tên", "Địa chỉ", "Ngành", "Căn cứ", "Loại địa điểm", "Điểm"],
+    d.companies.map((r) => [
+      r.site_id,
+      r.name + (r.possible_duplicate ? " · Có thể trùng" : ""),
+      r.review_hint ? r.address + " · Gợi ý cần duyệt " + r.review_hint : r.address,
+      r.industry,
+      basis[r.basis],
+      role[r.role],
+      r.tier,
+    ]),
+  );
+  $("prev").disabled = companyPage === 0;
+  $("next").disabled = (companyPage + 1) * 20 >= d.matched;
+  notify("Đã đối chiếu danh bạ ngoại tuyến. Bộ lọc tên áp dụng cho bảng tra cứu.");
+}
+$("lookup").onsubmit = $("batch").onsubmit = run(() => {
+  companyPage = 0;
+  return loadCompanies();
+});
+function flip(delta) {
+  return run(async () => {
+    const page = companyPage;
+    companyPage = Math.max(0, page + delta);
+    $("prev").disabled = $("next").disabled = true;
+    try {
+      await loadCompanies();
+    } catch (error) {
+      companyPage = page;
+      $("prev").disabled = !page;
+      $("next").disabled = false;
+      throw error;
+    }
+  });
+}
+$("prev").onclick = flip(-1);
+$("next").onclick = flip(1);
+function snapshot(r) {
+  return {
+    ward: r.ward,
+    name: r.name,
+    pop: r.population,
+    revision: r.revision,
+    ids: r.competitor_ids,
+    category: study.category,
+  };
+}
+function checkAlerts() {
+  const list = get("watch", []),
+    history = get("events", []);
+  const next = list.map((prev) => {
+    if (prev.category !== study.category) return prev;
+    const r = data.wards.find((w) => w.ward === prev.ward);
+    if (!r) return prev;
+    const now = snapshot(r),
+      old = new Set(prev.ids),
+      added = now.ids.filter((id) => !old.has(id));
+    if (added.length || prev.revision !== now.revision || prev.pop !== now.pop || prev.name !== now.name) {
+      const msg = added.length
+        ? "Ghi nhận " + added.length + " POI cùng ngành mới (" + added.slice(0, 3).join(", ") + ")"
+        : "Dữ liệu POI hoặc địa bàn đã thay đổi";
+      history.unshift({
+        text:
+          new Date().toLocaleString("vi-VN") +
+          " · " +
+          now.name +
+          " · " +
+          $("category").selectedOptions[0].text +
+          " · " +
+          msg,
+        unread: true,
+      });
+    }
+    return now;
+  });
+  if (list.length) {
+    put("events", history.slice(0, 100));
+    put("watch", next);
+  }
+}
+function showAlerts() {
+  const saved = get("watch", []),
+    events = get("events", []);
+  $("watch").replaceChildren(
+    ...saved.map((entry, i) => {
+      const label = [...$("category").options].find((o) => o.value === entry.category)?.text;
+      const p = el("p", entry.name + " / " + label);
+      p.append(
+        button("Bỏ theo dõi", () => {
+          put(
+            "watch",
+            get("watch", []).filter((_, j) => j !== i),
+          );
+          showAlerts();
+        }),
+      );
+      return p;
+    }),
+  );
+  $("badge").textContent = events.filter((e) => e.unread).length || "";
+  $("events").replaceChildren(
+    ...(events.length
+      ? events.map((e) => el(e.unread ? "h4" : "p", e.text))
+      : [el("p", "Chưa ghi nhận thay đổi.", "empty")]),
+  );
+}
+$("subscribe").onclick = run(() => {
+  if (!chosen.size || !data) throw Error("Hãy chọn địa bàn ở Tổng quan trước.");
+  const saved = get("watch", []);
+  for (const row of data.wards)
+    if (chosen.has(row.ward) && !saved.some((x) => x.category === study.category && x.ward === row.ward))
+      saved.push(snapshot(row));
+  put("watch", saved);
+  showAlerts();
+  notify("Đã lưu mốc so sánh trên máy.");
+});
+$("ack").onclick = () => {
+  put(
+    "events",
+    get("events", []).map((e) => ({ ...e, unread: false })),
+  );
+  showAlerts();
+};
+setInterval(() => {
+  if (
+    !document.hidden &&
+    get("watch", []).some((e) => e.category === category()) &&
+    category() === study.category
+  )
+    run(() => refresh())();
+}, 300000);
+async function download(format) {
+  if (!data || category() !== study.category) throw Error("Vui lòng đợi tải xong dữ liệu.");
+  const price = category() === "cafe" && $("price").value ? $("price").valueAsNumber : null;
+  if (price !== null && (!Number.isInteger(price) || price < 1 || price > 1e8))
+    throw Error("Giá không hợp lệ.");
+  const blob = await request("report", {
+    study: { ...study, price },
+    wards: [...chosen],
+    comparison,
+    format,
+  });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "VietMarket-Ha-Noi." + format;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  notify("Đã tạo báo cáo " + format.toUpperCase() + ".");
+}
+$("exportPdf").onclick = run(() => download("pdf"));
+$("exportXlsx").onclick = run(() => download("xlsx"));
+run(() => refresh())();
