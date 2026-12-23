@@ -99,14 +99,14 @@ Makefile                    lệnh tắt
 | --- | --- | --- |
 | Docker Desktop (hoặc Docker Engine + Compose v2) | mới | Cách chạy chính |
 | Git | bất kỳ | |
-| WeMap Access Token | | Xin tại <https://docs.wemap.asia/vi/web-sdk>. Thiếu token thì bản đồ không hiện, các bảng bên vẫn dùng được |
+| WeMap Access Token | Tùy chọn | [Hướng dẫn SDK](https://docs.wemap.asia/vi/web-sdk). Để trống để dùng bản đồ nội bộ, gồm địa giới, đường ngõ, doanh nghiệp và POI. |
 | Python 3.12 + [uv](https://docs.astral.sh/uv/) 0.5.11 | tùy chọn | Chỉ cần khi phát triển hoặc chạy test ngoài Docker |
 
 ## Cài đặt nhanh
 
 ```bash
-git clone https://github.com/PhamDucc/VieMarket-Map.git
-cd VieMarket-Map
+git clone https://github.com/PhamDucc/VietMarket-Map.git
+cd VietMarket-Map
 cp .env.example .env          # Windows: copy .env.example .env
 # mở .env, điền WEMAP_ACCESS_TOKEN=... (không dấu nháy, không khoảng trắng)
 docker compose up -d --build
@@ -261,7 +261,7 @@ uv run playwright install chromium                     # một lần
 TEST_BACKEND_URL=http://127.0.0.1:8001 uv run pytest
 ```
 
-Test chạy không có token WeMap nên không kiểm tra phần bản đồ. Phần bản đồ phải thử tay với token thật.
+CI chạy không cần token. Trên bộ Hà Nội đầy đủ, xem [hướng dẫn kiểm tra SDK không dùng quota](docs/handoff-person-1.md) để thử đổi nền, đổi phường và phục hồi sau lỗi. Việc kiểm tra quyền truy cập dịch vụ thật cần khóa do chủ tài khoản cấp.
 
 **CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy cho mỗi pull request và mỗi lần push lên `main`:
 
@@ -308,6 +308,8 @@ curl -X POST http://localhost:8000/api/v1/scoring/rank \
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | Trang báo "Chưa có token WeMap" hoặc bản đồ lỗi 401 | Kiểm tra `WEMAP_ACCESS_TOKEN` trong `.env`, rồi chạy `docker compose up -d --force-recreate frontend` |
+| WeMap từ chối truy cập (403) | Mở [bản đồ nội bộ](http://127.0.0.1:8080/?map=local) để làm việc. Nhờ chủ khóa kiểm tra quyền Web SDK, Vector Styles và Vector Tiles cho địa chỉ trang đang dùng. 403 riêng lẻ chưa xác nhận nguyên nhân hoặc quota. |
+| WeMap giới hạn truy cập (429) | Dừng truy vấn trực tuyến, dùng chế độ nội bộ và đối chiếu hạn mức với chủ tài khoản. |
 | Trang báo "Không kết nối được backend" | Xem `docker compose logs backend`. Thường do backend đang chạy migration hoặc db chưa sẵn sàng; đợi 20 giây rồi tải lại |
 | Trang báo "Chưa có dữ liệu địa bàn" | Chưa nạp dữ liệu, xem mục [Nạp dữ liệu](#nạp-dữ-liệu) |
 | Migration báo bảng đã tồn tại | Database được tạo từ bản cũ, trước khi dùng Alembic. Chạy `docker compose down -v` (**xóa dữ liệu**), `docker compose up -d --build`, rồi nạp lại dữ liệu |
