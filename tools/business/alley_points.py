@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 
 import shapely as sh
 from company_map import CREDIT, before_ward, number_keys, observation, unsafe_address
+from local_brackets import consistent
 from location_checks import Geography, historic_name, metric
 from place_index import one_site, rows
 from shapely.ops import substring
@@ -141,7 +142,7 @@ class Alleys:
                 points[n] = (f"way/{way}", *xy)
         return points
 
-    def estimate(self, row, *, ignore=None, bounded=False):
+    def estimate(self, row, *, ignore=None, bounded=False, local=False):
         address = row["dia_chi"]
         old = row["location"]
         if not old or old.get("method") != "alley" or old["tier"] != "R":
@@ -254,7 +255,11 @@ class Alleys:
                 not lo
                 or not hi
                 or hi - lo
-                > (40 if same else (24 if bounded and path.length <= 120 else 14))
+                > (
+                    40
+                    if same
+                    else (24 if local or (bounded and path.length <= 120) else 14)
+                )
             ):
                 continue
             if bounded and any(
@@ -283,14 +288,23 @@ class Alleys:
             ids = [a[0], b[0]]
             reason = "noi_suy_doc_ngo_cung_phia" if same else "noi_suy_doc_ngo_hai_phia"
             if lo in branches or hi in branches:
-                if bounded and (span > 65 or path.length > 250):
+                if local and not consistent(observations, branches, lo, n, hi):
+                    continue
+                if bounded and not local and (span > 65 or path.length > 250):
                     continue
                 reason = "noi_suy_doc_ngo_co_moc_ngach"
+            elif (
+                local
+                and not same
+                and hi - lo > 14
+                and not consistent(observations, branches, lo, n, hi)
+            ):
+                continue
             kind = "alley_interpolation"
             ends = (a[-2:], b[-2:])
             break
         else:
-            if not mouth or n > 30 or any(v < n for v in observations):
+            if local or not mouth or n > 30 or any(v < n for v in observations):
                 return None
             # Source zero is the unique entrance, never the estimated address itself.
             hi = min(
