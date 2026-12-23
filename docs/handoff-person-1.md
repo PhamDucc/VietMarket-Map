@@ -1,5 +1,28 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
+## Khắc phục lỗi nền WeMap và kiểm tra quyền truy cập
+
+Mở [bản đồ nội bộ](http://127.0.0.1:8080/?map=local) để soạn bài hoặc thử dữ liệu mà không dùng quota. Trang này bỏ cả SDK và khóa trình duyệt, kể cả khi máy đã cấu hình WeMap. Dùng thêm `&companies=off` nếu muốn tự bật từng lớp.
+
+### Cấu hình và phạm vi của khóa
+
+- [Web SDK](https://docs.wemap.asia/vi/web-sdk) nhận `accessToken` khi tạo `wemapgl.Map`. Frontend lấy giá trị từ `WEMAP_ACCESS_TOKEN` sau khi bỏ khoảng trắng đầu cuối, dùng kiểu `wemap://osm-bright/style.json`. Chỉ đặt khóa được phép dùng công khai trong trình duyệt. Không ghi khóa vào mã nguồn, ảnh chụp, báo cáo hoặc URL của dự án.
+- [Plugin tìm kiếm](https://docs.wemap.asia/vi/web-sdk/Plugins/we-geocoder) nhận `apiKey` trong `weGeoCoderProvider`. Chỉ khởi tạo plugin sau khi tải được kiểu nền. Khóa REST phía máy chủ `WEMAP_BACKEND_KEY` được cấu hình độc lập. Không chuyển khóa máy chủ xuống trình duyệt.
+- [REST API](https://docs.wemap.asia/vi/api-docs) dùng tham số `key`. Kiểm tra quyền đọc [kiểu nền v2](https://docs.wemap.asia/vi/api-docs/maps/v2/vector-styles) và [ô vector](https://docs.wemap.asia/vi/api-docs/maps/v2/vector-tiles) riêng với chủ tài khoản. Một lần tìm địa chỉ thành công chưa chứng minh hai quyền này. Không tự ghép tham số vào URL do SDK sinh.
+
+### Khi chạy thử
+
+1. Mở trang gốc khi đã có quyền dùng dịch vụ. Cấu hình frontend qua môi trường cục bộ rồi tạo lại riêng container frontend nếu vừa đổi khóa. Nạp nền thật có thể sinh thêm yêu cầu ô bản đồ, phông chữ và ảnh. Không dùng cách tải lại liên tục để thử quota.
+2. Nếu SDK không tải được, khởi tạo thất bại, không nạp được kiểu nền trong 18 giây hoặc báo 401, 403, 429, ứng dụng chuyển sang bản đồ nội bộ. Mã lỗi chỉ hiện khi trình duyệt cung cấp mã. Nếu trang chuyển chế độ, lựa chọn `companies=all` hoặc `companies=off` trên URL được giữ lại. Các lựa chọn tạm thời khác cần chọn lại.
+3. Với 401, kiểm tra khóa và biến cấu hình. Với 403, gửi chủ tài khoản mã HTTP, thời điểm, dịch vụ và địa chỉ trang thực tế, ví dụ `http://127.0.0.1:8080`. Nhờ kiểm tra quyền Web SDK, nguồn truy cập được phép, thời hạn và hạn mức. Đối chiếu riêng nếu dùng `localhost` hoặc tên miền triển khai. Với 429, dừng yêu cầu trực tuyến. Không gửi khóa, URL truy vấn có thông tin xác thực hay bản ghi mạng thô.
+4. Kiểm thử `tests.accept_sdk` bên dưới dùng SDK thật và kiểu nền giả lập. Bài thử bao gồm 401, 403 có và không có tiêu đề CORS phù hợp, 429, mất mạng và thiếu SDK. Cả hai ca 403 kiểm tra lớp ngõ và số hồ sơ trên bản đồ nội bộ. Bài thử này không xác nhận quyền trực tuyến của tài khoản.
+
+### Kết quả chẩn đoán trên máy thử
+
+Ngày 23/12/2026, bộ đo chuyển tiếp yêu cầu đọc kiểu nền mặc định do WeMap GL JS 0.0.4 tạo. Máy chủ trả 403 dạng HTML, không có tiêu đề CORS phù hợp cho nguồn trang. Khi trình duyệt không đọc được phản hồi, giao diện có thể báo lỗi kết nối dù mã HTTP ở tầng mạng là 403. Chưa biết dịch vụ có kiểm tra khóa trước khi từ chối hay không. Không lưu nội dung phản hồi, không thử lại tự động và chưa xác minh quyền tải ô vector. Khi cần hỗ trợ, gửi thông tin sau cho giảng viên hoặc quản trị viên qua kênh của nhóm.
+
+> Nhóm VietMarket Map đang dùng WeMap GL JS 0.0.4 với kiểu nền osm-bright. Yêu cầu tải kiểu nền từ trang phát triển http://127.0.0.1:8080 nhận HTTP 403 dạng HTML. Thầy/cô có thể kiểm tra giúp nhóm quyền Web SDK, Vector Styles v2, Vector Tiles v2, nguồn trang được phép, hạn mức và nhật ký từ chối truy cập của dịch vụ không ạ? Nhóm có thể cung cấp thời điểm thử và thông tin môi trường qua kênh riêng.
+
 ## Anh/110–116 · Nền WeMap, đường ngõ và độ tin cậy của dữ liệu
 
 Trên máy đã nạp bộ Hà Nội Anh/108, cập nhật mã từ `main` và dựng lại backend cùng frontend. Dùng đúng dự án Docker Compose và volume PostGIS hiện tại. Đợt này không có migration, không cần nạp lại dữ liệu. Số liệu bên dưới lấy từ bản cục bộ ngày 23/12/2026. Kho Git không chứa cơ sở dữ liệu hoặc khóa.

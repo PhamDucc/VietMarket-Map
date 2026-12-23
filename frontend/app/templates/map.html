@@ -23,6 +23,9 @@
       <label id="area-picker" hidden>Địa giới
         <select id="area-level" class="input"></select>
       </label>
+      {% if fallback_status %}
+      <p class="hint" id="fallback-status" role="status">{{ fallback_status }}</p>
+      {% endif %}
       <h2>Tô màu theo</h2>
       {% if has_token %}
       <label for="wemap-style" class="field-label">Nền WeMap</label>
@@ -32,6 +35,7 @@
         <option value="mapbox-bright">Mapbox Bright</option>
       </select>
       <p class="hint" id="sdk-status" role="status">Đang tải nền WeMap…</p>
+      <p class="hint"><a id="local-map-link" href="{{ local_map_url }}">Chuyển sang bản đồ nội bộ (0 lượt WeMap)</a></p>
       <p class="hint">Đổi nền và tìm địa chỉ trực tuyến có thể dùng hạn mức. Tìm doanh nghiệp và lọc đường dùng dữ liệu nội bộ.</p>
       {% endif %}
       {% for i in INDICATORS %}
@@ -153,7 +157,7 @@
         </svg>
         <div class="local-caption">
           <strong id="local-count" aria-live="polite">Đang tải địa giới…</strong>
-          <span>Gồm cả mốc tham khảo · Chưa có token WeMap · © OpenStreetMap contributors</span>
+          <span>Gồm cả mốc tham khảo · {% if force_local %}Đang dùng bản đồ nội bộ{% else %}Chưa có token WeMap{% endif %} · © OpenStreetMap contributors</span>
         </div>
         <div id="local-popup" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
       </div>
