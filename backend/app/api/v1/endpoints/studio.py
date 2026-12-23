@@ -1,6 +1,6 @@
 """Local market research workspace. No vendor API, user uploads or server storage."""
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Response
 
@@ -27,8 +27,19 @@ def verification(
     budget: int = Query(0, ge=0, le=30),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=1000000),
+    basis: Literal[
+        "directory",
+        "public_detail",
+        "registration",
+        "name_keyword",
+        "conflict",
+        "keyword_conflict",
+        "unknown",
+    ]
+    | None = None,
+    accuracy: Literal["verified", "strong", "estimate", "check", "guide", "missing"] | None = None,
 ) -> dict[str, Any]:
-    return directory(q, budget, limit, offset)
+    return directory(q, budget, limit, offset, basis, accuracy)
 
 
 @router.post("/report")

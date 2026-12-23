@@ -108,6 +108,7 @@
           </article>
           <article>
             <h2>Giao dịch tổng hợp</h2>
+            <p id="validation" class="note" aria-live="polite"></p>
             <form id="orders">
               <label>Tháng áp dụng<input id="period" type="month" required /></label>
               <label
@@ -139,6 +140,7 @@
                 placeholder="Nhập mức giá"
             /></label>
           </div>
+          <div class="scroll" id="price-groups"></div>
           <div class="scroll" id="prices"></div>
           <p class="note">
             Giá niêm yết từ thực đơn chuỗi. Dung tích và chi nhánh có thể khác nhau. Chưa có dữ liệu về mức
@@ -208,6 +210,25 @@
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">
+                <select id="accuracy" aria-label="Độ tin cậy của vị trí">
+                  <option value="">Mọi độ tin cậy</option>
+                  <option value="check">Cần đối chiếu vị trí</option>
+                  <option value="verified">Đã duyệt</option>
+                  <option value="strong">OSM mức A</option>
+                  <option value="estimate">Điểm địa chỉ khác</option>
+                  <option value="guide">Chỉ dẫn hoặc mốc</option>
+                  <option value="missing">Chưa có điểm</option>
+                </select>
+                <select id="industry-basis" aria-label="Nguồn ngành nghề">
+                  <option value="">Mọi nguồn ngành nghề</option>
+                  <option value="directory">Danh bạ gốc</option>
+                  <option value="public_detail">Hồ sơ công khai</option>
+                  <option value="registration">Cùng mã đăng ký</option>
+                  <option value="name_keyword">Gợi ý theo tên</option>
+                  <option value="keyword_conflict">Tên đa nghĩa</option>
+                  <option value="conflict">Mâu thuẫn mã</option>
+                  <option value="unknown">Chưa rõ ngành</option>
+                </select>
               <input
                 id="firm"
                 maxlength="100"
@@ -217,7 +238,8 @@
               /><button>Tìm kiếm</button>
             </form>
           </div>
-          <p id="coverage"></p>
+            <p id="industry-summary" class="note"></p>
+            <p id="coverage"></p>
           <div id="firms" class="scroll"></div>
           <div class="flex"><button id="prev">← Trước</button><button id="next">Sau →</button></div>
           <p class="note">

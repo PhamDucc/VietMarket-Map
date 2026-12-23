@@ -312,26 +312,60 @@
     try {
       map.addControl(new gl.NavigationControl(), "bottom-right");
       map.addControl(new gl.ScaleControl(), "bottom-left");
-      map.addControl(new gl.WeStyleSelector(), "bottom-right");
-      map.addControl(new gl.WeGeocoder({ provider: gl.weGeoCoderProvider({ version: 2 }),
+      // Use a text selector instead of preloading signed thumbnails for every style.
+      $("#wemap-style").addEventListener("change", (event) => {
+        const id = event.target.value;
+        if (!["osm-bright", "osm-liberty", "mapbox-bright"].includes(id)) return;
+        state.ready = false;
+        $("#sdk-status").textContent = "Đang đổi nền WeMap…";
+        // Full reload guarantees style.load and reinstalls application sources.
+        map.setStyle("wemap://" + id + "/style.json", { diff: false });
+      });
+      map.addControl(new gl.WeGeocoder({ provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
         placeholder: "Tìm địa chỉ..." }), "top-left");
     } catch (e) {
       console.warn("Không thêm được plugin WeMap:", e);
     }
     map.on("error", (ev) => {
-      if (ev && ev.error && ev.error.status === 401)
-        showMapError("WeMap trả về 401: token thiếu hoặc không hợp lệ.");
+      if ([401, 403].includes(ev?.error?.status)) {
+        $("#sdk-status").textContent = "WeMap từ chối truy cập. Kiểm tra khóa và tên miền.";
+      } else if (!state.ready) {
+        $("#sdk-status").textContent = "Chưa tải được nền WeMap. Kiểm tra kết nối và hạn mức.";
+      }
     });
 
+    let roads = EMPTY;
+    const roadViewport = window.createRoadLayer((data) => {
+      roads = data;
+      if (state.ready) map.getSource("hanoi-streets")?.setData(data);
+    });
+    function refreshRoads() {
+      if (!state.ready) return;
+      const b = map.getBounds();
+      roadViewport([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+    }
+    map.on("moveend", refreshRoads);
+    map.on("resize", refreshRoads);
     // Bước 3-4: Source + Layer, tô màu bằng expressions. Thêm lại sau mỗi lần đổi style.
     map.on("style.load", () => {
+      $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
       ensureLayers(map);
+      if (!map.getSource("hanoi-streets")) {
+        map.addSource("hanoi-streets", { type: "geojson", data: roads });
+        map.addLayer({ id: "hanoi-streets", type: "line", source: "hanoi-streets",
+          paint: {
+            "line-width": ["case", ["get", "alley"], 2, 1.3],
+            "line-color": ["case", ["get", "alley"], "#bf4a0c", "#536873"]
+          }
+        }, "pois-circle");
+      }
       state.ready = true;
+      refreshRoads();
       updateAreas(); updatePois(); updateDraw();
       fitToData();
     });
 
-    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing);
+    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing, () => state.ready);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
     map.on("mousemove", "areas-fill", (e) => {
@@ -361,10 +395,6 @@
 
   // ---------- điều khiển ở bảng bên trái ----------
   function bindControls() {
-    $("#company-ward")?.addEventListener("change", (event) => {
-      if (event.target.value) selectArea(event.target.value, { fly: true });
-      else { state.fitted = false; fitToData(); }
-    });
     $$('input[name="indicator"]').forEach((el) =>
       el.addEventListener("change", () => { state.indicator = el.value; updateAreas(); }));
     const op = $("#opacity");
@@ -441,24 +471,32 @@
         fitToData();
       };
       picker.addEventListener("change", changeLevel);
-      $("#company-city").addEventListener("click", () => {
+      function resetCity() {
         picker.selectedIndex = 0;
+        state.selected = null;
         changeLevel();
         state.local?.fit("");
-      });
-      $("#company-ward").addEventListener("change", (event) => {
-        const code = event.target.value;
+      }
+      for (const id of ["company-city", "company-verified", "company-strong"])
+        $("#" + id).addEventListener("click", resetCity);
+      const ward = $("#company-ward");
+      function focusWard() {
+        const code = ward.value;
         if (code && picker.value !== "xa_phuong") {
           picker.selectedIndex = 0;
           changeLevel();
-          state.local?.fit(code);
         }
+        if (code) selectArea(code);
+        else { state.selected = null; updatePaint(); }
+        state.local?.fit(code);
         if (state.ready) {
           const b = bboxOf({ features: state.areas.features.filter(f => !code || f.properties.geo_code === code) });
           if (b) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
         }
-      });
+      }
+      ward.addEventListener("change", focusWard);
       changeLevel();
+      if (ward.value) focusWard();
     } catch (e) {
       showMapError("Không tải được dữ liệu bản đồ: " + e.message);
     }

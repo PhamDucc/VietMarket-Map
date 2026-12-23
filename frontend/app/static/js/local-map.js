@@ -18,12 +18,31 @@ window.localCompanyMap = (selectArea) => {
   const project = ([x, y]) => [(x - 105.8) * 103960, (21 - y) * 110720];
   const line = (ring) => "M" + ring.map((pt) => project(pt).map(Math.round).join(",")).join(" ");
   const byCode = new Map();
+  const roads = get("local-roads");
+  const roadViewport = window.createRoadLayer((collection) => {
+    const fragment = document.createDocumentFragment();
+    for (const { properties: p, geometry: g } of collection.features) {
+      const path = node("path", {
+        d: g.type === "LineString" ? line(g.coordinates) : g.coordinates.map(line).join(""),
+        class: p.alley ? "alley" : "street",
+      });
+      const title = node("title", {});
+      title.textContent = (p.name || "Chưa có tên") + " · " + p.highway;
+      path.append(title);
+      fragment.append(path);
+    }
+    roads.replaceChildren(fragment);
+  });
   let currentWard = "", box, selected, showGroup, previousUnit;
   function view(next) {
     if (!next || !next.width || !next.height) return;
     box = next;
     svg.setAttribute("viewBox", [box.x, box.y, box.width, box.height].join(" "));
     const unit = Math.max(box.width / Math.max(1, svg.clientWidth), box.height / Math.max(1, svg.clientHeight));
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const dx = unit * svg.clientWidth / 2, dy = unit * svg.clientHeight / 2;
+    roadViewport([105.8 + (x - dx) / 103960, 21 - (y + dy) / 110720,
+      105.8 + (x + dx) / 103960, 21 - (y - dy) / 110720]);
     if (unit === previousUnit) return;
     previousUnit = unit;
     dots.style.setProperty("--pin", unit * 2.8 + "px");

@@ -5,34 +5,13 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 
 from app.db.session import query_one
-from app.repositories.company_index import DIRECTORY
+from app.repositories.company_index import DIRECTORY, REFERENCES
 from app.repositories.layers import feature_page
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/companies/references", tags=["companies"])
 Tier = Literal["N", "Z", "T", "L"]
 NOTE = "Các mốc chỉ dùng để định hướng. Mẫu theo xã không có tọa độ doanh nghiệp. Không dùng để tính cạnh tranh hoặc điểm thị trường."
-
-# Keep extensions, new reviews and newly acquired evidence authoritative even before a refresh.
-REFERENCES = """
-SELECT r.site_id,s.name,s.address,s.registration_code,r.tier,r.ward_code,r.geom,r.clause,
-       coalesce(r.place_name,e.label) AS label,
-       CASE WHEN r.tier='L' THEN ARRAY[r.place_id] ELSE e.osm_ids END AS osm_ids,
-       CASE WHEN r.tier='T' THEN e.geom END AS route,
-       CASE WHEN r.tier='T' THEN round(ST_Length(ST_Scale(e.geom,103960,110720))::numeric,1) END AS length_m,
-       CASE r.tier WHEN 'T' THEN 'segment_midpoint' WHEN 'L' THEN 'locality_landmark'
-                   WHEN 'D' THEN 'area_sample' ELSE e.method END AS method,
-       coalesce(e.attribution,'© OpenStreetMap contributors · ODbL') AS attribution
-FROM company_references r JOIN company_locations s USING(site_id)
-LEFT JOIN company_map_evidence e ON e.site_id=r.site_id
-WHERE s.review='pending'
-AND NOT EXISTS(SELECT 1 FROM company_locations v WHERE v.review='verified'
-   AND v.registration_code=s.registration_code AND v.address_norm=s.address_norm AND v.address_norm<>'')
-AND NOT EXISTS(SELECT 1 FROM company_guides g WHERE g.site_id=r.site_id)
-AND NOT EXISTS(SELECT 1 FROM company_map_extension x WHERE x.site_id=r.site_id)
-AND ((r.tier IN ('D','L') AND e.site_id IS NULL)
-   OR (r.ward_code=e.ward_code AND e.tier=(CASE WHEN r.tier='T' THEN 'R' ELSE r.tier END)))
-"""
 
 
 @router.get("")

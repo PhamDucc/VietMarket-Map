@@ -24,6 +24,16 @@
         <select id="area-level" class="input"></select>
       </label>
       <h2>Tô màu theo</h2>
+      {% if has_token %}
+      <label for="wemap-style" class="field-label">Nền WeMap</label>
+      <select id="wemap-style" class="input">
+        <option value="osm-bright">Bright</option>
+        <option value="osm-liberty">Liberty</option>
+        <option value="mapbox-bright">Mapbox Bright</option>
+      </select>
+      <p class="hint" id="sdk-status" role="status">Đang tải nền WeMap…</p>
+      <p class="hint">Đổi nền và tìm địa chỉ trực tuyến có thể dùng hạn mức. Tìm doanh nghiệp và lọc đường dùng dữ liệu nội bộ.</p>
+      {% endif %}
       {% for i in INDICATORS %}
       <label class="radio">
         <input type="radio" name="indicator" value="{{ i.id }}" {% if i.id == DEFAULT_INDICATOR %}checked{% endif %}>
@@ -32,6 +42,19 @@
       {% endfor %}
       <label class="field-label" for="opacity">Độ trong suốt lớp màu</label>
       <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.75">
+    </section>
+
+    <section>
+      <h2>Đường phố và ngõ ngách</h2>
+      <label class="check"><input id="roads-enabled" type="checkbox">Hiện đường trong vùng nhìn</label>
+      <select class="input" id="roads-mode" aria-label="Loại đường">
+        <option value="all">Tất cả đường</option>
+        <option value="main">Trục đường chính</option>
+        <option value="alley">Ngõ, ngách và hẻm</option>
+      </select>
+      <input type="search" class="input" id="roads-query" aria-label="Tên đường" placeholder="Tìm tên đường trong vùng nhìn" maxlength="120">
+      <p class="hint" id="roads-status" role="status"></p>
+      <small>Cam · Ngõ theo tên hoặc nhãn alley. Xám · Đường khác. © OpenStreetMap contributors.</small>
     </section>
 
     <section>
@@ -51,6 +74,8 @@
       <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
         <div class="company-actions">
           <button type="button" id="company-city" class="btn primary">Hiện toàn thành phố</button>
+          <button type="button" id="company-verified" class="btn" aria-pressed="false">Chỉ đã duyệt (V)</button>
+          <button type="button" id="company-strong" class="btn" aria-pressed="false">Đã duyệt và OSM mức A</button>
           <button type="button" id="company-clear" class="btn">Tắt hết</button>
         </div>
         <select id="company-ward" class="input" aria-label="Lọc doanh nghiệp theo xã, phường" hidden>
@@ -121,6 +146,7 @@
         </div>
         <svg role="img" aria-label="Địa giới và các điểm doanh nghiệp theo lớp đang bật">
           <g id="local-areas" fill-rule="evenodd"></g>
+          <g id="local-roads" fill="none"></g>
           <g id="local-pois"></g>
           <g id="local-lines" fill="none"></g>
           <g id="local-dots"></g>
@@ -178,6 +204,7 @@
 <script src="https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js"
         integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
 {% endif %}
+<script src="{{ url_for('static', path='js/road-layer.js') }}"></script>
 <script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
 {% if not has_token %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', path='js/map.js') }}"></script>

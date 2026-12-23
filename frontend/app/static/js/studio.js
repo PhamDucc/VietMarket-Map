@@ -182,6 +182,11 @@ function renderSignal() {
   const box = $("signals");
   box.replaceChildren(
     el("strong", fmt(r.demand) + " / 100"),
+    el("p", r.sensitivity
+      ? "Nếu trọng số dân số là 40% hoặc 80%, chỉ số lần lượt là " +
+        fmt(r.sensitivity.population_40) + " và " + fmt(r.sensitivity.population_80) +
+        ". Phần còn lại tính theo POI bổ trợ."
+      : "Thiếu dân số hoặc POI để so sánh các trọng số."),
     el("p", "Chỉ số kết hợp đơn hàng  " + fmt(r.with_orders)),
   );
   for (const [key, n] of Object.entries(r.segments))
@@ -193,6 +198,14 @@ function renderPrices() {
   if (!data?.prices) return;
   const price = $("price").valueAsNumber;
   const items = data.prices.groups.flatMap((g) => g.items).sort((a, b) => a.vnd - b.vnd);
+  const families = { black_coffee: "Cà phê đen", milk_coffee: "Cà phê sữa",
+    bac_xiu: "Bạc xỉu", milk_coffee_special: "Cà phê sữa đặc biệt" };
+  table("price-groups",
+    ["Nhóm món", "Số mẫu", "Thấp nhất (đ)", "Trung vị (đ)", "Cao nhất (đ)", "Số món ≤ giá dự kiến"],
+    data.prices.groups.map((g) => [
+      families[g.family] || g.family, g.sample_size, g.min_vnd, g.median_vnd, g.max_vnd,
+      price > 0 ? g.items.filter((item) => item.vnd <= price).length : null,
+    ]));
   table(
     "prices",
     ["Thương hiệu", "Sản phẩm", "Giá (đ)", "Chênh lệch (đ)", "Ngày tra"],
@@ -242,6 +255,10 @@ async function refresh(next = study) {
     }),
   );
   $("method").textContent = data.method;
+  const validation = data.validation;
+  $("validation").textContent = validation.n + " / " + rows.length + " địa bàn đủ dữ liệu. " +
+    (validation.rho == null ? "" : "Spearman = " + validation.rho.toLocaleString("vi-VN", { maximumFractionDigits: 4 }) + ". ") +
+    validation.note;
   const ward = $("ward").value;
   $("ward").replaceChildren(...rows.map((r) => new Option(r.name + " · " + r.ward, r.ward)));
   if (rows.some((r) => r.ward === ward)) $("ward").value = ward;
@@ -446,6 +463,8 @@ async function loadCompanies() {
     limit: 20,
     offset: companyPage * 20,
   });
+  if ($("industry-basis").value) params.set("basis", $("industry-basis").value);
+  if ($("accuracy").value) params.set("accuracy", $("accuracy").value);
   const d = await request("verification?" + params);
   if (version !== lookupVersion) return;
   companiesLoaded = true;
@@ -477,11 +496,16 @@ async function loadCompanies() {
             : "Cần đối chiếu",
       button(r.example, () => {
         $("firm").value = r.example;
+        $("industry-basis").value = "";
+        $("accuracy").value = "";
         companyPage = 0;
         run(loadCompanies)();
       }),
     ]),
   );
+  $("industry-summary").textContent = "Toàn danh bạ · " + Object.entries(d.industry_sources)
+    .map(([key, value]) => (basis[key] || key) + " " + fmt(value)).join(" · ");
+  $("industry-summary").textContent += " · " + fmt(d.location_counts.check || 0) + " hồ sơ cần đối chiếu vị trí.";
   $("coverage").textContent =
     fmt(d.matched) +
     " kết quả trên " +
@@ -492,22 +516,25 @@ async function loadCompanies() {
     (companyPage + 1);
   table(
     "firms",
-    ["Hồ sơ", "Tên", "Địa chỉ", "Ngành", "Căn cứ", "Loại địa điểm", "Điểm"],
+    ["Hồ sơ", "Tên", "Địa chỉ", "Ngành", "Căn cứ", "Loại địa điểm", "Vị trí và đối chiếu"],
     d.companies.map((r) => [
       r.site_id,
       r.name + (r.possible_duplicate ? " · Có thể trùng" : ""),
       r.review_hint ? r.address + " · Gợi ý cần duyệt " + r.review_hint : r.address,
       r.industry,
-      basis[r.basis],
+      basis[r.basis] + (r.evidence ? " · " + (Array.isArray(r.evidence) ? r.evidence.join(", ") : r.evidence) : ""),
       role[r.role],
-      r.tier,
+      [r.guide_tier || r.tier, r.location_note,
+        r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
+        r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6)
+      ].filter(Boolean).join(" · "),
     ]),
   );
   $("prev").disabled = companyPage === 0;
   $("next").disabled = (companyPage + 1) * 20 >= d.matched;
   notify("Đã đối chiếu danh bạ ngoại tuyến. Bộ lọc tên áp dụng cho bảng tra cứu.");
 }
-$("lookup").onsubmit = $("batch").onsubmit = run(() => {
+$("accuracy").onchange = $("industry-basis").onchange = $("lookup").onsubmit = $("batch").onsubmit = run(() => {
   companyPage = 0;
   return loadCompanies();
 });
