@@ -42,6 +42,21 @@ def test_rural_route_requires_unique_shared_endpoint(db_url):
         assert not road_places(cur, records)
 
 
+def test_unknown_ward_does_not_duplicate_the_city_total(db_url, monkeypatch):
+    # Simulate a legacy directory view, without weakening the current NOT NULL checks.
+    monkeypatch.setattr(
+        references,
+        "DIRECTORY",
+        """SELECT 'legacy' AS site_id, NULL::text AS ward_code, 'V' AS tier,
+           'verified' AS review, false AS shadowed, ST_SetSRID(ST_MakePoint(105.78,21.02),4326) AS point_geom""",
+    )
+    with psycopg.connect(db_url, row_factory=dict_row) as db:
+        monkeypatch.setattr(references, "query_one", lambda sql, params: db.execute(sql, params).fetchone())
+        data = references.coverage()["summary"]
+        assert data["address_sites"] == 1 and data["point_wards"] == 0
+        assert "city_total" not in data
+
+
 def test_landmark_lifecycle(db_url, tmp_path: Path, monkeypatch):
     registry = tmp_path / "company.csv"
     registry.write_text(
@@ -101,6 +116,16 @@ def test_landmark_lifecycle(db_url, tmp_path: Path, monkeypatch):
         area = references.coverage()["wards"][1]
         assert area["sample_sites"] == 1 and area["point_sites"] == 0
         assert area["area_label"] and "geom" not in area["samples"][0]
+        # An empty normalized address alone is never evidence of a duplicate.
+        db.execute("UPDATE company_locations SET address_norm='', registration_code='101' WHERE site_id='8'")
+        db.execute(
+            """INSERT INTO company_locations(site_id,registration_code,name,address,address_norm,source,
+               review,ward_code,evidence,geom) VALUES ('reviewed','101','Other','...','','test','verified',
+               'TEST-A','test',ST_SetSRID(ST_MakePoint(105.783,21.025),4326))"""
+        )
+        db.execute("DELETE FROM company_map_evidence WHERE site_id='8'")
+        insert(8, "POINT(105.785 21.024)", "Z", "locality")
+        assert build(db, tmp_path)["Z"] == 2
         db.execute("UPDATE company_locations SET name='new name' WHERE site_id='1'")
         with pytest.raises(ValueError, match="eligible"):
             build(db, tmp_path, apply=True)

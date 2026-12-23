@@ -57,7 +57,7 @@ def build(db: psycopg.Connection[Any], raw: Path, *, apply: bool = False) -> dic
             SELECT s.site_id,s.address,coalesce(nullif(s.registration_code,''),lower(s.name)) AS identity
             FROM company_locations s WHERE s.review='pending' AND btrim(s.address)<>''
               AND NOT EXISTS (SELECT 1 FROM company_locations v WHERE v.review='verified'
-                AND v.registration_code=s.registration_code AND v.address_norm=s.address_norm)
+                AND v.registration_code=s.registration_code AND v.address_norm=s.address_norm AND v.address_norm<>'')
               AND NOT EXISTS (SELECT 1 FROM company_map_extension x WHERE x.site_id=s.site_id)
               AND NOT EXISTS (SELECT 1 FROM company_guides g WHERE g.site_id=s.site_id)
               AND NOT EXISTS (SELECT 1 FROM company_map_evidence e WHERE e.site_id=s.site_id

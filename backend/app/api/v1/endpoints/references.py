@@ -77,7 +77,7 @@ def coverage() -> dict[str, Any]:
         WHERE d.review='pending' AND NOT d.shadowed AND d.point_geom IS NULL
       UNION ALL SELECT site_id,ward_code,geom,'reference',tier FROM refs WHERE geom IS NOT NULL
     ), counts AS (
-      SELECT ward_code, count(DISTINCT site_id) AS point_sites,
+      SELECT ward_code, GROUPING(ward_code) AS city_total, count(DISTINCT site_id) AS point_sites,
       -- Count at the same precision as the point features rendered by the client.
       count(DISTINCT ST_AsGeoJSON(geom,9)) AS positions,
       count(DISTINCT site_id) FILTER(WHERE category='address') AS address_sites,
@@ -97,7 +97,7 @@ def coverage() -> dict[str, Any]:
           THEN ST_AsGeoJSON(ST_PointOnSurface(a.geom))::jsonb END AS area_label
       FROM admin_units a LEFT JOIN counts c ON c.ward_code=a.geo_code LEFT JOIN samples s ON s.ward_code=a.geo_code
       WHERE a.parent_code='01' AND a.geography_version='VN-2025' AND a.level='xa_phuong'
-    ) SELECT (SELECT to_jsonb(c)-'ward_code' FROM counts c WHERE ward_code IS NULL) ||
+    ) SELECT (SELECT to_jsonb(c)-'ward_code'-'city_total' FROM counts c WHERE city_total=1) ||
       jsonb_build_object('wards',count(*),'point_wards',count(*) FILTER(WHERE point_sites>0),
          'sample_sites',coalesce(sum(sample_sites),0),'represented_wards',count(*) FILTER(WHERE point_sites+sample_sites>0)) AS summary,
       coalesce(jsonb_agg(to_jsonb(areas) ORDER BY ward),'[]'::jsonb) AS wards,
