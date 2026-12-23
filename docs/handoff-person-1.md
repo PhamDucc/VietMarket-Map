@@ -1,41 +1,68 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bàn giao Anh/84–95 và dữ liệu Hà Nội
+## Bản Anh/96–103
 
-Mở [bản main của VietMarket Map](https://github.com/PhamDucc/VietMarket-Map/tree/main) và dùng trang [Phân tích thị trường](http://localhost:8080/studio) sau khi khởi động dịch vụ. Từ bản đồ có liên kết ngay dưới tên dự án. Trang `/studio` chạy độc lập với SDK, không cần khóa và không gửi yêu cầu tới WeMap. Bản đồ chính vẫn dùng WeMap khi cấu hình token. Khi thử ngoại tuyến, mở thẳng `/studio`.
+Mã nằm trên [nhánh main](https://github.com/PhamDucc/VietMarket-Map/tree/main). Dùng [bản đồ](http://localhost:8080/) để tra doanh nghiệp và [bảng phân tích](http://localhost:8080/studio) để so sánh thị trường. Khi không cấu hình khóa frontend, danh sách và tọa độ vẫn dùng được. Chỉ mở nền bản đồ WeMap với token khi được phép sử dụng quota. Giữ phần gọi WeMap từ backend ở chế độ tắt. Các lớp mới đọc dữ liệu đã nạp cục bộ.
 
 ### 1. Cài đặt và kiểm chứng
 
-1. Sao lưu cơ sở dữ liệu và dữ liệu cục bộ trước khi cập nhật. Giải nén gói nội bộ tại thư mục gốc dự án. Dùng `VietMarket_Map_Ha_Noi_Anh84-95.zip` khi cài mới. Chỉ dùng `Cap_nhat_Ha_Noi_Anh84-95.zip` nếu đã nạp đúng danh bạ Anh/82–83 gồm 19.470 hồ sơ. Gói bổ sung có hai lớp bản đồ, tệp bổ sung thông tin đăng ký và bảng đối chiếu ngõ. Không đưa gói, khóa hoặc tệp môi trường lên Git.
-2. Chạy `docker compose up -d --build` để thêm thư viện Excel, PDF và font tiếng Việt. Không có migration mới sau 0010. Cài mới theo [quy trình nạp Hà Nội](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/research-hanoi.md). Sau khi nạp danh bạ và lớp đã duyệt, cập nhật hai lớp dưới đây nếu quy trình chưa nạp chúng.
-3. Dùng các lệnh sau từ thư mục gốc. Thứ tự lớp chính trước, lớp mở rộng sau.
+1. Sao lưu dữ liệu đang dùng. Cập nhật mã từ main. Giải nén một gói nội bộ ngay tại gốc dự án để có thư mục `data/`. Dùng `VietMarket_Map_Ha_Noi_Anh96-103.zip` cho bản mới. Nếu đã có đúng bản Anh/84–95 với 19.470 hồ sơ, chỉ cần `Cap_nhat_Ha_Noi_Anh96-103.zip`. Gói nhỏ thay ba tệp lớp bản đồ và giữ nguyên danh bạ. Kiểm tra `SHA256SUMS.txt` trước khi nạp. Không đưa gói, danh bạ, khóa hay tệp môi trường lên Git.
+2. Chạy `docker compose up -d --build` và `docker compose exec backend alembic upgrade head`. Migration 0011 thêm bảng riêng cho chỉ dẫn và tự xóa chỉ dẫn khi hồ sơ nguồn thay đổi tên, mã, địa chỉ chuẩn hóa hoặc trạng thái duyệt.
+3. Khi cài mới, làm theo [quy trình nạp Hà Nội](https://github.com/PhamDucc/VietMarket-Map/blob/main/docs/research-hanoi.md) để nạp địa giới, dân số, OSM, danh bạ và lớp đã duyệt từ gói. Bỏ qua các bước thu thập trực tuyến. Sau đó chạy theo thứ tự dưới đây cho cả hai trường hợp.
 
 ```sh
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_map.jsonl.gz --apply
 docker compose exec backend python -m pipelines.company_map /data/exports/hanoi/company_extension.jsonl.gz --extension --apply
+docker compose exec backend python -m pipelines.company_guides /data/exports/hanoi/company_guides.jsonl.gz --apply
 docker compose exec backend python -m tests.accept_hanoi
 ```
 
+Nếu trình nạp báo sai danh bạ, kiểm tra phiên bản và các thay đổi đã duyệt tại máy. Nạp thử tệp chỉ dẫn bằng cách bỏ `--apply`. Đối chiếu dữ liệu trước khi ghi thay thế.
+
 ### 2. Lớp doanh nghiệp trên bản đồ
 
-| Chế độ | Số hồ sơ | Vị trí phân biệt |
+Trong **Doanh nghiệp Hà Nội**, bật từng nhóm. Tìm theo tên, mã hồ sơ hoặc địa chỉ trong các lớp đang bật. Mở **Danh sách và tọa độ** khi chưa có bản đồ nền. Các hồ sơ trùng tọa độ dùng chung một điểm với màu của lớp ưu tiên cao nhất. Bấm điểm để xem từng hồ sơ và loại bằng chứng.
+
+| Phạm vi truy vấn địa chỉ | Hồ sơ | Vị trí phân biệt |
 |---|---:|---:|
-| Mặc định V, A, B | 1.825 | 637 |
-| Bật thêm C, I | 2.824 | 1.189 |
-| Bật thêm E | 3.323 | 1.521 |
+| V, A, B mặc định của API | 1.825 | 637 |
+| V, A, B, C, I | 2.837 | 1.193 |
+| V, A, B, C, I, E | 3.340 | 1.527 |
 
-Để hiển thị đầy đủ, gọi `GET /api/v1/companies/map?tier=V&tier=A&tier=B&tier=C&tier=I&tier=E&limit=500&offset=0`. Phân trang bằng `offset` và thu hẹp bằng `bbox`. Đọc nhãn theo `tier`. Không cộng số vị trí của các lớp vì có thể trùng điểm. Đối chiếu bằng `GET /api/v1/companies/map/coverage?include_extended=true` khi cần tổng thành phố.
+- **V** gồm 51 hồ sơ đã duyệt. **A** gồm 1.327 khớp OSM mạnh. **B** gồm 447 và **C** gồm 552 điểm tham khảo. **I** gồm 460 và **E** gồm 503 điểm ước tính. Mọi lớp ngoài V đều chưa được xác minh. Không dùng số điểm như số cửa hàng độc lập.
+- Lấy đủ sáu lớp bằng `GET /api/v1/companies/map?tier=V&tier=A&tier=B&tier=C&tier=I&tier=E&limit=500&offset=0`. Đối chiếu tổng bằng `GET /api/v1/companies/map/coverage?include_extended=true`. Phân trang tới khi `has_more=false`. Tọa độ GeoJSON theo thứ tự kinh độ, vĩ độ.
+- So với Anh/95, thêm 17 hồ sơ tại 9 phường, tăng ròng 6 vị trí. Có 13 tham chiếu cùng đường bao tòa nhà, 1 số nhà ngõ được phân biệt bằng địa bàn, 2 nội suy cùng địa chỉ trong ngõ và 1 địa chỉ trùng bản ghi đã ước tính. Giữ nguyên 3.323 điểm hồ sơ trước đó. Còn 15.437 hồ sơ có địa chỉ chờ đối chiếu, 691 thiếu địa chỉ và 2 bị che do trùng mã cùng địa chỉ với hồ sơ đã duyệt.
+- Tệp `bao_cao/Ho_so_co_toa_do_Ha_Noi_3340.csv` chứa toàn bộ điểm địa chỉ. `bao_cao/Bo_sung_OSM_Ha_Noi_17.csv` chứa phần tăng. Khi mở CSV, đặt mã địa bàn và mã số doanh nghiệp thành văn bản để giữ số 0 đầu.
 
-Có điểm tại 52/126 xã, phường. Đây là độ phủ của danh bạ thu thập. Chỉ 51 hồ sơ V đã được duyệt. Các lớp OSM là bằng chứng khác mức, cần chú giải. Dùng cụm điểm khi nhiều hồ sơ cùng tọa độ. Không ghim tâm phường, điểm đầu ngõ hoặc nhãn tòa nhà như tọa độ chính xác của cửa hàng. Lớp E chỉ hiển thị khi người dùng bật. Xem cờ lọc bản đồ bên dưới.
+#### Chỉ dẫn ngõ và ứng viên cần kiểm tra
 
-So với Anh/82–83, bổ sung 15 hồ sơ ở 5 phường, tăng ròng 9 vị trí. Gồm 5 tham chiếu tòa nhà C, 1 số nhà ngõ và 9 nội suy dọc ngõ E. Không thay đổi các điểm cũ. Còn 15.454 hồ sơ có địa chỉ chờ đối chiếu, 691 thiếu địa chỉ và 2 bị che do trùng mã cùng địa chỉ với hồ sơ đã duyệt.
+| Lớp | Hồ sơ khi bật tất cả tùy chọn | Vị trí | Cách đọc |
+|---|---:|---:|---|
+| F | 367 | 300 | Điểm giữa dọc ngõ dài tối đa 100 m, có lối vào và tuyến đầy đủ. Vẽ thêm đường từ `properties.route`. |
+| G | 1.582 | 1.100 | Giao điểm với tuyến cha. Dùng để tiếp cận ngõ. |
+| Q | 15 | 12 | Có bằng chứng nhưng cần duyệt. Ẩn mặc định. |
 
-Trong 4.905 hồ sơ ngõ ở địa bàn phường cũ, đọc được cấu trúc 2.623 hồ sơ, nối được 1.718 với tuyến OSM và đủ điều kiện thêm điểm cho 10 hồ sơ. 178 gợi ý ngách mất dấu phân cách chỉ dùng để đối chiếu. Kiểm thử giấu 364 số nhà có 129 dự đoán, 1 sai quá 50 m và 0 sai quá 100 m. Mẫu nhỏ và chỉ đánh giá các dự đoán thành công. Không dùng kết quả này như cam kết sai số. Xem `bao_cao/lane_quality.json` và `data/exports/hanoi/lane_audit.csv`.
+Các lớp có thể trùng hồ sơ. Mặc định `GET /api/v1/companies/guides` lấy F, G và loại ngách suy đoán, trả 1.429 hồ sơ sau khi loại trùng. Bật toàn bộ cho 1.584 hồ sơ khác với nhóm 3.340 điểm địa chỉ. Có 1.964 đối tượng và 1.412 vị trí chỉ dẫn. Đếm theo `site_id` hoặc đọc `distinct_sites`. Không cộng F/G/Q vào độ phủ địa chỉ, thống kê đối thủ hoặc chấm điểm mặt bằng.
 
-Để tái tạo từ gói Anh/82–83 cùng dữ liệu OSM gốc, chạy từ thư mục gốc bằng Python có Shapely. Chọn thư mục đầu ra chưa tồn tại. Không chạy trình thu thập khi thử ngoại tuyến.
+```http
+GET /api/v1/companies/guides?tier=F&tier=G&tier=Q&include_recovered=true&limit=500&offset=0
+GET /api/v1/companies/guides/coverage?tier=F&tier=G&tier=Q&include_recovered=true
+```
+
+- Cả hai nhận `ward`, `bbox` theo điểm và `q`. Lặp tham số `tier`. Giữ `verified=false`, `is_address=false`, `requires_confirmation=true`. Thêm chú thích khi `recovered=true`. Số `footprints` là số đường bao nhà gần tuyến, không chứng minh số nhà.
+- Trong 1.718 hồ sơ khớp tuyến ở Anh/95, 10 đã có điểm. Trong 1.708 hồ sơ còn lại, 1.363 có chỉ dẫn. Nhóm 178 ngách suy đoán trước đây có 148 hồ sơ có chỉ dẫn. Xử lý thêm tiền tố tầng và tổ dân phố đem lại 73 hồ sơ chỉ dẫn khác. Đối chiếu `bao_cao/Chi_dan_ngo_Ha_Noi_1584_ho_so.csv` theo cặp mã hồ sơ và lớp. `lane_audit.csv` là bảng gốc của Anh/95.
+- Đã thử giấu 398 số nhà OSM. Phương pháp cũ dự đoán được 110, trong đó 1 sai hơn 50 m. Nhóm chỉ dành cho kiểm tra có 19 dự đoán, 4 sai hơn 50 m, sai lớn nhất 286,3 m. Chỉ 2 dự đoán mới đủ mốc đối chứng. Cỡ mẫu này chưa đủ để suy rộng độ chính xác. Xem `bao_cao/Kiem_dinh_ngo_Ha_Noi_Anh103.json`.
+- Chạy `python tests/accept_guides.py http://localhost:8080` trong thư mục frontend đã cài Playwright và Chromium. Bài thử dùng bộ mô phỏng bản đồ, chặn truy cập bên ngoài, kiểm tra bộ lọc, tải lại kiểu bản đồ, tìm kiếm và danh sách. Chưa thử với SDK trực tuyến.
+
+#### Tái tạo dữ liệu nếu cần
+
+Dùng bản sao riêng của **gói Anh/84–95** và PBF Hà Nội cùng kỳ. Cài môi trường Python của dự án có Shapely và osmium. Chạy từ gốc kho mã, chọn đường dẫn đầu ra chưa tồn tại. Các bước này không cần thiết để chạy giao diện.
 
 ```sh
-python tools/business/lane_export.py data/exports/hanoi data/raw ../audit-hanoi
+cd backend
+python -m pipelines.hanoi_footprints ../../vn-hanoi.osm.pbf ../data/raw/vn_34.geojson ../../buildings.gz
+cd ..
+python tools/business/navigation_export.py data/exports/hanoi data/raw ../buildings.gz ../audit-103
 ```
 
 ### 3. Bảy dịch vụ nghiên cứu thị trường
@@ -81,7 +108,7 @@ Thông tin cài đặt và số liệu mới ở trên được ưu tiên hơn c
 5. Mở `GET /companies/industries?limit=50&offset=0` hoặc lọc `site_id`. Phân biệt `registration` (hồ sơ cùng mã), `name_keyword` (từ khóa), `keyword_conflict` và `conflict` (cần kiểm tra). `unknown` chỉ tính trong tổng hợp. Giữ ngành đăng ký gốc, không đếm đối thủ từ gợi ý này.
 6. Đối chiếu với `GET /data/quality`. `by_unit_type` tách xã và phường. `active_sites` loại hồ sơ bị che trùng hoặc đã từ chối, không xác nhận doanh nghiệp còn kinh doanh. `active_missing_industry` cùng mẫu với thống kê gợi ý ngành.
 
-**Mốc đối soát cho gói này** · 245 mẫu ở 55/75 xã, 46 xã đủ 5 mẫu. Có 14 mẫu từ lớp điểm, 33 từ tên xã hiện hành, 198 từ ranh cũ. Mẫu đã giới hạn và loại trùng nên khác tổng 16 hồ sơ có điểm ở 6 xã. Có 20 xã chưa đủ căn cứ để chọn mẫu. Tổng số hồ sơ có điểm toàn Hà Nội vẫn là 2.936. Có 11 gợi ý ngành theo mã đăng ký và 2.728 gợi ý bằng từ khóa. 124 tên có nhiều nhóm ngành tiềm năng.
+Truy vấn lại `/companies/communes` và `/companies/industries` sau khi đổi gói. Mẫu ngoại thành giới hạn theo xã và đã loại trùng. Không cộng số mẫu này vào tổng hồ sơ có điểm.
 
 Nếu `historic_index=false`, kiểm tra tệp mới. Để tạo lại, từ thư mục `backend` với môi trường Python của dự án và gói đầy đủ, chạy `python -m pipelines.ward_crosswalk`. Khi tệp hỏng, API trả 503 để tránh dùng nhầm dữ liệu.
 
@@ -113,7 +140,7 @@ Các đường dẫn dưới đây dùng tiền tố `/api/v1`. Frontend có th�
 | Tìm lối vào | GET `/regions/alley-entrances?site_id=...` | Tách biểu tượng lối vào, không cộng vào số điểm địa chỉ. |
 | Dân số | GET `/regions/01/profile` | 8.807.523 người tham chiếu từ 126 xã/phường năm 2025. |
 
-Mốc kiểm tra của gói nội bộ gồm 19.007 hồ sơ, 691 hồ sơ thiếu địa chỉ, 17.312 thiếu ngành. Bật sáu lớp địa chỉ được 2.936 hồ sơ, 1.316 vị trí, 52 địa bàn và 2 hồ sơ đã duyệt. Chưa có mẫu số để tính tỷ lệ bao phủ toàn Hà Nội.
+Mốc kiểm tra Anh/103 gồm 19.470 hồ sơ, 691 thiếu địa chỉ và 17.775 thiếu ngành. Sáu lớp địa chỉ có 3.340 hồ sơ tại 1.527 vị trí thuộc 52 địa bàn. Chỉ 51 hồ sơ đã duyệt. Chưa có mẫu số để tính tỷ lệ bao phủ toàn bộ doanh nghiệp Hà Nội.
 
 ## Từ chọn phường tới quyết định
 

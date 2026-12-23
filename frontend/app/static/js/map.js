@@ -319,10 +319,12 @@
       fitToData();
     });
 
+    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
     map.on("mousemove", "areas-fill", (e) => {
       if (state.drawing) return;
+      if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
       const div = document.createElement("div");
       div.textContent = (e.features && e.features[0] && e.features[0].properties.name) || "";
@@ -334,7 +336,7 @@
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-      if (state.drawing) return;
+      if (state.drawing || companyHit(e.point)) return;
       const f = e.features && e.features[0];
       if (f) selectArea(f.properties.geo_code);
     });

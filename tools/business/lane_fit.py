@@ -9,13 +9,16 @@ from location_checks import OLD
 from place_index import meters
 
 
-def fit(graph, route, number, suffix, ignore=None):
+def fit(graph, route, number, suffix, ignore=None, *, local=False):
     if not route or not OLD.search(suffix):
         return None
     label = canonical(route["label"])
     address = f"Số {number} {label}, {suffix.lstrip(', ')}"
     return graph.estimate(
-        {"dia_chi": address, "location": route}, ignore=ignore, bounded=True
+        {"dia_chi": address, "location": route},
+        ignore=ignore,
+        bounded=True,
+        local=local,
     )
 
 

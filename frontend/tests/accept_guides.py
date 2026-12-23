@@ -1,0 +1,102 @@
+"""Run against a local Hanoi deployment without loading any remote SDK or tiles."""
+
+import argparse
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Page, Route, sync_playwright
+
+
+def accept(page: Page, url: str) -> None:
+    if urlsplit(url).hostname not in {"localhost", "127.0.0.1", "::1"}:
+        raise ValueError("Use a local Hanoi deployment")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def limit(route: Route) -> None:
+        if route.request.url.startswith(url + "/") and "wemap" not in route.request.url.lower():
+            route.continue_()
+        else:
+            if route.request.resource_type in ("fetch", "xhr"):
+                errors.append("Unexpected API request")
+            route.abort()
+
+    page.route("**/*", limit)
+    page.set_default_timeout(30000)
+    page.goto(url + "/")
+    assert page.locator("#company-status").count()
+
+    def data(path: str):
+        return page.evaluate("p=>fetch('/api/v1/companies/'+p).then(r=>r.json())", path)
+
+    count = data("map/coverage?include_extended=true")["summary"]["address_sites"]
+    one = data("map?limit=1")["features"][0]["properties"]["site_id"]
+    entrances = data("guides/coverage?tier=G")["distinct_sites"]
+    total = data("guides/coverage?tier=F&tier=G&tier=Q&include_recovered=true")["distinct_sites"]
+    assert total >= entrances > 0 and count > 0
+    page.evaluate("""() => {
+   const events={},sources={},layers={};
+   const map={on:(e,...args)=>events[e]=args.at(-1),isStyleLoaded:()=>true,
+     addSource:(id,s)=>sources[id]={data:s.data,setData(data){this.data=data}},getSource:id=>sources[id],
+     addLayer:l=>layers[l.id]=l,getLayer:id=>layers[id]};
+   class Popup {
+     setLngLat(){return this}
+     setDOMContent(el){window.message=el.textContent;return this}
+     addTo(){return this} remove(){}
+   }
+   window.demo={events,sources,layers};
+   window.installCompanyLayers(map,{Popup},()=>false);
+ }""")
+
+    def enable(t):
+        page.check('#company-layers input[value="' + t + '"]')
+
+    def expect(add, nav):
+        page.wait_for_function(
+            "() => document.getElementById('company-status').textContent.startsWith('"
+            + str(add)
+            + " hồ sơ có điểm địa chỉ · "
+            + str(nav)
+            + " hồ sơ có chỉ dẫn')"
+        )
+        print(page.locator("#company-status").text_content(), flush=True)
+
+    enable("G")
+    expect(0, entrances)
+    enable("F")
+    expect(0, entrances)
+    assert page.evaluate("demo.sources['company-lines'].data.features.length") > 0
+    enable("Q")
+    enable("restored")
+    expect(0, total)
+    enable("VAB")
+    enable("CIE")
+    expect(count, total)
+    page.evaluate("""() => {
+   demo.events["style.load"]()
+   const features=demo.sources["company-points"].data.features;
+   demo.events.click({features:[features.find(f=>f.properties.count>1)]});
+ }""")
+    assert page.evaluate("window.message.length>10")
+    page.fill("#company-query", one)
+    expect(1, 0)
+    assert page.evaluate("demo.sources['company-points'].data.features.length===1")
+    page.fill("#company-query", "")
+    expect(count, total)
+    page.locator("#company-layers summary").click()
+    assert page.locator("#company-list p").count() == 20
+    page.click("#company-list button")
+    assert page.locator("#company-list p").count() == 40
+    assert not errors, errors
+    print("Map adapter, search, toggles, popup, style reload, paging ok")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url", nargs="?", default="http://localhost:8080")
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        try:
+            accept(browser.new_page(service_workers="block"), args.url.rstrip("/"))
+        finally:
+            browser.close()
