@@ -6,8 +6,9 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from app.db.session import query
-from app.repositories.company_index import DIRECTORY
+from app.repositories.company_index import DIRECTORY, REFERENCES
 from app.services.address_parts import clean, fold
+from app.services.location_audit import audit
 from app.services.registry import Row, classify, supplement
 from pipelines.load.common import DATA_DIR
 
@@ -43,8 +44,15 @@ def role(name: str, kind: str) -> str:
 
 
 def review(
-    records: list[Row], q: str, budget: int, limit: int, offset: int = 0, basis: str | None = None
+    records: list[Row],
+    q: str,
+    budget: int,
+    limit: int,
+    offset: int = 0,
+    basis: str | None = None,
+    accuracy: str | None = None,
 ) -> dict[str, Any]:
+    locations = audit(records, group_key)
     keys = Counter(
         (r["registration_code"], clean(r["address"]))
         for r in records
@@ -70,7 +78,7 @@ def review(
         roles[r["role"]] += 1
         if r["tier"] not in ("V", "A", "B", "C", "I", "E") and address:
             pending[group_key(address)].append(r)
-        if basis and r["basis"] != basis:
+        if (basis and r["basis"] != basis) or (accuracy and r["accuracy"] != accuracy):
             continue
         if not term or any(
             term in fold(r[k] or "") for k in ("name", "site_id", "registration_code", "address", "industry")
@@ -107,6 +115,7 @@ def review(
         "matched": len(matches),
         "companies": matches[offset : offset + limit],
         "industry_sources": dict(bases),
+        "location_counts": locations,
         "roles": dict(roles),
         "possible_duplicates": duplicate,
         "queue": {
@@ -123,11 +132,27 @@ def review(
     }
 
 
-def directory(q: str, budget: int, limit: int, offset: int, basis: str | None = None) -> dict[str, Any]:
-    records = query(f"""WITH d AS ({DIRECTORY}) SELECT d.site_id,d.name,d.registration_code,d.industry,
-      d.kind,d.address,d.tier,d.ward_code,s.source AS url
+def directory(
+    q: str, budget: int, limit: int, offset: int, basis: str | None = None, accuracy: str | None = None
+) -> dict[str, Any]:
+    records = query(f"""WITH d AS ({DIRECTORY}), refs AS ({REFERENCES})
+      SELECT d.site_id,d.name,d.registration_code,d.industry,
+      d.kind,d.address,d.tier,d.ward_code,s.source AS url,
+      ST_X(d.point_geom) AS longitude, ST_Y(d.point_geom) AS latitude,
+      CASE WHEN d.point_geom IS NOT NULL THEN coalesce(ST_Covers(w.geom,d.point_geom),false) END AS inside_ward,
+      CASE WHEN d.point_geom IS NOT NULL AND way.geom IS NOT NULL THEN
+        round(ST_Distance(d.point_geom::geography, way.geom::geography)::numeric,1)::float8 END AS road_gap_m,
+      CASE WHEN d.point_geom IS NULL THEN coalesce(g.tiers,r.tier) END AS guide_tier
       FROM d JOIN company_locations s ON d.site_id=s.site_id
+      LEFT JOIN company_map_evidence e ON e.site_id=d.site_id
+      LEFT JOIN company_map_extension x ON x.site_id=d.site_id
+      LEFT JOIN admin_units w ON w.geo_code=d.ward_code
+      LEFT JOIN road_segments way ON way.osm_id=CASE WHEN d.tier='E' THEN x.street_id
+        WHEN d.point_geom IS NOT NULL AND d.tier<>'V' THEN e.street_id END
+      LEFT JOIN (SELECT site_id,string_agg(tier,'/' ORDER BY tier) AS tiers FROM company_guides
+                 GROUP BY site_id) g ON g.site_id=d.site_id
+      LEFT JOIN refs r ON r.site_id=d.site_id AND r.geom IS NOT NULL
       WHERE NOT d.shadowed AND d.review<>'rejected' ORDER BY d.site_id""")
     classify(records, supplement())
     lane_hints(records)
-    return review(records, q, budget, limit, offset, basis)
+    return review(records, q, budget, limit, offset, basis, accuracy)

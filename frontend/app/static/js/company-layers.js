@@ -35,7 +35,7 @@
     G: "Lối vào",
     Q: "Cần duyệt",
   };
-  let request,
+  let request, precision = "",
     rows = [],
     draw = () => {};
   const normalize = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
@@ -170,6 +170,7 @@
     draw(groups, dots, [...routes.values()], [...segmentRoutes.values()], siteIds.size);
     fill(list, visible);
     status.textContent =
+      (precision === "V" ? "Chỉ đã duyệt · " : precision === "VA" ? "Đã duyệt và OSM mức A · " : "") +
       addresses.size +
       " hồ sơ có điểm địa chỉ · " +
       guides.size +
@@ -228,7 +229,10 @@
     ward.hidden = !areas.length;
     ward.value = previous;
   }
-  async function load() {
+  async function load(mode = "") {
+    precision = mode;
+    controls.querySelector("#company-verified").setAttribute("aria-pressed", String(mode === "V"));
+    controls.querySelector("#company-strong").setAttribute("aria-pressed", String(mode === "VA"));
     request?.abort();
     const { signal } = (request = new AbortController());
     const active = toggles.filter((t) => t.checked).map((t) => t.value);
@@ -237,7 +241,7 @@
     samples.hidden = true;
     draw(new Map(), [], [], []);
     list.replaceChildren();
-    if (!active.length) {
+    if (!active.length && !mode) {
       setAreas([]);
       render();
       return;
@@ -247,7 +251,7 @@
     const selected = (keys) => active.filter((t) => keys.includes(t)).join("");
     try {
       const [address, guides, refs, wards] = await Promise.all([
-        page("map", selected(["VAB", "CIE"]), false, signal),
+        page("map", mode || selected(["VAB", "CIE"]), false, signal),
         page("guides", selected(["F", "G", "Q"]), active.includes("restored"), signal),
         page("references", selected(["NZL", "T"]), false, signal),
         loadAreas(signal).catch((err) => {
@@ -274,15 +278,17 @@
     if (e.target.type === "checkbox") load();
   });
   ward.addEventListener("change", render);
-  for (const [id, value] of [
-    ["company-city", true],
-    ["company-clear", false],
+  for (const [id, value, mode] of [
+    ["company-city", true, ""],
+    ["company-clear", false, ""],
+    ["company-verified", false, "V"],
+    ["company-strong", false, "VA"],
   ]) {
     controls.querySelector("#" + id).addEventListener("click", () => {
       for (const t of toggles) t.checked = value;
       search.value = "";
       ward.value = "";
-      load();
+      load(mode);
     });
   }
   let searchTimer;

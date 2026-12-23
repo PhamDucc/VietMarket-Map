@@ -208,6 +208,15 @@
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">
+                <select id="accuracy" aria-label="Độ tin cậy của vị trí">
+                  <option value="">Mọi độ tin cậy</option>
+                  <option value="check">Cần đối chiếu vị trí</option>
+                  <option value="verified">Đã duyệt</option>
+                  <option value="strong">OSM mức A</option>
+                  <option value="estimate">Điểm địa chỉ khác</option>
+                  <option value="guide">Chỉ dẫn hoặc mốc</option>
+                  <option value="missing">Chưa có điểm</option>
+                </select>
                 <select id="industry-basis" aria-label="Nguồn ngành nghề">
                   <option value="">Mọi nguồn ngành nghề</option>
                   <option value="directory">Danh bạ gốc</option>

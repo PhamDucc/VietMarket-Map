@@ -37,8 +37,9 @@ def verification(
         "unknown",
     ]
     | None = None,
+    accuracy: Literal["verified", "strong", "estimate", "check", "guide", "missing"] | None = None,
 ) -> dict[str, Any]:
-    return directory(q, budget, limit, offset, basis)
+    return directory(q, budget, limit, offset, basis, accuracy)
 
 
 @router.post("/report")

@@ -447,6 +447,7 @@ async function loadCompanies() {
     offset: companyPage * 20,
   });
   if ($("industry-basis").value) params.set("basis", $("industry-basis").value);
+  if ($("accuracy").value) params.set("accuracy", $("accuracy").value);
   const d = await request("verification?" + params);
   if (version !== lookupVersion) return;
   companiesLoaded = true;
@@ -479,6 +480,7 @@ async function loadCompanies() {
       button(r.example, () => {
         $("firm").value = r.example;
         $("industry-basis").value = "";
+        $("accuracy").value = "";
         companyPage = 0;
         run(loadCompanies)();
       }),
@@ -486,6 +488,7 @@ async function loadCompanies() {
   );
   $("industry-summary").textContent = "Toàn danh bạ · " + Object.entries(d.industry_sources)
     .map(([key, value]) => (basis[key] || key) + " " + fmt(value)).join(" · ");
+  $("industry-summary").textContent += " · " + fmt(d.location_counts.check || 0) + " hồ sơ cần đối chiếu vị trí.";
   $("coverage").textContent =
     fmt(d.matched) +
     " kết quả trên " +
@@ -496,7 +499,7 @@ async function loadCompanies() {
     (companyPage + 1);
   table(
     "firms",
-    ["Hồ sơ", "Tên", "Địa chỉ", "Ngành", "Căn cứ", "Loại địa điểm", "Điểm"],
+    ["Hồ sơ", "Tên", "Địa chỉ", "Ngành", "Căn cứ", "Loại địa điểm", "Vị trí và đối chiếu"],
     d.companies.map((r) => [
       r.site_id,
       r.name + (r.possible_duplicate ? " · Có thể trùng" : ""),
@@ -504,14 +507,17 @@ async function loadCompanies() {
       r.industry,
       basis[r.basis] + (r.evidence ? " · " + (Array.isArray(r.evidence) ? r.evidence.join(", ") : r.evidence) : ""),
       role[r.role],
-      r.tier,
+      [r.guide_tier || r.tier, r.location_note,
+        r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
+        r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6)
+      ].filter(Boolean).join(" · "),
     ]),
   );
   $("prev").disabled = companyPage === 0;
   $("next").disabled = (companyPage + 1) * 20 >= d.matched;
   notify("Đã đối chiếu danh bạ ngoại tuyến. Bộ lọc tên áp dụng cho bảng tra cứu.");
 }
-$("industry-basis").onchange = $("lookup").onsubmit = $("batch").onsubmit = run(() => {
+$("accuracy").onchange = $("industry-basis").onchange = $("lookup").onsubmit = $("batch").onsubmit = run(() => {
   companyPage = 0;
   return loadCompanies();
 });
