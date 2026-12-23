@@ -349,6 +349,14 @@
 
   // ---------- điều khiển ở bảng bên trái ----------
   function bindControls() {
+    $("#company-ward")?.addEventListener("change", (event) => {
+      if (event.target.value) selectArea(event.target.value, { fly: true });
+      else { state.fitted = false; fitToData(); }
+    });
+    $("#company-city")?.addEventListener("click", () => {
+      state.fitted = false;
+      fitToData();
+    });
     $$('input[name="indicator"]').forEach((el) =>
       el.addEventListener("change", () => { state.indicator = el.value; updateAreas(); }));
     const op = $("#opacity");

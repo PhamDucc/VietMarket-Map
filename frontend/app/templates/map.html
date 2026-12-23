@@ -45,16 +45,30 @@
     <section>
       <h2>Doanh nghiệp Hà Nội</h2>
       <div id="company-layers">
+        <div class="company-actions">
+          <button type="button" id="company-city" class="btn primary">Hiện toàn thành phố</button>
+          <button type="button" id="company-clear" class="btn">Tắt hết</button>
+        </div>
+        <select id="company-ward" class="input" aria-label="Lọc doanh nghiệp theo xã, phường" hidden>
+          <option value="">Tất cả xã, phường</option>
+        </select>
         <label class="check"><input type="checkbox" value="VAB"><i style="background:#126653"></i>Địa chỉ V, A, B</label>
         <label class="check"><input type="checkbox" value="CIE"><i style="background:#4164bd"></i>Tham khảo và ước tính C, I, E</label>
         <label class="check"><input type="checkbox" value="F"><i style="background:#d97706"></i>F · Đại diện ngõ ngắn</label>
         <label class="check"><input type="checkbox" value="G"><i style="background:#64748b"></i>G · Lối vào ngõ</label>
         <label class="check"><input type="checkbox" value="Q"><i style="background:#ab3872"></i>Q · Ứng viên cần duyệt</label>
         <label class="check"><input type="checkbox" value="restored">Kèm ngách suy đoán từ số viết liền</label>
-        <p class="hint">Chỉ V đã duyệt. F, G và Q không tính vào điểm địa chỉ.</p>
-        <input id="company-query" type="search" placeholder="Tìm trong các lớp đã bật" aria-label="Tìm doanh nghiệp theo tên, mã hoặc địa chỉ" style="max-width:100%">
+        <label class="check"><input type="checkbox" value="NZL"><i style="background:#0e7490"></i>N, Z, L · Mốc số nhà và địa danh</label>
+        <label class="check"><input type="checkbox" value="T"><i style="background:#8052b2"></i>T · Đoạn đường tối đa 800 m</label>
+        <label class="check"><input type="checkbox" value="area"><i style="background:transparent;border:2px solid #93355f"></i>Mẫu theo xã, chưa có tọa độ</label>
+        <p class="hint">Chỉ V đã duyệt. Các mốc và chỉ dẫn không xác định vị trí trụ sở. Vòng rỗng đánh dấu xã chỉ có mẫu theo địa bàn.</p>
+        <input id="company-query" class="input" type="search" placeholder="Tìm trong các lớp đã bật" aria-label="Tìm doanh nghiệp theo tên, mã hoặc địa chỉ">
         <p class="hint" id="company-status" role="status"></p>
-        <details><summary>Danh sách và tọa độ</summary>
+        <details id="company-samples" hidden>
+          <summary></summary>
+          <div class="hint" style="max-height:220px;overflow:auto;overflow-wrap:anywhere"></div>
+        </details>
+        <details id="company-records"><summary>Danh sách và tọa độ</summary>
           <div class="hint" id="company-list" style="max-height:250px;overflow:auto;overflow-wrap:anywhere"></div>
         </details>
         <small>© OpenStreetMap contributors · ODbL</small>

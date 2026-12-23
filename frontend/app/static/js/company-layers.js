@@ -6,8 +6,25 @@
   const status = controls.querySelector("#company-status"),
     list = controls.querySelector("#company-list");
   const search = controls.querySelector("#company-query");
-  const colors = { VAB: "#126653", CIE: "#4164bd", F: "#d97706", G: "#64748b", Q: "#ab3872" };
+  const ward = controls.querySelector("#company-ward"),
+    samples = controls.querySelector("#company-samples");
+  let areas = [],
+    loading = false;
+  const colors = {
+    NZL: "#0e7490",
+    T: "#8052b2",
+    D: "#93355f",
+    VAB: "#126653",
+    CIE: "#4164bd",
+    F: "#d97706",
+    G: "#64748b",
+    Q: "#ab3872",
+  };
   const labels = {
+    N: "Số nhà lân cận",
+    Z: "Địa danh",
+    L: "Mốc địa bàn",
+    T: "Đoạn đường tham khảo",
     V: "Đã duyệt",
     A: "Khớp OSM",
     B: "Khớp OSM",
@@ -24,7 +41,28 @@
   const normalize = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
   function describe(f) {
     const p = f.properties;
-    const extra = p.recovered ? " · Suy đoán ngách" : "";
+    if (p.tier === "D") {
+      const div = document.createElement("div");
+      let header = document.createElement("strong");
+      header.textContent = p.name + " · " + p.samples.length + " mẫu theo xã, chưa có tọa độ";
+      div.append(header);
+      for (const item of p.samples) {
+        const row = document.createElement("p");
+        row.textContent =
+          item.name +
+          " (" +
+          item.site_id +
+          ") · " +
+          item.address +
+          " · Khoản " +
+          item.clause +
+          ", Điều 1 NQ 1656";
+        div.append(row);
+      }
+      return div;
+    }
+    const extra =
+      p.tier === "T" ? " · " + p.length_m + " m dọc tuyến" : p.recovered ? " · Suy đoán ngách" : "";
     const guide = p.is_address === false ? " · " + p.label + " · Không phải điểm địa chỉ" : "";
     const div = document.createElement("p");
     div.textContent =
@@ -59,7 +97,16 @@
     append();
   }
   function render() {
+    if (loading) return;
     const term = normalize(search.value.trim());
+    const selected = ward.value,
+      selectedAreas = areas.filter((r) => !selected || r.ward === selected);
+    const names = new Map(selectedAreas.map((r) => [r.ward, r.name]));
+    const refs = new Set(),
+      codes = new Set(),
+      segmentRoutes = new Map(),
+      siteIds = new Set();
+    const isArea = controls.querySelector('input[value="area"]').checked;
     const groups = new Map(),
       routes = new Map(),
       addresses = new Set(),
@@ -67,38 +114,78 @@
     const visible = [];
     for (const f of rows) {
       const p = f.properties;
+      if (selected && p.ward_code !== selected) continue;
       if (
         term &&
-        !normalize([p.site_id, p.name, p.address, p.registration_code, p.label].join(" ")).includes(term)
+        !normalize(
+          [p.site_id, p.name, p.address, p.registration_code, p.label, names.get(p.ward_code)].join(" "),
+        ).includes(term)
       )
         continue;
       visible.push(f);
-      (p.is_address === false ? guides : addresses).add(p.site_id);
+      const kind = "NZLT".includes(p.tier) ? refs : p.is_address === false ? guides : addresses;
+      kind.add(p.site_id);
+      siteIds.add(p.site_id);
+      codes.add(p.ward_code);
       const key = f.geometry.coordinates.join(",");
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(f);
       if (p.route)
-        routes.set(JSON.stringify(p.route), { type: "Feature", properties: {}, geometry: p.route });
+        (p.tier === "T" ? segmentRoutes : routes).set(JSON.stringify(p.route), {
+          type: "Feature",
+          properties: {},
+          geometry: p.route,
+        });
     }
+    const positions = groups.size;
+    const areaRows = [];
+    if (isArea)
+      for (const area of selectedAreas) {
+        const matching = area.samples.filter(
+          (v) => !term || normalize([v.name, v.address, v.site_id, area.name].join(" ")).includes(term),
+        );
+        if (!matching.length) continue;
+        const group = {
+          type: "Feature",
+          geometry: area.area_label,
+          properties: { tier: "D", ward_code: area.ward, name: area.name, samples: matching },
+        };
+        areaRows.push(group);
+        if (area.area_label) groups.set("area/" + area.ward, [group]);
+      }
+    samples.hidden = !areaRows.length;
+    samples.querySelector("summary").textContent =
+      "Mẫu theo xã chưa có tọa độ (" + areaRows.reduce((n, r) => n + r.properties.samples.length, 0) + ")";
+    fill(samples.querySelector("div"), areaRows);
     const dots = [];
     for (const [key, items] of groups) {
-      const tier = [..."VABCIEFGQ"].find((t) => items.some((f) => f.properties.tier === t));
+      const tier = [..."VABCIEFGQNZLTD"].find((t) => items.some((f) => f.properties.tier === t));
       const category = Object.keys(colors).find((k) => k.includes(tier));
       dots.push({
         type: "Feature",
         geometry: items[0].geometry,
-        properties: { key, color: colors[category], count: items.length },
+        properties: { key, area: tier === "D", color: colors[category], count: items.length },
       });
     }
-    draw(groups, dots, [...routes.values()]);
+    draw(groups, dots, [...routes.values()], [...segmentRoutes.values()]);
     fill(list, visible);
     status.textContent =
       addresses.size +
       " hồ sơ có điểm địa chỉ · " +
       guides.size +
       " hồ sơ có chỉ dẫn · " +
-      groups.size +
-      " vị trí. Mở danh sách để xem chi tiết.";
+      (refs.size ? refs.size + " hồ sơ theo mốc · " : "") +
+      positions +
+      " vị trí. Tổng " +
+      siteIds.size +
+      " hồ sơ có điểm tại " +
+      codes.size +
+      " xã, phường." +
+      (isArea && areaRows.length
+        ? " Có dữ liệu cho " +
+          new Set([...codes, ...areaRows.map((f) => f.properties.ward_code)]).size +
+          " địa bàn khi tính cả mẫu theo xã."
+        : "");
   }
   async function page(path, tiers, recovered, signal) {
     if (!tiers.length) return [];
@@ -116,32 +203,88 @@
       if (!batch.features.length) throw new Error("Empty page");
     }
   }
-  controls.addEventListener("change", async (event) => {
-    if (event.target.type !== "checkbox") return;
+  const toggles = [...controls.querySelectorAll("input[type=checkbox]")];
+  async function loadAreas(signal) {
+    const r = await fetch("/api/v1/companies/references/coverage", { signal, cache: "no-store" });
+    if (!r.ok) throw new Error("Cannot load wards");
+    const data = await r.json();
+    return data.wards;
+  }
+  function setAreas(data) {
+    const previous = ward.value;
+    areas = data;
+    ward.replaceChildren(new Option("Tất cả xã, phường", ""));
+    for (const a of areas)
+      ward.add(
+        new Option(
+          a.name +
+            " · " +
+            a.point_sites +
+            " hồ sơ có điểm" +
+            (a.sample_sites ? " · " + a.sample_sites + " mẫu xã" : ""),
+          a.ward,
+        ),
+      );
+    ward.hidden = !areas.length;
+    ward.value = previous;
+  }
+  async function load() {
     request?.abort();
     const { signal } = (request = new AbortController());
+    const active = toggles.filter((t) => t.checked).map((t) => t.value);
     rows = [];
-    render();
+    loading = false;
+    samples.hidden = true;
+    draw(new Map(), [], [], []);
+    list.replaceChildren();
+    if (!active.length) {
+      setAreas([]);
+      render();
+      return;
+    }
+    loading = true;
     status.textContent = "Đang tải dữ liệu địa phương…";
-    const active = [...controls.querySelectorAll("input[type=checkbox]:checked")].map((x) => x.value);
+    const selected = (keys) => active.filter((t) => keys.includes(t)).join("");
     try {
-      const batches = await Promise.all([
-        page("map", active.filter((t) => t.length === 3).join(""), false, signal),
-        page(
-          "guides",
-          active.filter((t) => t.length === 1),
-          active.includes("restored"),
-          signal,
-        ),
+      const [address, guides, refs, wards] = await Promise.all([
+        page("map", selected(["VAB", "CIE"]), false, signal),
+        page("guides", selected(["F", "G", "Q"]), active.includes("restored"), signal),
+        page("references", selected(["NZL", "T"]), false, signal),
+        loadAreas(signal).catch((err) => {
+          if (active.some((value) => ["NZL", "T", "area"].includes(value))) throw err;
+          return [];
+        }),
       ]);
       if (signal.aborted) return;
-      rows = batches.flat();
+      setAreas(wards);
+      rows = [...address, ...guides, ...refs];
+      loading = false;
       render();
     } catch (e) {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        loading = false;
+        rows = [];
+        setAreas([]);
+        render();
         status.textContent = "Không tải được lớp doanh nghiệp. Kiểm tra kết nối backend rồi bật lại lớp.";
+      }
     }
+  }
+  controls.addEventListener("change", (e) => {
+    if (e.target.type === "checkbox") load();
   });
+  ward.addEventListener("change", render);
+  for (const [id, value] of [
+    ["company-city", true],
+    ["company-clear", false],
+  ]) {
+    controls.querySelector("#" + id).addEventListener("click", () => {
+      for (const t of toggles) t.checked = value;
+      search.value = "";
+      ward.value = "";
+      load();
+    });
+  }
   search.addEventListener("input", render);
   window.installCompanyLayers = (map, gl, drawing) => {
     let groups,
@@ -161,12 +304,13 @@
       ready &&
       map.getLayer("company-points") &&
       map.queryRenderedFeatures(point, { layers: ["company-points"] }).length > 0;
-    draw = (data, dots, lines) => {
+    draw = (data, dots, lines, segments) => {
       groups = data;
       popup?.remove();
       if (!ready) return;
       for (const [id, features] of [
         ["company-lines", lines],
+        ["company-segments", segments],
         ["company-points", dots],
       ]) {
         const source = map.getSource(id);
@@ -181,16 +325,24 @@
           type: "line",
           paint: { "line-width": 3, "line-color": colors.F },
         });
+      if (!map.getLayer("company-segments"))
+        map.addLayer({
+          id: "company-segments",
+          source: "company-segments",
+          minzoom: 13,
+          type: "line",
+          paint: { "line-width": 2, "line-color": colors.T, "line-dasharray": [2, 2] },
+        });
       if (!map.getLayer("company-points"))
         map.addLayer({
           id: "company-points",
           source: "company-points",
           type: "circle",
           paint: {
-            "circle-radius": ["case", [">", ["get", "count"], 1], 7, 5],
-            "circle-color": ["get", "color"],
-            "circle-stroke-width": 1,
-            "circle-stroke-color": "#fff",
+            "circle-radius": ["case", ["get", "area"], 11, [">", ["get", "count"], 1], 7, 5],
+            "circle-color": ["case", ["get", "area"], "rgba(255,255,255,0.3)", ["get", "color"]],
+            "circle-stroke-width": ["case", ["get", "area"], 3, 1],
+            "circle-stroke-color": ["case", ["get", "area"], colors.D, "#fff"],
           },
         });
     };

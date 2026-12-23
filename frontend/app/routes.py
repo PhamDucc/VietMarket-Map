@@ -154,6 +154,8 @@ READ_ROUTES = frozenset(
         "companies/map/coverage",
         "companies/guides",
         "companies/guides/coverage",
+        "companies/references",
+        "companies/references/coverage",
         "companies/enrichment",
         "companies/communes",
         "companies/address-context",

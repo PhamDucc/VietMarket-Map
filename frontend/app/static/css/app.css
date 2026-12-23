@@ -27,6 +27,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .map-canvas { position: absolute; inset: 0; }
 
 .brand { font-size: 20px; margin: 0; letter-spacing: -0.01em; color: var(--roast); }
+.company-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+#company-layers .input { margin-bottom: 8px; }
+#company-layers details { border-top: 1px solid var(--line); padding: 8px 0; }
+#company-layers summary { cursor: pointer; color: var(--roast); font-weight: 600; }
+#company-layers small { display: block; color: var(--muted); margin-top: 6px; }
+#company-layers [hidden] { display: none; }
 .tagline { margin: 2px 0 16px; color: var(--muted); }
 section { margin-bottom: 18px; }
 h2 { font-size: 14px; margin: 0 0 8px; }
