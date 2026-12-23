@@ -206,6 +206,7 @@
   }
   const toggles = [...controls.querySelectorAll("input[type=checkbox]")];
   async function loadAreas(signal) {
+    if (areas.length) return areas;
     const r = await fetch("/api/v1/companies/references/coverage", { signal, cache: "no-store" });
     if (!r.ok) throw new Error("Cannot load wards");
     const data = await r.json();
@@ -302,7 +303,7 @@
     };
     render();
   };
-  window.installCompanyLayers = (map, gl, drawing) => {
+  window.installCompanyLayers = (map, gl, drawing, styleReady = () => true) => {
     let groups,
       ready = false,
       popup;
@@ -318,12 +319,13 @@
     }
     const hit = (point) =>
       ready &&
+      styleReady() &&
       map.getLayer("company-points") &&
       map.queryRenderedFeatures(point, { layers: ["company-points"] }).length > 0;
     draw = (data, dots, lines, segments) => {
       groups = data;
       popup?.remove();
-      if (!ready) return;
+      if (!ready || !styleReady()) return;
       for (const [id, features] of [
         ["company-lines", lines],
         ["company-segments", segments],

@@ -58,7 +58,7 @@ def layer(
     if kind == "roads":
         # Preserve diacritics here: Ngô Quyền is a street, not a named ngõ.
         is_alley = """(coalesce(t.service='alley',false) OR
-            lower(trim(coalesce(t.name,''))) ~ '^(ngõ|ngách|hẻm|kiệt)([[:space:]]|$|[0-9])')"""
+            lower(trim(coalesce(t.name,''))) ~ '^(ngõ|ngách|nghách|hẻm|kiệt)([[:space:]]|$|[0-9])')"""
         sql = f"""SELECT t.osm_id id,t.name,t.highway,t.access,t.foot,t.oneway,t.service,
                   t.source_id,t.observed_at,t.geom,{is_alley} AS alley FROM road_segments t"""
         if alley:

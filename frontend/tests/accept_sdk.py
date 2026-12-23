@@ -79,11 +79,30 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
               realMap.queryRenderedFeatures({layers:['company-points']}).length===n"""
             page.wait_for_function(rendered, arg=actual["positions"])
             assert len(styles) == 1
-            page.select_option("#wemap-style", "osm-liberty")
+            # Trigger an immediate redraw before the replacement style can arrive.
+            page.evaluate("""()=>{
+                const style=document.querySelector('#wemap-style');
+                style.value='osm-liberty';
+                style.dispatchEvent(new Event('change'));
+                document.querySelector('#company-ward').dispatchEvent(new Event('change'));
+            }""")
             page.wait_for_function("()=>document.querySelector('#sdk-status').textContent.includes('Đã nạp')")
             page.wait_for_function(rendered, arg=actual["positions"])
             assert len(styles) == 2 and not errors, errors
             print("WeMap GL rendered", actual["positions"], "points before and after style change")
+            page.check("#roads-enabled")
+            page.select_option("#roads-mode", "alley")
+            page.select_option("#area-level", "tinh")
+            page.select_option("#company-ward", "00166")
+            assert page.input_value("#area-level") == "xa_phuong"
+            alleys = """()=>realMap.getLayer('hanoi-streets') &&
+              realMap.queryRenderedFeatures({layers:['hanoi-streets']}).some(f=>f.properties.alley)"""
+            page.wait_for_function(alleys)
+            print("WeMap GL alleys", page.inner_text("#roads-status"))
+            page.select_option("#wemap-style", index=0)
+            page.wait_for_function("()=>document.querySelector('#sdk-status').textContent.includes('Đã nạp')")
+            page.wait_for_function(alleys)
+            assert len(styles) == 3 and not errors, errors
         finally:
             browser.close()
 

@@ -143,10 +143,16 @@ def tables(report: Report) -> dict[str, Table]:
         ],
     ]
     validation = order_validation(selected)
+    full = data.get("validation") or order_validation(data["wards"])
+    full_rho = full["rho"] if full["rho"] is not None else "chưa xác định"
     rho = validation["rho"] if validation["rho"] is not None else "chưa xác định"
     result["Phương pháp"].extend(
         [
             ["Độ nhạy", "Thay trọng số dân số 40%, 60%, 80%. Trọng số còn lại dành cho POI bổ trợ."],
+            [
+                "Toàn mẫu",
+                f"Chỉ số kết hợp dùng toàn mẫu tháng. Có {full['n']} cặp hợp lệ. Spearman = {full_rho}.",
+            ],
             [
                 "Đối chiếu đơn",
                 f"Trong các địa bàn xuất báo cáo có {validation['n']} cặp hợp lệ. Spearman = {rho}.",

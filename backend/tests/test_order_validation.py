@@ -92,4 +92,5 @@ def test_scenarios_and_report_scope(monkeypatch: Any) -> None:
     monkeypatch.setattr("app.services.studio_reports.dashboard", lambda study: data)
     report = tables(Report(study=study, format="xlsx", wards=["10000", "10001"]))
     assert len(report["Độ nhạy"]) == 3
+    assert "5 cặp" in report["Phương pháp"][-3][1] and "Spearman = 1.0" in report["Phương pháp"][-3][1]
     assert "2 cặp" in report["Phương pháp"][-2][1] and "chưa xác định" in report["Phương pháp"][-2][1]

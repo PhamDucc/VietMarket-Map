@@ -215,7 +215,7 @@
       }
     }
 
-    function schedule(delayMs) {
+    function schedule(delayMs, moving = false) {
       if (timer !== null) {
         clearTimeout(timer);
         timer = null;
@@ -237,7 +237,7 @@
       // Invalidate in-flight pages immediately, including during the debounce interval.
       cancelPending();
       lastKey = "";
-      render(emptyCollection());
+      if (!moving) render(emptyCollection());
       setStatus("Đang cập nhật khung nhìn…");
 
       if (delayMs > 0) {
@@ -292,7 +292,7 @@
         schedule(0);
         return;
       }
-      schedule(DEBOUNCE_MS);
+      schedule(DEBOUNCE_MS, true);
     };
   }
 

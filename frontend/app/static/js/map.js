@@ -365,7 +365,7 @@
       fitToData();
     });
 
-    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing);
+    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing, () => state.ready);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
     map.on("mousemove", "areas-fill", (e) => {
@@ -395,10 +395,6 @@
 
   // ---------- điều khiển ở bảng bên trái ----------
   function bindControls() {
-    $("#company-ward")?.addEventListener("change", (event) => {
-      if (event.target.value) selectArea(event.target.value, { fly: true });
-      else { state.fitted = false; fitToData(); }
-    });
     $$('input[name="indicator"]').forEach((el) =>
       el.addEventListener("change", () => { state.indicator = el.value; updateAreas(); }));
     const op = $("#opacity");
@@ -475,24 +471,32 @@
         fitToData();
       };
       picker.addEventListener("change", changeLevel);
-      $("#company-city").addEventListener("click", () => {
+      function resetCity() {
         picker.selectedIndex = 0;
+        state.selected = null;
         changeLevel();
         state.local?.fit("");
-      });
-      $("#company-ward").addEventListener("change", (event) => {
-        const code = event.target.value;
+      }
+      for (const id of ["company-city", "company-verified", "company-strong"])
+        $("#" + id).addEventListener("click", resetCity);
+      const ward = $("#company-ward");
+      function focusWard() {
+        const code = ward.value;
         if (code && picker.value !== "xa_phuong") {
           picker.selectedIndex = 0;
           changeLevel();
-          state.local?.fit(code);
         }
+        if (code) selectArea(code);
+        else { state.selected = null; updatePaint(); }
+        state.local?.fit(code);
         if (state.ready) {
           const b = bboxOf({ features: state.areas.features.filter(f => !code || f.properties.geo_code === code) });
           if (b) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
         }
-      });
+      }
+      ward.addEventListener("change", focusWard);
       changeLevel();
+      if (ward.value) focusWard();
     } catch (e) {
       showMapError("Không tải được dữ liệu bản đồ: " + e.message);
     }
