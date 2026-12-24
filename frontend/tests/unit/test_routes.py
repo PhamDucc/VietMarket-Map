@@ -155,3 +155,117 @@ def test_survey_count_invalid(client):
 def test_api_proxy(client):
     r = client.get("/api/v1/regions", params={"level": "xa_phuong"})
     assert r.status_code == 200 and r.json()["type"] == "FeatureCollection"
+
+
+SITE = {
+    "rank": 1,
+    "road": "<b>Phố X</b>",
+    "score": 65.386,
+    "lng": 105.8,
+    "lat": 21.03,
+    "evidence": {
+        "factors": [{"label": "Dân số", "value": 13799, "unit": "người", "points": 40.0}],
+        "limits": ["Chưa đo doanh thu."],
+    },
+}
+RECS = {
+    "name": "Phường X",
+    "eligible_count": 76,
+    "status": "ok",
+    "top_tie": True,
+    "results": [SITE],
+    "sensitivity": None,
+    "note": "Ghi chú.",
+    "attribution": "© OSM",
+}
+POLYGON = {"type": "Polygon", "coordinates": [[[105.8, 21], [105.9, 21], [105.9, 21.1], [105.8, 21]]]}
+BAND = {"geometry": POLYGON, "area_km2": 0.29, "population_estimate": None, "counts": {}}
+ZONES = {
+    "mode": "walk",
+    "direction": "inbound",
+    "bands": [{**BAND, "minutes": 5}, {**BAND, "minutes": 10}],
+    "note": "",
+    "attribution": "© OSM",
+}
+ROUTE = {
+    "source": "osm_offline",
+    "mode": "walk",
+    "distance_m": 670.0,
+    "duration_s": 482.4,
+    "geometry": {"type": "LineString", "coordinates": [[105.8, 21.03], [105.79, 21.04]]},
+    "note": "",
+    "attribution": "© OSM",
+}
+
+
+@pytest.fixture
+def sites() -> Iterator[tuple[TestClient, list, dict]]:
+    """Backend giả cho tab Vị trí; `replies` cho phép từng test đổi phản hồi."""
+    calls: list[tuple[str, dict]] = []
+    replies = {
+        "/market/recommendations": (200, RECS),
+        "/market/isochrones": (200, ZONES),
+        "/wemap/directions": (200, ROUTE),
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path.removeprefix("/api/v1")
+        calls.append((path, json.loads(request.content)))
+        status, body = replies[path]
+        return httpx.Response(status, json=body)
+
+    for c in _client(handler):
+        yield c, calls, replies
+
+
+def test_recommendations_partial(sites):
+    c, calls, _ = sites
+    html = c.post("/ui/recommendations", data={"ward": "00166", "category": "food", "radius_m": 800}).text
+    assert calls == [("/market/recommendations", {"ward": "00166", "category": "food", "radius_m": 800})]
+    assert 'data-lng="105.8"' in html and "65,4" in html and "13.799 người" in html
+    assert "cùng hạng đầu" in html and "&lt;b&gt;Phố X" in html
+
+
+def test_site_forms_need_input_before_calling_backend(sites):
+    c, calls, _ = sites
+    assert "Chọn một xã, phường" in c.post("/ui/recommendations", data={"ward": ""}).text
+    assert "Chọn vị trí cửa hàng" in c.post("/ui/isochrones", data={"lng": "", "lat": ""}).text
+    assert "không hợp lệ" in c.post("/ui/route", data={"origin": "x", "destination": "1,2"}).text
+    assert calls == []
+
+
+def test_isochrones_partial_draws_large_zone_first(sites):
+    c, calls, _ = sites
+    data = {"lng": "105.8", "lat": "21.03", "mode": "motorbike", "direction": "outbound"}
+    html = c.post("/ui/isochrones", data=data).text
+    assert calls[0][1] == {"lng": 105.8, "lat": 21.03, "mode": "motorbike", "direction": "outbound"}
+    geo = json.loads(html.split("data-geo='")[1].split("'")[0])
+    assert [f["properties"]["minutes"] for f in geo["features"]] == [10, 5]
+    assert "chưa có dữ liệu" in html and "không cộng dồn" in html
+
+
+def test_route_partial_never_labels_osm_as_wemap(sites):
+    c, calls, _ = sites
+    html = c.post("/ui/route", data={"origin": "105.8,21.03", "destination": "105.79,21.04"}).text
+    assert calls[0][1] == {"origin": [105.8, 21.03], "destination": [105.79, 21.04], "mode": "walk"}
+    assert "0,67 km" in html and "8 phút" in html and "không phải WeMap" in html
+
+
+def test_site_errors_are_shown_with_status_200(sites):
+    c, _, replies = sites
+    replies["/market/recommendations"] = (422, {"detail": [{"msg": "raw validation"}]})
+    replies["/market/isochrones"] = (503, {"detail": "Thiếu mạng đường."})
+    replies["/wemap/directions"] = (422, {"detail": {"message": "Hai điểm cách nhau quá xa."}})
+    r = c.post("/ui/recommendations", data={"ward": "00166"})
+    assert r.status_code == 200 and "mã 422" in r.text and "raw validation" not in r.text
+    r = c.post("/ui/isochrones", data={"lng": "105.8", "lat": "21.03"})
+    assert r.status_code == 200 and "Thiếu mạng đường." in r.text
+    r = c.post("/ui/route", data={"origin": "105.8,21.03", "destination": "1,2"})
+    assert r.status_code == 200 and "quá xa" in r.text
+
+
+def test_wemap_car_route_only_offered_with_token(client):
+    assert '<option value="car" disabled>' in client.get("/").text
+    opts = Settings(_env_file=None, wemap_access_token="offline-test-only")
+    app.dependency_overrides[get_settings] = lambda: opts
+    assert '<option value="car" >' in client.get("/").text

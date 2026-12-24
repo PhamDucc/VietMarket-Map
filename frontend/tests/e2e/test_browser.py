@@ -13,7 +13,7 @@ from collections.abc import Iterator
 
 import pytest
 import uvicorn
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 pytestmark = [pytest.mark.e2e, pytest.mark.backend]
 
@@ -80,3 +80,56 @@ def test_click_rank_name_opens_profile(page: Page, live_server: str) -> None:
     page.click('#rank-results [data-select-area="TEST-A"]')
     expect(page.locator("#tab-profile")).to_be_checked()
     expect(page.locator("#profile h2")).to_have_text("Khu mẫu Á")
+
+
+def test_site_tab_keeps_open_and_reports_problems(page: Page, live_server: str) -> None:
+    page.goto(live_server)
+    page.click('label[for="tab-site"]')
+    page.click("#site-recs-form button")
+    expect(page.locator("#site-recs")).to_contain_text("Chọn một xã, phường")
+    page.click("#site-zones-form button")
+    expect(page.locator("#site-zones")).to_contain_text("Chọn vị trí cửa hàng")
+    page.click("#site-route-form button")
+    expect(page.locator("#site-route")).to_contain_text("Chọn cả cửa hàng (A) và điểm đi (B)")
+    # Chọn địa bàn khi đang ở tab Vị trí: giữ tab, đổi xã/phường của form gợi ý
+    page.fill("#search", "binh")
+    page.click('#search-results [data-select-area="TEST-B"]')
+    expect(page.locator("#site-ward-name")).to_have_text("Khu mẫu Bình")
+    expect(page.locator("#tab-site")).to_be_checked()
+
+
+def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -> None:
+    """Danh sách gợi ý được giả lập; kiểm tra map.js đặt điểm A, B và vẽ kết quả HTMX lên bản đồ."""
+    items = "".join(
+        f'<div data-site data-rank="{i}" data-lng="{105.8 + i / 100}" data-lat="21.03">'
+        '<button data-use="a">A</button><button data-use="b">B</button></div>'
+        for i in (1, 2)
+    )
+    zone = (
+        '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"minutes":5},'
+        '"geometry":{"type":"Polygon","coordinates":[[[105.8,21],[105.82,21],[105.82,21.02],[105.8,21]]]}}]}'
+    )
+    sent: list[str] = []
+    page.route("**/ui/recommendations", lambda r: r.fulfill(content_type="text/html", body=items))
+
+    def zones(r: Route) -> None:
+        sent.append(r.request.post_data or "")
+        r.fulfill(content_type="text/html", body=f"<div data-geo='{zone}'>xong</div>")
+
+    page.route("**/ui/isochrones", zones)
+    page.goto(live_server)
+    page.click('label[for="tab-site"]')
+    page.click("#site-recs-form button")
+    expect(page.locator("#local-sites path")).to_have_count(2)
+    page.locator('[data-use="a"]').first.click()
+    page.locator('[data-use="b"]').last.click()
+    expect(page.locator("#local-sites path")).to_have_count(4)
+    page.click("#site-zones-form button")
+    expect(page.locator("#local-sites path")).to_have_count(5)
+    assert "lng=105.81" in sent[0] and "direction=inbound" in sent[0]
+    # Đổi điểm A thì vùng phục vụ cũ phải biến mất
+    page.locator('[data-use="a"]').last.click()
+    expect(page.locator("#site-zones")).to_be_empty()
+    expect(page.locator("#local-sites path")).to_have_count(4)
+    page.click("#site-clear")
+    expect(page.locator("#local-sites path")).to_have_count(0)
