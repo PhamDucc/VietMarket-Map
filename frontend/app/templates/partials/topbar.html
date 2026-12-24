@@ -1,0 +1,20 @@
+{# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" #}
+<header class="topbar">
+  <a class="brand" href="/">VietMarket Map</a>
+  <nav class="topnav" aria-label="Trang">
+    <a href="/" {% if page == "map" %}aria-current="page"{% endif %}>Bản đồ</a>
+    <a href="/studio" {% if page == "studio" %}aria-current="page"{% endif %}>Phân tích</a>
+  </nav>
+  {% if page == "map" %}
+  <div class="place-search">
+    <label class="sr-only" for="search">Tìm phường, xã hoặc mã địa bàn</label>
+    <input id="search" class="input" type="search" name="q" placeholder="Tìm xã, phường hoặc mã địa bàn"
+           autocomplete="off"
+           hx-get="/ui/search" hx-trigger="input changed delay:200ms, search" hx-target="#search-results">
+    <div id="search-results" aria-live="polite"></div>
+  </div>
+  <p class="map-source" id="sdk-status" role="status">{% if has_token %}Đang tải nền WeMap…{% else %}Bản đồ nội bộ, nguồn OpenStreetMap{% endif %}</p>
+  {% else %}
+  <p class="map-source">Hà Nội, địa giới 2025</p>
+  {% endif %}
+</header>

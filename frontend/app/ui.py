@@ -60,6 +60,7 @@ _STATUS = {
     "modeled": ("Ước tính", "warn"),
     "survey": ("Khảo sát", "ok"),
     "demo": ("Demo", "bad"),
+    "reference": ("Tham chiếu", "warn"),
 }
 
 

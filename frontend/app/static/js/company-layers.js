@@ -38,6 +38,7 @@
   let request, precision = "",
     rows = [],
     draw = () => {};
+  const format = (n) => n.toLocaleString("vi-VN");
   const normalize = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d");
   function describe(f) {
     const p = f.properties;
@@ -164,21 +165,22 @@
       dots.push({
         type: "Feature",
         geometry: items[0].geometry,
-        properties: { key, area: tier === "D", color: colors[category], count: items.length },
+        // ref: mốc và chỉ dẫn, không phải địa chỉ; vẽ nhỏ và nhạt hơn điểm địa chỉ
+        properties: { key, area: tier === "D", ref: !"VABCIED".includes(tier), color: colors[category], count: items.length },
       });
     }
     draw(groups, dots, [...routes.values()], [...segmentRoutes.values()], siteIds.size);
     fill(list, visible);
     status.textContent =
       (precision === "V" ? "Chỉ đã duyệt · " : precision === "VA" ? "Đã duyệt và OSM mức A · " : "") +
-      addresses.size +
+      format(addresses.size) +
       " hồ sơ có điểm địa chỉ · " +
-      guides.size +
+      format(guides.size) +
       " hồ sơ có chỉ dẫn · " +
-      (refs.size ? refs.size + " hồ sơ theo mốc · " : "") +
-      positions +
+      (refs.size ? format(refs.size) + " hồ sơ theo mốc · " : "") +
+      format(positions) +
       " vị trí. Tổng " +
-      siteIds.size +
+      format(siteIds.size) +
       " hồ sơ có điểm tại " +
       codes.size +
       " xã, phường." +
@@ -312,7 +314,7 @@
       const group = groups.get(e.features[0].properties.key);
       if (!group) return;
       const el = document.createElement("div");
-      el.style.cssText = "max-height:230px;overflow:auto;overflow-wrap:anywhere";
+      el.className = "company-popup";
       fill(el, group);
       popup?.remove();
       popup = new gl.Popup().setLngLat(group[0].geometry.coordinates).setDOMContent(el).addTo(map);
@@ -357,9 +359,16 @@
           source: "company-points",
           type: "circle",
           paint: {
-            "circle-radius": ["case", ["get", "area"], 11, [">", ["get", "count"], 1], 7, 5],
+            // Nhìn cả thành phố thì chấm nhỏ và nhạt để không che lớp chỉ số
+            "circle-radius": ["interpolate", ["linear"], ["zoom"],
+              9, ["case", ["get", "area"], 4, ["get", "ref"], 1, [">", ["get", "count"], 1], 2, 1.5],
+              12, ["case", ["get", "area"], 8, ["get", "ref"], 2, [">", ["get", "count"], 1], 4, 3],
+              15, ["case", ["get", "area"], 11, ["get", "ref"], 4, [">", ["get", "count"], 1], 7, 5]],
+            "circle-opacity": ["interpolate", ["linear"], ["zoom"],
+              10, ["case", ["get", "ref"], 0.25, 0.8], 14, ["case", ["get", "ref"], 0.8, 1]],
             "circle-color": ["case", ["get", "area"], "rgba(255,255,255,0.3)", ["get", "color"]],
-            "circle-stroke-width": ["case", ["get", "area"], 3, 1],
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"],
+              9, ["case", ["get", "area"], 1.5, 0], 13, ["case", ["get", "area"], 3, 1]],
             "circle-stroke-color": ["case", ["get", "area"], colors.D, "#fff"],
           },
         });

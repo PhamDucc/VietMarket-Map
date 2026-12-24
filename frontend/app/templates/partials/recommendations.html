@@ -3,12 +3,12 @@
 {% elif not r.results %}
 <p class="hint">Không có điểm nào đủ dữ liệu để so sánh trong {{ r.name }}.</p>
 {% else %}
-<p class="hint">{{ r.name }}: {{ r.results | length }} điểm đại diện từ {{ r.eligible_count | fmt }} ô đủ dữ liệu.
-  Điểm chỉ để so trong lần chạy này, chưa được kiểm định.</p>
+<p class="result-head"><strong>{{ r.name }}</strong>: {{ r.results | length }} điểm đại diện từ {{ r.eligible_count | fmt }} ô đủ dữ liệu.</p>
+<p class="hint">Điểm so sánh chỉ dùng trong lần chạy này, chưa được kiểm định.</p>
 {% if r.status == "insufficient_comparison" %}
-<p class="error">Thiếu dữ liệu để phân biệt các điểm. Không nên coi điểm số 1 là tốt nhất.</p>
+<p class="caution">Thiếu dữ liệu để phân biệt các điểm. Không nên coi điểm số 1 là tốt nhất.</p>
 {% elif r.top_tie %}
-<p class="error">Có nhiều điểm cùng hạng đầu. Không nên chọn một vị trí thắng tuyệt đối.</p>
+<p class="caution">Có nhiều điểm cùng hạng đầu. Không nên chọn một vị trí thắng tuyệt đối.</p>
 {% endif %}
 <ol class="rank-list">
   {% for s in r.results %}
@@ -19,8 +19,8 @@
       <span class="score">{{ s.score | fmt(1) }}</span>
     </div>
     <div class="rank-sub">
-      <button type="button" class="btn small" data-use="a">Đặt làm cửa hàng (A)</button>
-      <button type="button" class="btn small" data-use="b">Đặt làm điểm đi (B)</button>
+      <button type="button" class="btn small" data-use="a">Làm cửa hàng A</button>
+      <button type="button" class="btn small" data-use="b">Làm điểm đi B</button>
     </div>
     <details class="why">
       <summary>Vì sao?</summary>

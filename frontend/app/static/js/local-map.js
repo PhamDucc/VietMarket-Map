@@ -45,9 +45,12 @@ window.localCompanyMap = (selectArea) => {
       105.8 + (x + dx) / 103960, 21 - (y - dy) / 110720]);
     if (unit === previousUnit) return;
     previousUnit = unit;
-    dots.style.setProperty("--pin", unit * 2.8 + "px");
-    dots.style.setProperty("--shared", unit * 4.1 + "px");
-    get("local-pois").style.strokeWidth = unit * 4 + "px";
+    // Nhìn cả thành phố thì chấm nhỏ để còn thấy lớp chỉ số; phóng gần thì chấm lớn dần.
+    const size = unit > 60 ? 1.3 : unit > 20 ? 2 : 3;
+    dots.style.setProperty("--pin", unit * size + "px");
+    dots.style.setProperty("--ref", unit > 60 ? 0.2 : unit > 20 ? 0.55 : 0.85);
+    dots.style.setProperty("--shared", unit * size * 1.45 + "px");
+    get("local-pois").style.strokeWidth = unit * (size + 1) + "px";
     lines.style.display = unit > 45 ? "none" : "";
   }
   function fit(code) {
@@ -149,11 +152,11 @@ window.localCompanyMap = (selectArea) => {
     for (const { geometry: g, properties: p } of zones.features) {
       const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
       group.append(node("path", { d: rings.map((r) => line(r) + "Z").join(""), fill: colors[p.minutes],
-        "fill-opacity": 0.35, "fill-rule": "evenodd", stroke: colors[p.minutes], "stroke-width": 1.5 }));
+        "fill-opacity": 0.45, "fill-rule": "evenodd", stroke: colors[p.minutes], "stroke-width": 1.5 }));
     }
     for (const { geometry: g } of route.features)
-      group.append(node("path", { d: line(g.coordinates), stroke: "#6d28d9", "stroke-width": 4 }));
-    for (const [at, stroke] of [...spots.map((at) => [at, "#1f2a30"]), [points.a, "#b3261e"], [points.b, "#1b6e3c"]])
+      group.append(node("path", { d: line(g.coordinates), stroke: "#b5482f", "stroke-width": 4 }));
+    for (const [at, stroke] of [...spots.map((at) => [at, "#5b6962"]), [points.a, "#b5482f"], [points.b, "#202b28"]])
       if (at) group.append(node("path", { d: "M" + project(at).join(",") + "h0.01", stroke,
         "stroke-width": 13, "stroke-linecap": "round" }));
   }
@@ -165,7 +168,7 @@ window.localCompanyMap = (selectArea) => {
     for (const { geometry, properties: p } of features) {
       const [cx, cy] = project(geometry.coordinates);
       const pin = node("circle", { cx, cy, "data-key": p.key, fill: p.area ? "none" : p.color,
-        class: p.area ? "sample" : p.count > 1 ? "shared" : "single" });
+        class: (p.area ? "sample" : p.count > 1 ? "shared" : "single") + (p.ref ? " ref" : "") });
       if (!p.area) positions++;
       fragment.append(pin);
     }

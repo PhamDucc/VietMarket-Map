@@ -1,34 +1,16 @@
-<!doctype html>
-<html lang="vi">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Phân tích thị trường · VietMarket Map</title>
-    <link rel="stylesheet" href="/static/css/studio.css" />
-    <script defer src="/static/js/studio.js"></script>
-  </head>
-  <body>
-    <header>
-      <div class="wrap flex">
-        <span class="brand"
-          ><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
-            <rect width="40" height="40" rx="11" fill="#d2f397" />
-            <path d="M8 11v12l7 5V16zm10 5v12l6-5V11zm9-5v12l5 4V14z" fill="#15463e" /></svg
-          >VietMarket Map</span
-        >
-        <span class="online">Phân tích ngoại tuyến</span>
-        <a href="/">Về bản đồ ↗</a>
-      </div>
-    </header>
-    <main class="wrap">
-      <div class="flex title">
-        <div>
-          <span class="kicker">HÀ NỘI &nbsp; / &nbsp; ĐỊA GIỚI 2025</span>
-          <h1>Phân tích thị trường</h1>
-        </div>
-        <div class="actions">
-          <label
-            >Nhóm ngành<select id="category">
+{% extends "base.html" %}
+{% block title %}Phân tích thị trường · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/studio.css') }}">
+{% endblock %}
+
+{% block body %}
+{% with page = "studio" %}{% include "partials/topbar.html" %}{% endwith %}
+<div class="studio">
+  <aside class="rail" aria-label="Phạm vi phân tích">
+    <h1>Phân tích thị trường</h1>
+    <label class="field">Nhóm ngành<select id="category" class="input">
               <option value="cafe">Cà phê</option>
               <option value="food">Ăn uống</option>
               <option value="retail">Bán lẻ</option>
@@ -38,53 +20,61 @@
               <option value="market">Chợ</option>
               <option value="office">Văn phòng</option>
               <option value="transit">Giao thông</option>
-            </select></label
-          >
-          <button id="reload">Cập nhật</button><button class="primary" id="exportPdf">Tải PDF ↓</button
-          ><button id="exportXlsx">Excel ↓</button>
-        </div>
+            </select></label>
+    <nav aria-label="Chức năng">
+      <button data-tab="overview" aria-pressed="true">Tổng quan</button>
+      <button data-tab="demand">Nhu cầu và giá</button>
+      <button data-tab="sites">Mặt bằng</button>
+      <button data-tab="review">Doanh nghiệp</button>
+      <button data-tab="alerts">Theo dõi <span id="badge"></span></button>
+    </nav>
+    <div class="export">
+      <h2>Báo cáo</h2>
+      <p id="scope">Toàn bộ địa bàn</p>
+      <div class="btn-row">
+        <button class="btn primary" id="exportPdf">Tải PDF</button>
+        <button class="btn" id="exportXlsx">Tải Excel</button>
       </div>
-      <nav aria-label="Chức năng">
-        <button data-tab="overview" aria-pressed="true">Tổng quan</button
-        ><button data-tab="demand">Nhu cầu &amp; giá</button><button data-tab="sites">Mặt bằng</button
-        ><button data-tab="review">Doanh nghiệp</button
-        ><button data-tab="alerts">Theo dõi <span id="badge"></span></button>
-      </nav>
+    </div>
+  </aside>
+  <main>
+    <div class="status-line">
       <div role="status" aria-live="polite" id="status">Đang đọc dữ liệu Hà Nội…</div>
+      <button class="btn small" id="reload">Cập nhật dữ liệu</button>
+    </div>
       <section id="overview">
-        <div class="cards" id="summary"></div>
+        <dl class="ledger" id="summary"></dl>
         <div class="split">
           <article>
             <div class="flex">
-              <h2>Xếp hạng khu vực</h2>
-              <select id="metric" aria-label="Chỉ tiêu xếp hạng">
+              <h2>Tám địa bàn cao nhất</h2>
+              <select class="input" id="metric" aria-label="Chỉ tiêu xếp hạng">
                 <option value="demand">Chỉ số nhu cầu</option>
-                <option value="per_10k">Cạnh tranh / 10.000 dân</option>
-                <option value="per_km2">Cạnh tranh / km²</option>
-                <option value="competitors">POI cùng ngành</option>
+                <option value="per_10k">Điểm cùng ngành trên 10.000 dân</option>
+                <option value="per_km2">Điểm cùng ngành trên km²</option>
+                <option value="competitors">Số điểm cùng ngành</option>
                 <option value="population">Dân số</option>
-                <option value="with_orders">Chỉ số có đơn</option>
+                <option value="with_orders">Chỉ số nhu cầu kết hợp đơn hàng</option>
               </select>
             </div>
             <div id="bars"></div>
-            <p class="note">8 địa bàn cao nhất theo bộ lọc. Chọn thanh để thêm hoặc bỏ khu vực so sánh.</p>
+            <p class="note">Bấm một dòng để thêm hoặc bỏ địa bàn khỏi bảng so sánh. Chỉ số nhu cầu (0–100) chỉ dùng trong trang này, khác với điểm cơ hội và điểm gợi ý vị trí trên bản đồ.</p>
           </article>
           <article>
             <div class="flex">
-              <h2>So sánh cạnh tranh</h2>
-              <button id="clear">Bỏ chọn</button>
+              <h2>So sánh địa bàn đã chọn</h2>
+              <button id="clear" class="btn small">Bỏ chọn</button>
             </div>
             <div id="picked"></div>
             <p class="note">
-              POI cùng ngành là đối thủ tiềm năng. Số điểm thấp có thể do OSM thiếu dữ liệu. Báo cáo lấy các
-              khu vực đã chọn, hoặc toàn bộ nếu chưa chọn.
+              Điểm cùng ngành là đối thủ tiềm năng. Số thấp có thể do OpenStreetMap thiếu dữ liệu.
             </p>
           </article>
         </div>
         <article>
           <div class="flex">
             <h2 id="areaTitle">Danh sách địa bàn</h2>
-            <input
+            <input class="input"
               type="search"
               id="search"
               placeholder="Tên hoặc mã xã, phường"
@@ -98,11 +88,11 @@
       <section id="demand" hidden>
         <div class="split">
           <article>
-            <h2>Tín hiệu nhu cầu</h2>
-            <label>Địa bàn<select id="ward"></select></label>
+            <h2>Chỉ số nhu cầu theo địa bàn</h2>
+            <label>Địa bàn<select class="input" id="ward"></select></label>
             <div id="signals"></div>
             <p class="note">
-              Các nhóm khách là giả thuyết dựa trên POI bổ trợ. Chỉ số thể hiện tương quan trong thành phố,
+              Các nhóm khách là giả thuyết dựa trên điểm bổ trợ. Chỉ số thể hiện tương quan trong thành phố,
               không đo lượng khách thực tế.
             </p>
           </article>
@@ -110,9 +100,9 @@
             <h2>Giao dịch tổng hợp</h2>
             <p id="validation" class="note" aria-live="polite"></p>
             <form id="orders">
-              <label>Tháng áp dụng<input id="period" type="month" required /></label>
+              <label>Tháng áp dụng<input class="input" id="period" type="month" required /></label>
               <label
-                >Nhập mỗi dòng một mã xã/phường và tổng đơn của ngành đã chọn<textarea
+                >Nhập mỗi dòng một mã xã/phường và tổng đơn của ngành đã chọn<textarea class="input"
                   id="csv"
                   rows="4"
                   placeholder="ma_xa,so_don"
@@ -120,8 +110,8 @@
                 ></textarea>
               </label>
               <div class="flex">
-                <button class="primary">Tính lại chỉ số</button
-                ><button type="button" id="resetOrders">Xóa đơn</button>
+                <button class="btn primary">Tính lại chỉ số</button
+                ><button class="btn" type="button" id="resetOrders">Xóa đơn</button>
               </div>
               <p class="note" id="orderNote">Chỉ nhập tổng theo tháng, không nhập thông tin khách hàng.</p>
             </form>
@@ -131,7 +121,7 @@
           <div class="flex">
             <h2>Giá đồ uống tham khảo</h2>
             <label
-              >Giá dự kiến (đ)<input
+              >Giá dự kiến (đ)<input class="input"
                 type="number"
                 id="price"
                 min="1"
@@ -152,28 +142,28 @@
         <article>
           <div class="flex">
             <h2>So sánh mặt bằng</h2>
-            <select id="plans" aria-label="Phương án đã lưu">
+            <select class="input" id="plans" aria-label="Phương án đã lưu">
               <option value="">Mở phương án đã lưu</option>
             </select>
           </div>
           <p>Đánh giá 2–8 địa điểm tại Hà Nội theo cùng bán kính. Hai tọa độ ban đầu là ví dụ.</p>
           <form id="compare">
             <div id="points"></div>
-            <button type="button" id="addSite">+ Thêm mặt bằng</button>
-            <div class="actions">
+            <button class="btn" type="button" id="addSite">Thêm mặt bằng</button>
+            <div class="actions wide">
               <label
-                >Bán kính (m)<input
+                >Bán kính (m)<input class="input"
                   id="radius"
                   required
                   min="100"
                   max="3000"
                   type="number"
                   value="500" /></label
-              ><button class="primary">So sánh</button
+              ><button class="btn primary">So sánh</button
               ><label
-                >Tên phương án<input id="planName" maxlength="48" placeholder="Tên để lưu trên máy" /></label
-              ><button type="button" id="savePlan">Lưu phương án</button
-              ><button type="button" id="deletePlan">Xóa bản lưu</button>
+                >Tên phương án<input class="input" id="planName" maxlength="48" placeholder="Tên để lưu trên máy" /></label
+              ><button class="btn" type="button" id="savePlan">Lưu phương án</button
+              ><button class="btn" type="button" id="deletePlan">Xóa bản lưu</button>
             </div>
           </form>
           <div class="scroll" id="siteResult"></div>
@@ -189,14 +179,14 @@
             <h2>Ưu tiên xác thực địa chỉ</h2>
             <form class="actions" id="batch">
               <label
-                >Số lượt giả định<input
+                >Số lượt giả định<input class="input"
                   id="budget"
                   min="0"
                   max="30"
                   required
                   type="number"
                   value="0" /></label
-              ><button class="primary">Lập danh sách</button>
+              ><button class="btn primary">Lập danh sách</button>
             </form>
           </div>
           <p class="note">
@@ -210,7 +200,7 @@
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">
-                <select id="accuracy" aria-label="Độ tin cậy của vị trí">
+                <select class="input" id="accuracy" aria-label="Độ tin cậy của vị trí">
                   <option value="">Mọi độ tin cậy</option>
                   <option value="check">Cần đối chiếu vị trí</option>
                   <option value="verified">Đã duyệt</option>
@@ -219,7 +209,7 @@
                   <option value="guide">Chỉ dẫn hoặc mốc</option>
                   <option value="missing">Chưa có điểm</option>
                 </select>
-                <select id="industry-basis" aria-label="Nguồn ngành nghề">
+                <select class="input" id="industry-basis" aria-label="Nguồn ngành nghề">
                   <option value="">Mọi nguồn ngành nghề</option>
                   <option value="directory">Danh bạ gốc</option>
                   <option value="public_detail">Hồ sơ công khai</option>
@@ -229,19 +219,19 @@
                   <option value="conflict">Mâu thuẫn mã</option>
                   <option value="unknown">Chưa rõ ngành</option>
                 </select>
-              <input
+              <input class="input"
                 id="firm"
                 maxlength="100"
                 type="search"
                 aria-label="Tìm doanh nghiệp"
                 placeholder="Tên, mã số, ngành, địa chỉ"
-              /><button>Tìm kiếm</button>
+              /><button class="btn">Tìm kiếm</button>
             </form>
           </div>
             <p id="industry-summary" class="note"></p>
             <p id="coverage"></p>
           <div id="firms" class="scroll"></div>
-          <div class="flex"><button id="prev">← Trước</button><button id="next">Sau →</button></div>
+          <div class="flex"><button class="btn" id="prev">Trang trước</button><button class="btn" id="next">Trang sau</button></div>
           <p class="note">
             Tên và địa chỉ đăng ký không chứng minh đây là một cửa hàng đang mở. Gợi ý theo tên cần kiểm tra
             lại với hồ sơ đăng ký.
@@ -252,26 +242,25 @@
         <article>
           <div class="flex">
             <h2>Theo dõi thay đổi</h2>
-            <button id="ack">Đánh dấu đã đọc</button>
+            <button class="btn" id="ack">Đánh dấu đã đọc</button>
           </div>
           <p>
             Chọn địa bàn ở Tổng quan rồi bấm theo dõi. Khi mở trang, cập nhật thủ công hoặc sau mỗi 5 phút khi
             trang đang hiển thị, hệ thống so sánh dữ liệu với lần gần nhất cho ngành này.
           </p>
-          <button id="subscribe" class="primary">Theo dõi địa bàn đã chọn</button>
+          <button id="subscribe" class="btn primary">Theo dõi địa bàn đã chọn</button>
           <div id="watch"></div>
           <h3>Hoạt động gần đây</h3>
           <div id="events"></div>
           <p class="note">
-            Chỉ lưu trên trình duyệt này. POI mới ghi nhận có thể là cập nhật dữ liệu OSM. Không suy ra ngày
+            Chỉ lưu trên trình duyệt này. Điểm mới ghi nhận có thể là cập nhật dữ liệu OSM. Không suy ra ngày
             khai trương.
           </p>
         </article>
       </section>
-    </main>
-    <footer class="wrap">
-      VietMarket Map &nbsp; / &nbsp; Dân số Hà Nội 2025 · © OpenStreetMap contributors · Dữ liệu tổng hợp nội
-      bộ
-    </footer>
-  </body>
-</html>
+    <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Phân tích dùng dữ liệu nội bộ, không gọi WeMap.</footer>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', path='js/studio.js') }}"></script>{% endblock %}

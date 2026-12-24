@@ -14,7 +14,7 @@ const el = (tag, content, cls) => {
   return n;
 };
 function button(text, fn, on) {
-  const n = el("button", text);
+  const n = el("button", text, "btn small");
   n.type = "button";
   n.onclick = fn;
   if (on != null) n.setAttribute("aria-pressed", on);
@@ -45,7 +45,23 @@ function run(fn) {
     }
   };
 }
+let pending = 0;
+function busy(delta) {
+  pending += delta;
+  document.body.classList.toggle("loading", pending > 0);
+}
 async function request(path, payload) {
+  busy(1);
+  try {
+    return await send(path, payload);
+  } catch (err) {
+    if (err instanceof TypeError) throw Error("Không kết nối được máy chủ. Kiểm tra rồi bấm Cập nhật dữ liệu.");
+    throw err;
+  } finally {
+    busy(-1);
+  }
+}
+async function send(path, payload) {
   const r = await fetch(
     "/api/v1/studio/" + path,
     payload
@@ -87,11 +103,12 @@ let data,
   companiesLoaded = false;
 const category = () => $("category").value;
 function tab(name) {
-  if (data) notify("Hà Nội · " + data.wards.length + " xã, phường · 0 lượt WeMap");
+  if (data) notify("Hà Nội, " + data.wards.length + " xã, phường");
   for (const b of document.querySelectorAll("[data-tab]")) {
     const active = b.dataset.tab === name;
     b.setAttribute("aria-pressed", active);
     $(b.dataset.tab).hidden = !active;
+    if (active) b.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   if (name === "review" && !companiesLoaded) run(loadCompanies)();
   if (name === "alerts") showAlerts();
@@ -106,6 +123,13 @@ $("clear").onclick = () => {
   chosen.clear();
   renderWards();
 };
+function pickedName(r) {
+  const cell = el("span", r.name),
+    drop = button("Bỏ", () => pick(r.ward));
+  drop.setAttribute("aria-label", "Bỏ " + r.name + " khỏi so sánh");
+  cell.append(drop);
+  return cell;
+}
 function renderWards() {
   if (!data) return;
   const term = fold($("search").value.trim()),
@@ -118,6 +142,7 @@ function renderWards() {
   for (const r of rows.filter((r) => r[key] != null).slice(0, 8)) {
     const b = button("", () => pick(r.ward), chosen.has(r.ward));
     b.className = "bar";
+    b.title = r.name + ": " + fmt(r[key]);
     const track = el("i"),
       bar = el("b");
     bar.style.width = (100 * r[key]) / (rows[0][key] || 1) + "%";
@@ -129,7 +154,7 @@ function renderWards() {
     chart.append(
       el(
         "p",
-        key === "with_orders" ? "Nhập tổng đơn theo tháng ở mục Nhu cầu & giá." : "Không tìm thấy địa bàn.",
+        key === "with_orders" ? "Nhập tổng đơn theo tháng ở mục Nhu cầu và giá." : "Không tìm thấy địa bàn.",
         "empty",
       ),
     );
@@ -139,9 +164,9 @@ function renderWards() {
   if (selected.length)
     table(
       "picked",
-      ["Địa bàn", "Đối thủ", "/10k dân", "/km²", "Chỉ số"],
+      ["Địa bàn", "Cùng ngành", "Trên 10.000 dân", "Trên km²", "Chỉ số nhu cầu"],
       selected.map((r) => [
-        button(r.name + " ×", () => pick(r.ward)),
+        pickedName(r),
         r.competitors,
         r.per_10k,
         r.per_km2,
@@ -152,17 +177,20 @@ function renderWards() {
     $("picked").replaceChildren(
       el(
         "p",
-        "Chọn ít nhất hai địa bàn trên biểu đồ hoặc bảng bên dưới để so sánh mật độ POI cùng ngành.",
+        "Chọn ít nhất hai địa bàn ở danh sách bên cạnh hoặc bảng bên dưới để so mật độ điểm cùng ngành.",
         "empty",
       ),
     );
-  $("areaTitle").textContent = rows.length + " xã, phường · " + selected.length + " đã chọn";
+  $("areaTitle").textContent = rows.length + " xã, phường" + (selected.length ? ", " + selected.length + " đã chọn" : "");
+  $("scope").textContent = selected.length
+    ? "Gồm " + selected.length + " địa bàn đã chọn"
+    : "Gồm toàn bộ địa bàn. Chọn địa bàn ở Tổng quan để thu hẹp.";
   table(
     "areas",
-    ["Mã", "Địa bàn", "Dân số", "POI", "Cùng ngành", "/10k dân", "/km²", "Nhu cầu", "Đơn", "Kết hợp"],
+    ["Mã", "Địa bàn", "Dân số", "Điểm OSM", "Cùng ngành", "Cùng ngành trên 10.000 dân", "Cùng ngành trên km²", "Chỉ số nhu cầu", "Đơn hàng", "Kết hợp đơn"],
     rows.map((r) => [
       r.ward,
-      button((chosen.has(r.ward) ? "✓ " : "+ ") + r.name, () => pick(r.ward), chosen.has(r.ward)),
+      button(r.name, () => pick(r.ward), chosen.has(r.ward)),
       r.population,
       r.pois,
       r.competitors,
@@ -181,16 +209,24 @@ function renderSignal() {
   if (!r) return;
   const box = $("signals");
   box.replaceChildren(
-    el("strong", fmt(r.demand) + " / 100"),
+    el("strong", r.demand == null ? "Chưa có dữ liệu" : fmt(r.demand)),
+    el("span", r.demand == null ? "" : "trên thang 100"),
     el("p", r.sensitivity
       ? "Nếu trọng số dân số là 40% hoặc 80%, chỉ số lần lượt là " +
         fmt(r.sensitivity.population_40) + " và " + fmt(r.sensitivity.population_80) +
-        ". Phần còn lại tính theo POI bổ trợ."
-      : "Thiếu dân số hoặc POI để so sánh các trọng số."),
-    el("p", "Chỉ số kết hợp đơn hàng  " + fmt(r.with_orders)),
+        ". Phần còn lại tính theo điểm bổ trợ."
+      : "Thiếu dân số hoặc điểm bổ trợ để so sánh các trọng số."),
   );
-  for (const [key, n] of Object.entries(r.segments))
-    box.append(el("p", key + " · " + fmt(n) + " POI bổ trợ"));
+  const list = el("dl");
+  for (const [key, n] of [
+    ["Chỉ số kết hợp đơn hàng", r.with_orders == null ? "chưa có dữ liệu" : fmt(r.with_orders)],
+    ...Object.entries(r.segments || {}).map(([key, n]) => [key, fmt(n) + " điểm bổ trợ"]),
+  ]) {
+    const line = el("div", null, "dl-row");
+    line.append(el("dt", key), el("dd", n));
+    list.append(line);
+  }
+  box.append(list);
 }
 $("ward").onchange = renderSignal;
 function renderPrices() {
@@ -246,11 +282,11 @@ async function refresh(next = study) {
     ...[
       ["Địa bàn", rows.length],
       ["Dân số năm 2025", total("population")],
-      ["POI đã phân vùng", total("pois")],
-      ["POI cùng ngành", total("competitors")],
+      ["Điểm OSM trong địa bàn", total("pois")],
+      ["Điểm cùng ngành", total("competitors")],
     ].map(([label, n]) => {
       const tile = el("div", null, "tile");
-      tile.append(el("span", label), el("strong", fmt(n)));
+      tile.append(el("dt", label), el("dd", fmt(n)));
       return tile;
     }),
   );
@@ -282,11 +318,10 @@ async function refresh(next = study) {
   }
   notify(
     (data.complete ? "Đủ 126 xã, phường" : "Dữ liệu chưa đầy đủ") +
-      "  ·  " +
-      $("category").selectedOptions[0].text +
-      "  ·  Cập nhật lúc " +
-      new Date().toLocaleTimeString("vi-VN") +
-      "  ·  0 lượt WeMap",
+      ". Ngành " +
+      $("category").selectedOptions[0].text.toLowerCase() +
+      ". Cập nhật lúc " +
+      new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
   );
 }
 $("reload").onclick = run(() => refresh());
@@ -335,7 +370,7 @@ function addPoint(site = {}) {
     ["lat", "Vĩ độ"],
   ]) {
     const label = el("label", caption),
-      input = el("input");
+      input = el("input", null, "input");
     input.required = true;
     input.name = key;
     input.type = key === "name" ? "text" : "number";
@@ -378,7 +413,7 @@ async function analyze() {
   comparison = input;
   table(
     "siteResult",
-    ["Mặt bằng", "Bán kính (m)", "Dân số ước tính", "Cùng ngành", "/10k dân", "Phủ (%)"],
+    ["Mặt bằng", "Bán kính (m)", "Dân số ước tính", "Cùng ngành", "Cùng ngành trên 10.000 dân", "Phủ địa giới (%)"],
     res.sites.map((r) => [
       r.name,
       res.radius,
@@ -577,8 +612,8 @@ function checkAlerts() {
       added = now.ids.filter((id) => !old.has(id));
     if (added.length || prev.revision !== now.revision || prev.pop !== now.pop || prev.name !== now.name) {
       const msg = added.length
-        ? "Ghi nhận " + added.length + " POI cùng ngành mới (" + added.slice(0, 3).join(", ") + ")"
-        : "Dữ liệu POI hoặc địa bàn đã thay đổi";
+        ? "Ghi nhận " + added.length + " điểm cùng ngành mới (" + added.slice(0, 3).join(", ") + ")"
+        : "Dữ liệu điểm hoặc địa bàn đã thay đổi";
       history.unshift({
         text:
           new Date().toLocaleString("vi-VN") +
@@ -604,7 +639,7 @@ function showAlerts() {
   $("watch").replaceChildren(
     ...saved.map((entry, i) => {
       const label = [...$("category").options].find((o) => o.value === entry.category)?.text;
-      const p = el("p", entry.name + " / " + label);
+      const p = el("p", entry.name + ", ngành " + label.toLowerCase());
       p.append(
         button("Bỏ theo dõi", () => {
           put(

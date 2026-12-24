@@ -1,5 +1,5 @@
 /*
- * VietMarket Map: tệp JavaScript duy nhất của ứng dụng.
+ * VietMarket Map: bản đồ của trang chính.
  * Chỉ điều khiển bản đồ WeMap GL JS và lấy dữ liệu từ JSON API (/api/v1).
  * Mọi nghiệp vụ (tính điểm, đếm, hồ sơ) nằm ở backend; các bảng bên cạnh do HTMX nạp từ /ui/*.
  */
@@ -11,9 +11,10 @@
   const CATS = CFG.cats || [];
   const INDICATORS = CFG.indicators || [];
   const EMPTY = { type: "FeatureCollection", features: [] };
-  const RAMP = ["#F3E9DC", "#E2C9A6", "#C79A6A", "#9C6639", "#5E3416"];
-  const NO_DATA = "#E3E7E8";
-  const ZONE_COLORS = { 5: "#0b4f8a", 10: "#3b82c4", 15: "#8fbbe3" };
+  const RAMP = ["#DCE9E1", "#B3CEC0", "#82AC9A", "#4F8471", "#1E4B40"];
+  const NO_DATA = "#D5D6D2";
+  const ZONE_COLORS = { 5: "#1f4f86", 10: "#5b8dc4", 15: "#98b7dc" };
+  const ROUTE_COLOR = "#b5482f";
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -29,6 +30,8 @@
     visibleCats: $$('input[name="cat"]:checked').map((el) => el.value),
     selected: null,
     breaks: [],
+    base: null,           // giá trị nhỏ nhất khi nó được tách thành lớp màu riêng (thường là 0)
+    missing: 0,
     drawing: false,
     draft: [],
     closed: false,
@@ -54,17 +57,27 @@
     return r.json();
   }
 
-  /** Ngưỡng chia lớp theo phân vị; đã loại trùng, tăng dần. */
+  /** Ngưỡng chia lớp theo phân vị; đã loại trùng, tăng dần.
+      Nhiều địa bàn cùng giá trị nhỏ nhất (ví dụ 0 quán) thì chúng thành một lớp riêng,
+      phần còn lại chia phân vị, để bản đồ không dồn về hai ba màu. */
   function quantileBreaks(values, classes) {
     classes = classes || 5;
-    const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    let v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    state.base = null;
     if (v.length < 2) return [];
     const out = [];
+    const rest = v.filter((x) => x > v[0]);
+    if (rest.length > 1 && v.length - rest.length > v.length / classes) {
+      state.base = v[0];
+      out.push(rest[0]);
+      v = rest;
+      classes--;
+    }
     for (let i = 1; i < classes; i++) {
       const q = v[Math.min(v.length - 1, Math.floor((i * v.length) / classes))];
       if (out.length === 0 || q > out[out.length - 1]) out.push(q);
     }
-    return out.filter((t) => t > v[0]);
+    return state.base === null ? out.filter((t) => t > v[0]) : out;
   }
 
   function classColors(nBreaks) {
@@ -99,51 +112,77 @@
 
   /** Gán giá trị chỉ số đang chọn vào thuộc tính "v" của từng địa bàn và tính ngưỡng màu. */
   function areasWithValue() {
-    if (!state.areas) return { fc: EMPTY, missing: 0 };
+    if (!state.areas) return EMPTY;
     const feats = state.areas.features.map((f) => {
       const v = f.properties[state.indicator];
       return { ...f, properties: { ...f.properties, v: typeof v === "number" ? v : null } };
     });
     const vals = feats.map((f) => f.properties.v).filter((v) => typeof v === "number");
     state.breaks = quantileBreaks(vals);
-    return { fc: { type: "FeatureCollection", features: feats }, missing: feats.length - vals.length };
+    state.missing = feats.length - vals.length;
+    return { type: "FeatureCollection", features: feats };
   }
 
   // ---------- chú giải ----------
-  function renderLegend(missing) {
+  function renderLegend() {
     const el = $("#legend");
     if (!el) return;
     if (!state.areas || state.areas.features.length === 0) { el.hidden = true; return; }
     const ind = indicatorDef();
-    const digits = Number(ind.digits || 0);
     const colors = classColors(state.breaks.length);
     const b = state.breaks;
+    // Tăng số chữ số thập phân tới khi các ngưỡng không còn in ra trùng nhau (0,02 không thành "0")
+    let digits = Number(ind.digits || 0), marks;
+    const ticks = state.base === null ? b : [state.base, ...b];
+    do {
+      const nf = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits });
+      marks = ticks.map((t) => nf.format(t));
+    } while (new Set(marks).size < marks.length && digits++ < 3);
+    if (state.base === null) marks.unshift("thấp hơn");
     el.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = ind.label + " ";
     const unit = document.createElement("small");
     unit.textContent = "(" + ind.unit + ")";
+    // Thang màu liền nhau, số ghi ngay tại ranh giới giữa hai lớp
+    const scale = document.createElement("div");
+    scale.className = "legend-scale";
+    colors.forEach((c, i) => {
+      const cell = document.createElement("span");
+      cell.style.background = c;
+      const hi = marks[i + 1];
+      cell.title = i === 0 ? (hi ? "Dưới " + hi : "Mọi địa bàn")
+        : hi ? marks[i] + " đến dưới " + hi : "Từ " + marks[i] + " trở lên";
+      const mark = document.createElement("b");
+      mark.textContent = marks[i];
+      cell.append(mark);
+      scale.append(cell);
+    });
     const rows = document.createElement("div");
     rows.className = "legend-rows";
-    const row = (color, text) => {
+    const row = (color, text, cls) => {
       const d = document.createElement("div");
       const i = document.createElement("i");
+      i.className = cls || "";
       i.style.background = color;
       d.append(i, text);
       rows.append(d);
     };
-    colors.forEach((c, i) => {
-      const lo = i === 0 ? null : b[i - 1];
-      const hi = i === b.length ? null : b[i];
-      row(c, lo === null ? "< " + fmt(hi, digits) : hi === null ? "≥ " + fmt(lo, digits)
-        : fmt(lo, digits) + " – " + fmt(hi, digits));
-    });
-    if (missing > 0) row(NO_DATA, "chưa có dữ liệu (" + missing + " địa bàn)");
+    if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)");
+    if (state.zones.features.length)
+      Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
+    if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
+    // Bản đồ nội bộ vẽ điểm không có chữ nên cần chú giải; bản WeMap ghi A, B, số ngay trên điểm
+    if (state.local) {
+      if (state.points.a) row("#b5482f", "Cửa hàng A", "dot");
+      if (state.points.b) row("#202b28", "Điểm đi B", "dot");
+      if (state.markers.sites.length) row("#5b6962", "Địa điểm gợi ý", "dot");
+    }
     const note = document.createElement("p");
     note.textContent = ind.note;
     const src = document.createElement("p");
-    src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors. Số liệu từ dữ liệu mở có thể thiếu hoặc lệch.";
-    el.append(title, unit, rows, note, src);
+    src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors";
+    el.append(title, unit, scale, rows, note, src);
     el.hidden = false;
   }
 
@@ -155,23 +194,37 @@
   }
 
   // ---------- nguồn + lớp: gọi lại sau mỗi lần đổi style, vì style mới không chứa lớp của ứng dụng ----------
+  /** Lớp chữ đầu tiên của nền: tô màu nằm dưới nó thì tên đường, tên phường vẫn đọc được. */
+  function firstLabel(map) {
+    try {
+      return map.getStyle().layers.find((l) => l.type === "symbol" && l.layout?.["text-field"])?.id;
+    } catch {
+      return undefined;
+    }
+  }
+
   function ensureLayers(map) {
+    const under = firstLabel(map);
     if (!map.getSource("areas")) {
       map.addSource("areas", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "areas-fill", type: "fill", source: "areas",
-        paint: { "fill-color": NO_DATA, "fill-opacity": 0.7 } });
+        paint: { "fill-color": NO_DATA, "fill-opacity": 0.7 } }, under);
       map.addLayer({ id: "areas-line", type: "line", source: "areas",
-        paint: { "line-color": "#5B6B73", "line-width": 1 } });
-      map.addLayer({ id: "areas-selected", type: "line", source: "areas",
-        paint: { "line-color": "#1F2A30", "line-width": 3 }, filter: ["==", ["get", "geo_code"], ""] });
+        paint: { "line-color": "#5B6962", "line-opacity": 0.7,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1.4] } }, under);
+      const none = ["==", ["get", "geo_code"], ""];
+      map.addLayer({ id: "areas-selected-casing", type: "line", source: "areas", filter: none,
+        layout: { "line-join": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 6 } });
+      map.addLayer({ id: "areas-selected", type: "line", source: "areas", filter: none,
+        layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 2.5 } });
     }
     if (!map.getSource("pois")) {
       map.addSource("pois", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "pois-circle", type: "circle", source: "pois",
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 6],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 12, 2.6, 15, 6],
           "circle-color": ["match", ["get", "category"], ...CATS.flatMap((c) => [c.id, c.color]), "#64748B"],
-          "circle-stroke-width": 1, "circle-stroke-color": "#FFFFFF",
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0, 13, 1], "circle-stroke-color": "#FFFFFF",
         } });
     }
     if (!map.getSource("draw")) {
@@ -192,21 +245,22 @@
     map.addSource("site-route", { type: "geojson", data: state.route });
     const color = ["match", ["get", "minutes"], ...Object.entries(ZONE_COLORS).flatMap(([m, c]) => [Number(m), c]),
       "#64748B"];
+    const under = firstLabel(map) || "pois-circle";
     map.addLayer({ id: "site-zones-fill", type: "fill", source: "site-zones",
-      paint: { "fill-color": color, "fill-opacity": 0.35 } }, "pois-circle");
+      paint: { "fill-color": color, "fill-opacity": 0.45 } }, under);
     map.addLayer({ id: "site-zones-line", type: "line", source: "site-zones",
-      paint: { "line-color": color, "line-width": 2 } }, "pois-circle");
+      paint: { "line-color": color, "line-width": 2 } }, under);
     map.addLayer({ id: "site-route-casing", type: "line", source: "site-route",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": "#FFFFFF", "line-width": 9 } });
     map.addLayer({ id: "site-route", type: "line", source: "site-route",
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#6D28D9", "line-width": 5 } });
+      paint: { "line-color": ROUTE_COLOR, "line-width": 4.5 } });
   }
 
   function updateAreas() {
-    const { fc, missing } = areasWithValue();
-    renderLegend(missing);
+    const fc = areasWithValue();
+    renderLegend();
     if (state.local) state.local.areas(fc, state.breaks, classColors(state.breaks.length), NO_DATA, state.opacity);
     const map = state.map;
     if (!state.ready) return;
@@ -216,12 +270,17 @@
   }
 
   function updatePaint() {
-    if (state.local) state.local.highlight(state.selected, state.opacity);
+    // Đang xem vùng phục vụ thì làm nhạt lớp chỉ số để hai thang màu không lẫn vào nhau
+    const opacity = state.zones.features.length ? Math.min(state.opacity, 0.25) : state.opacity;
+    if (state.local) state.local.highlight(state.selected, opacity);
     const map = state.map;
     if (!state.ready || !map.getLayer("areas-fill")) return;
     map.setPaintProperty("areas-fill", "fill-color", fillExpression(state.breaks));
-    map.setPaintProperty("areas-fill", "fill-opacity", state.opacity);
-    map.setFilter("areas-selected", ["==", ["get", "geo_code"], state.selected || ""]);
+    // Phóng gần thì nhạt dần để đọc được đường và nhà trên nền WeMap
+    map.setPaintProperty("areas-fill", "fill-opacity",
+      ["interpolate", ["linear"], ["zoom"], 11, opacity, 14, opacity * 0.4]);
+    for (const id of ["areas-selected-casing", "areas-selected"])
+      map.setFilter(id, ["==", ["get", "geo_code"], state.selected || ""]);
   }
 
   function updatePois() {
@@ -252,7 +311,7 @@
     if (state.fitted || !state.ready || !state.areas) return;
     const b = bboxOf(state.areas);
     if (!b) return;
-    state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
+    state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 24, duration: 0 });
     state.fitted = true;
   }
 
@@ -300,11 +359,20 @@
     const input = $("#site-ward");
     if (!input) return;
     const area = state.areas?.features.find((f) => f.properties.geo_code === code);
+    if (input.value !== (code || "")) markStale("#site-recs");
     input.value = code || "";
     $("#site-ward-name").textContent = code ? area?.properties.name || code : "chưa chọn";
   }
 
+  /** Lựa chọn đã khác lúc tính: giữ kết quả cũ nhưng ghi rõ là cũ (CSS hiện lời nhắc). */
+  function markStale(selector) {
+    const el = $(selector);
+    if (el?.childElementCount) el.dataset.stale = "";
+  }
+
   function updateSiteLayers() {
+    renderLegend();
+    updatePaint();
     state.local?.sites(state.zones, state.route, ZONE_COLORS,
       state.markers.sites.map((s) => s.at), state.points);
     if (!state.ready) return;
@@ -316,6 +384,7 @@
     state.routeRun++;
     state.route = EMPTY;
     $("#site-route").replaceChildren();
+    delete $("#site-route").dataset.stale;
     $("#site-route-form").removeAttribute("aria-busy");
   }
 
@@ -323,6 +392,7 @@
     htmx.trigger("#site-zones-form", "htmx:abort");
     state.zones = EMPTY;
     $("#site-zones").replaceChildren();
+    delete $("#site-zones").dataset.stale;
   }
 
   function setPicking(which) {
@@ -375,7 +445,8 @@
 
   function fitSites(coords) {
     const b = bboxOf({ features: [{ geometry: { coordinates: coords } }] });
-    if (b && state.map) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 60, maxZoom: 16 });
+    if (b && state.map) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {
+      padding: { top: 90, right: 50, bottom: 60, left: 50 }, maxZoom: 16 });
   }
 
   /** Đánh số các điểm gợi ý vừa được HTMX nạp vào danh sách. */
@@ -468,6 +539,8 @@
       setPoint("a", null);
       setPoint("b", null);
     });
+    for (const name of ["recs", "zones", "route"])
+      $("#site-" + name + "-form").addEventListener("change", () => markStale("#site-" + name));
     $("#site-recs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-use]");
       const li = btn?.closest("[data-site]");
@@ -497,6 +570,7 @@
     });
     document.body.addEventListener("htmx:afterSwap", (e) => {
       const t = e.detail.target;
+      delete t.dataset.stale;
       if (t.id === "site-recs") drawSites();
       else if (t.id === "site-zones") {
         state.zones = readGeo("#site-zones");
@@ -634,12 +708,12 @@
     map.on("style.load", () => {
       if (leavingSdk) return;
       clearTimeout(styleTimer);
-      $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
+      $("#sdk-status").textContent = "Đã nạp nền WeMap";
       if (!geocoderAdded) {
         try {
           const geocoder = new gl.WeGeocoder({
             provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
-            placeholder: "Tìm địa chỉ...",
+            placeholder: "Tìm địa chỉ trên WeMap",
           });
           map.addControl(geocoder, "top-left");
           geocoderAdded = true;
@@ -652,7 +726,7 @@
               setPoint(which, ev.lngLat);
             });
         } catch {
-          $("#sdk-status").textContent += " Tìm kiếm WeMap chưa sẵn sàng.";
+          $("#sdk-status").textContent += ". Tìm địa chỉ chưa sẵn sàng.";
         }
       }
       ensureLayers(map);
@@ -679,9 +753,13 @@
       if (busy()) return;
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
-      const div = document.createElement("div");
-      div.textContent = (e.features && e.features[0] && e.features[0].properties.name) || "";
-      div.style.fontWeight = "600";
+      const p = e.features?.[0]?.properties || {};
+      const ind = indicatorDef();
+      const div = document.createElement("div"), name = document.createElement("strong");
+      div.className = "map-tip";
+      name.textContent = p.name || "";
+      div.append(name, typeof p.v === "number"
+        ? ind.label + ": " + fmt(p.v, Number(ind.digits || 0)) + " " + ind.unit : ind.label + ": chưa có dữ liệu");
       popup.setLngLat(e.lngLat).setDOMContent(div).addTo(map);
     });
     map.on("mouseleave", "areas-fill", () => {
@@ -811,8 +889,10 @@
       ward.addEventListener("change", focusWard);
       changeLevel();
       if (ward.value) focusWard();
-    } catch (e) {
-      showMapError("Không tải được dữ liệu bản đồ: " + e.message);
+    } catch {
+      showMapError("Không tải được địa giới. Kiểm tra kết nối tới backend rồi tải lại trang.");
+    } finally {
+      $("#map-loading").hidden = true;
     }
   }
 

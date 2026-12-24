@@ -1,6 +1,6 @@
-<section>
-  <h2>1. Gợi ý địa điểm</h2>
-  <p class="hint">Xã, phường: <strong id="site-ward-name">chưa chọn</strong></p>
+<section class="step">
+  <h2>Gợi ý địa điểm</h2>
+  <p class="site-ward">Trong <strong id="site-ward-name">chưa chọn</strong></p>
   <form id="site-recs-form" class="site-form" hx-post="/ui/recommendations" hx-target="#site-recs" hx-sync="this:replace">
     <input type="hidden" name="ward" id="site-ward" value="">
     <label>Ngành
@@ -20,20 +20,20 @@
   <div id="site-recs" aria-live="polite"></div>
 </section>
 
-<section>
-  <h2>2. Chọn điểm</h2>
+<section class="step">
+  <h2>Chọn cửa hàng và điểm đi</h2>
   <ul class="site-points">
-    <li><b class="site-pin a">A</b><span><strong>Cửa hàng</strong><br><span id="site-a">chưa chọn</span></span>
+    <li><b class="site-pin a">A</b><span><strong>Cửa hàng</strong><span id="site-a">chưa chọn</span></span>
       <button type="button" class="btn small" data-pick="a" {% if not has_token %}disabled{% endif %}>Chọn trên bản đồ</button></li>
-    <li><b class="site-pin b">B</b><span><strong>Điểm đi</strong><br><span id="site-b">chưa chọn</span></span>
+    <li><b class="site-pin b">B</b><span><strong>Điểm đi</strong><span id="site-b">chưa chọn</span></span>
       <button type="button" class="btn small" data-pick="b" {% if not has_token %}disabled{% endif %}>Chọn trên bản đồ</button></li>
   </ul>
   <p class="hint" id="site-hint" aria-live="polite">{% if has_token %}Kéo điểm A, B trên bản đồ để chỉnh vị trí.{% else %}Bản đồ nội bộ không chấm điểm được: dùng nút A, B ở từng gợi ý.{% endif %}</p>
   <button type="button" class="btn small" id="site-clear">Xóa điểm và lớp phân tích</button>
 </section>
 
-<section>
-  <h2>3. Vùng phục vụ 5, 10, 15 phút</h2>
+<section class="step">
+  <h2>Vùng phục vụ 5, 10, 15 phút</h2>
   <form id="site-zones-form" class="site-form" hx-post="/ui/isochrones" hx-target="#site-zones" hx-sync="this:replace">
     <input type="hidden" name="lng" id="site-lng" value="">
     <input type="hidden" name="lat" id="site-lat" value="">
@@ -54,14 +54,14 @@
   <div id="site-zones" aria-live="polite"></div>
 </section>
 
-<section>
-  <h2>4. Chỉ đường từ B tới A</h2>
+<section class="step">
+  <h2>Chỉ đường từ B tới A</h2>
   <form id="site-route-form" class="site-form">
-    <label>Phương tiện, nguồn tuyến
+    <label>Phương tiện và nguồn tuyến
       <select class="input" id="site-route-mode">
-        <option value="car" {% if not has_token %}disabled{% endif %}>Ô tô · WeMap</option>
-        <option value="walk" {% if not has_token %}selected{% endif %}>Đi bộ · OSM nội bộ</option>
-        <option value="motorbike">Xe máy · OSM nội bộ</option>
+        <option value="car" {% if not has_token %}disabled{% endif %}>Ô tô (WeMap)</option>
+        <option value="walk" {% if not has_token %}selected{% endif %}>Đi bộ (OSM nội bộ)</option>
+        <option value="motorbike">Xe máy (OSM nội bộ)</option>
       </select>
     </label>
     <button class="btn primary">Chỉ đường</button>

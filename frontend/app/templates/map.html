@@ -6,121 +6,124 @@
 
 {% block body %}
 <div class="app">
-  <aside class="panel left" aria-label="Bộ lọc">
-    <h1 class="brand">VietMarket Map</h1>
-    <a href="/studio">Mở bảng phân tích thị trường →</a>
-    <p class="tagline">Khu vực nào đáng khảo sát để bán cà phê mang đi?</p>
+  {% with page = "map" %}{% include "partials/topbar.html" %}{% endwith %}
 
-    <section>
-      <label class="field-label" for="search">Tìm phường, xã hoặc mã địa bàn</label>
-      <input id="search" class="input" type="search" name="q" placeholder="Ví dụ: Cầu Giấy, hà dong"
-             autocomplete="off"
-             hx-get="/ui/search" hx-trigger="input changed delay:200ms, search" hx-target="#search-results">
-      <div id="search-results" aria-live="polite"></div>
-    </section>
+  <aside class="panel left" aria-label="Lớp dữ liệu và bộ lọc">
+    {% if fallback_status %}
+    <p id="fallback-status" role="status">{{ fallback_status }}</p>
+    {% endif %}
 
-    <section>
-      <label id="area-picker" hidden>Địa giới
+    <details class="group" open>
+      <summary>Tô màu địa bàn</summary>
+      <label id="area-picker" class="field" hidden>Cấp địa giới
         <select id="area-level" class="input"></select>
       </label>
-      {% if fallback_status %}
-      <p class="hint" id="fallback-status" role="status">{{ fallback_status }}</p>
-      {% endif %}
-      <h2>Tô màu theo</h2>
-      {% if has_token %}
-      <label for="wemap-style" class="field-label">Nền WeMap</label>
-      <select id="wemap-style" class="input">
-        <option value="osm-bright">Bright</option>
-        <option value="osm-liberty">Liberty</option>
-        <option value="mapbox-bright">Mapbox Bright</option>
-      </select>
-      <p class="hint" id="sdk-status" role="status">Đang tải nền WeMap…</p>
-      <p class="hint"><a id="local-map-link" href="{{ local_map_url }}">Chuyển sang bản đồ nội bộ (0 lượt WeMap)</a></p>
-      <p class="hint">Đổi nền và tìm địa chỉ trực tuyến có thể dùng hạn mức. Tìm doanh nghiệp và lọc đường dùng dữ liệu nội bộ.</p>
-      {% endif %}
-      {% for i in INDICATORS %}
-      <label class="radio">
-        <input type="radio" name="indicator" value="{{ i.id }}" {% if i.id == DEFAULT_INDICATOR %}checked{% endif %}>
-        <span>{{ i.label }}<small>{{ i.unit }}</small></span>
-      </label>
-      {% endfor %}
-      <label class="field-label" for="opacity">Độ trong suốt lớp màu</label>
-      <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.75">
-    </section>
+      <div class="options" role="radiogroup" aria-label="Chỉ số tô màu">
+        {% for i in INDICATORS %}
+        <label class="radio">
+          <input type="radio" name="indicator" value="{{ i.id }}" {% if i.id == DEFAULT_INDICATOR %}checked{% endif %}>
+          <span>{{ i.label }}</span><small>{{ i.unit }}</small>
+        </label>
+        {% endfor %}
+      </div>
+      <label class="field" for="opacity">Độ đậm lớp màu</label>
+      <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.7">
+    </details>
 
-    <section>
-      <h2>Đường phố và ngõ ngách</h2>
-      <label class="check"><input id="roads-enabled" type="checkbox">Hiện đường trong vùng nhìn</label>
+    <details class="group" open>
+      <summary>Điểm quan tâm</summary>
+      <p class="error" id="poi-error" role="alert" hidden>Không tải được điểm quan tâm. Bật lại lớp để thử lại.</p>
+      <div class="options">
+        {% for c in CATS %}
+        <label class="check">
+          <input type="checkbox" name="cat" value="{{ c.id }}" {% if has_token and c.id == "cafe" %}checked{% endif %}>
+          <span>{{ c.label }}</span><i style="background: {{ c.color }}" aria-hidden="true"></i>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="hint">Nguồn: OpenStreetMap, có thể thiếu điểm.</p>
+    </details>
+
+    <details class="group">
+      <summary>Doanh nghiệp</summary>
+      <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
+        <div class="btn-row">
+          <button type="button" id="company-city" class="btn small">Hiện toàn thành phố</button>
+          <button type="button" id="company-clear" class="btn small">Tắt hết</button>
+          <button type="button" id="company-verified" class="btn small" aria-pressed="false">Chỉ đã duyệt</button>
+          <button type="button" id="company-strong" class="btn small" aria-pressed="false">Đã duyệt và OSM mức A</button>
+        </div>
+        <select id="company-ward" class="input" aria-label="Lọc doanh nghiệp theo xã, phường" hidden>
+          <option value="">Tất cả xã, phường</option>
+        </select>
+        <input id="company-query" class="input" type="search" placeholder="Tên, mã số hoặc địa chỉ" aria-label="Tìm doanh nghiệp trong các lớp đã bật">
+
+        <h3>Có điểm địa chỉ</h3>
+        <label class="check"><input type="checkbox" value="VAB"><span>Đã duyệt hoặc khớp OSM</span><code>V A B</code><i style="background:#126653"></i></label>
+        <label class="check"><input type="checkbox" value="CIE"><span>Tham khảo, ước tính</span><code>C I E</code><i style="background:#4164bd"></i></label>
+        <h3>Chỉ dẫn, không phải địa chỉ</h3>
+        <label class="check"><input type="checkbox" value="F"><span>Đại diện ngõ ngắn</span><code>F</code><i style="background:#d97706"></i></label>
+        <label class="check"><input type="checkbox" value="G"><span>Lối vào ngõ</span><code>G</code><i style="background:#64748b"></i></label>
+        <label class="check"><input type="checkbox" value="Q"><span>Ứng viên cần duyệt</span><code>Q</code><i style="background:#ab3872"></i></label>
+        <label class="check"><input type="checkbox" value="restored"><span>Kèm ngách suy đoán từ số viết liền</span></label>
+        <h3>Mốc tham khảo</h3>
+        <label class="check"><input type="checkbox" value="NZL"><span>Số nhà lân cận, địa danh</span><code>N Z L</code><i style="background:#0e7490"></i></label>
+        <label class="check"><input type="checkbox" value="T"><span>Đoạn đường tối đa 800 m</span><code>T</code><i style="background:#8052b2"></i></label>
+        <label class="check"><input type="checkbox" value="area"><span>Mẫu theo xã, chưa có tọa độ</span><code>D</code><i class="ring" style="border-color:#93355f"></i></label>
+
+        <p class="hint" id="company-status" role="status"></p>
+        <details id="company-samples" hidden>
+          <summary></summary>
+          <div class="scroll-list"></div>
+        </details>
+        <details id="company-records"><summary>Danh sách và tọa độ</summary>
+          <div class="scroll-list" id="company-list"></div>
+        </details>
+        <p class="hint">Chỉ mức V đã được duyệt. Mốc và chỉ dẫn không xác định vị trí trụ sở, nên được vẽ nhỏ và nhạt hơn. © OpenStreetMap contributors, ODbL.</p>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>Đường phố và ngõ</summary>
+      <label class="check"><input id="roads-enabled" type="checkbox"><span>Hiện đường trong vùng nhìn</span></label>
       <select class="input" id="roads-mode" aria-label="Loại đường">
         <option value="all">Tất cả đường</option>
         <option value="main">Trục đường chính</option>
         <option value="alley">Ngõ, ngách và hẻm</option>
       </select>
-      <input type="search" class="input" id="roads-query" aria-label="Tên đường" placeholder="Tìm tên đường trong vùng nhìn" maxlength="120">
+      <input type="search" class="input" id="roads-query" aria-label="Tên đường" placeholder="Tên đường trong vùng nhìn" maxlength="120">
       <p class="hint" id="roads-status" role="status"></p>
-      <small>Cam · Ngõ theo tên hoặc nhãn alley. Xám · Đường khác. © OpenStreetMap contributors.</small>
-    </section>
+      <p class="hint line-key"><i style="background:#bf4a0c"></i>Ngõ <i style="background:#536873"></i>Đường khác. © OpenStreetMap contributors</p>
+    </details>
 
-    <section>
-      <h2>Lớp điểm</h2>
-      <p class="hint" id="poi-error" role="alert" hidden>Không tải được POI. Bật lại lớp để thử lại.</p>
-      {% for c in CATS %}
-      <label class="check">
-        <input type="checkbox" name="cat" value="{{ c.id }}" {% if has_token %}checked{% endif %}>
-        <i style="background: {{ c.color }}" aria-hidden="true"></i>
-        <span>{{ c.label }}</span>
-      </label>
-      {% endfor %}
-    </section>
-
-    <section>
-      <h2>Doanh nghiệp Hà Nội</h2>
-      <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
-        <div class="company-actions">
-          <button type="button" id="company-city" class="btn primary">Hiện toàn thành phố</button>
-          <button type="button" id="company-verified" class="btn" aria-pressed="false">Chỉ đã duyệt (V)</button>
-          <button type="button" id="company-strong" class="btn" aria-pressed="false">Đã duyệt và OSM mức A</button>
-          <button type="button" id="company-clear" class="btn">Tắt hết</button>
-        </div>
-        <select id="company-ward" class="input" aria-label="Lọc doanh nghiệp theo xã, phường" hidden>
-          <option value="">Tất cả xã, phường</option>
-        </select>
-        <label class="check"><input type="checkbox" value="VAB"><i style="background:#126653"></i>Địa chỉ V, A, B</label>
-        <label class="check"><input type="checkbox" value="CIE"><i style="background:#4164bd"></i>Tham khảo và ước tính C, I, E</label>
-        <label class="check"><input type="checkbox" value="F"><i style="background:#d97706"></i>F · Đại diện ngõ ngắn</label>
-        <label class="check"><input type="checkbox" value="G"><i style="background:#64748b"></i>G · Lối vào ngõ</label>
-        <label class="check"><input type="checkbox" value="Q"><i style="background:#ab3872"></i>Q · Ứng viên cần duyệt</label>
-        <label class="check"><input type="checkbox" value="restored">Kèm ngách suy đoán từ số viết liền</label>
-        <label class="check"><input type="checkbox" value="NZL"><i style="background:#0e7490"></i>N, Z, L · Mốc số nhà và địa danh</label>
-        <label class="check"><input type="checkbox" value="T"><i style="background:#8052b2"></i>T · Đoạn đường tối đa 800 m</label>
-        <label class="check"><input type="checkbox" value="area"><i style="background:transparent;border:2px solid #93355f"></i>Mẫu theo xã, chưa có tọa độ</label>
-        <p class="hint">Chỉ V đã duyệt. Các mốc và chỉ dẫn không xác định vị trí trụ sở. Vòng rỗng đánh dấu xã chỉ có mẫu theo địa bàn.</p>
-        <input id="company-query" class="input" type="search" placeholder="Tìm trong các lớp đã bật" aria-label="Tìm doanh nghiệp theo tên, mã hoặc địa chỉ">
-        <p class="hint" id="company-status" role="status"></p>
-        <details id="company-samples" hidden>
-          <summary></summary>
-          <div class="hint" style="max-height:220px;overflow:auto;overflow-wrap:anywhere"></div>
-        </details>
-        <details id="company-records"><summary>Danh sách và tọa độ</summary>
-          <div class="hint" id="company-list" style="max-height:250px;overflow:auto;overflow-wrap:anywhere"></div>
-        </details>
-        <small>© OpenStreetMap contributors · ODbL</small>
-      </div>
-    </section>
-
-    <section>
-      <h2>Vùng khảo sát</h2>
-      <p class="hint" id="draw-hint">Bấm "Vẽ vùng", chấm các đỉnh trên bản đồ (từ 3 điểm), rồi bấm "Hoàn tất".</p>
+    <details class="group">
+      <summary>Vùng khảo sát tự vẽ</summary>
+      <p class="hint" id="draw-hint">{% if has_token %}Bấm "Vẽ vùng", chấm ít nhất 3 đỉnh trên bản đồ, rồi bấm "Hoàn tất" để đếm điểm trong vùng.{% else %}Chỉ vẽ được trên nền WeMap. Bản đồ nội bộ chưa hỗ trợ.{% endif %}</p>
       <div class="btn-row">
         <button type="button" class="btn" id="draw-start" {% if not has_token %}disabled{% endif %}>Vẽ vùng</button>
         <button type="button" class="btn primary" id="draw-finish" hidden disabled>Hoàn tất (0 điểm)</button>
         <button type="button" class="btn" id="draw-clear" hidden>Xóa vùng</button>
       </div>
       <div id="region-result" aria-live="polite"></div>
-    </section>
+    </details>
+
+    {% if has_token %}
+    <details class="group">
+      <summary>Nền bản đồ</summary>
+      <label for="wemap-style" class="field">Kiểu nền WeMap</label>
+      <select id="wemap-style" class="input">
+        <option value="osm-bright">Bright</option>
+        <option value="osm-liberty">Liberty</option>
+        <option value="mapbox-bright">Mapbox Bright</option>
+      </select>
+      <p class="hint">Đổi nền và tìm địa chỉ có thể dùng hạn mức WeMap.</p>
+      <p class="hint"><a id="local-map-link" href="{{ local_map_url }}">Chuyển sang bản đồ nội bộ</a>, không gọi WeMap.</p>
+    </details>
+    {% endif %}
   </aside>
 
   <main class="stage">
+    <h1 class="sr-only">Bản đồ thị trường Hà Nội</h1>
     {% if meta and meta.has_demo %}
     <div class="banner" role="alert">
       Đang hiển thị DỮ LIỆU DEMO sinh ngẫu nhiên, không phải số thật. Chạy
@@ -142,11 +145,10 @@
     <div id="map" class="map-canvas">
       {% if not has_token %}
       <div id="local-map">
-        <div class="local-toolbar">
-          <strong>Bản đồ nội bộ</strong>
-          <button type="button" class="btn small" id="local-home">Toàn cảnh</button>
-          <button type="button" class="btn small" id="local-minus" aria-label="Thu nhỏ">−</button>
-          <button type="button" class="btn small" id="local-plus" aria-label="Phóng to">+</button>
+        <div class="local-toolbar" role="group" aria-label="Thu phóng bản đồ">
+          <button type="button" id="local-plus" aria-label="Phóng to">+</button>
+          <button type="button" id="local-minus" aria-label="Thu nhỏ">−</button>
+          <button type="button" id="local-home">Toàn cảnh</button>
         </div>
         <svg role="img" aria-label="Địa giới và các điểm doanh nghiệp theo lớp đang bật">
           <g id="local-areas" fill-rule="evenodd"></g>
@@ -158,37 +160,46 @@
         </svg>
         <div class="local-caption">
           <strong id="local-count" aria-live="polite">Đang tải địa giới…</strong>
-          <span>Gồm cả mốc tham khảo · {% if force_local %}Đang dùng bản đồ nội bộ{% else %}Chưa có token WeMap{% endif %} · © OpenStreetMap contributors</span>
+          <span>Gồm cả mốc tham khảo. {% if not force_local %}Chưa có token WeMap. {% endif %}© OpenStreetMap contributors</span>
         </div>
         <div id="local-popup" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
       </div>
       {% endif %}
     </div>
+    <p id="map-loading" class="map-loading" role="status">Đang tải địa giới…</p>
     <div id="legend" class="legend" aria-label="Chú giải" hidden></div>
     <div id="map-error" class="map-error" role="alert" hidden></div>
   </main>
 
-  <aside class="panel right" aria-label="Hồ sơ và xếp hạng">
-    <input type="radio" name="tab" id="tab-profile" class="tab-input" checked>
-    <input type="radio" name="tab" id="tab-rank" class="tab-input">
-    <input type="radio" name="tab" id="tab-site" class="tab-input">
-    <div class="tabs" role="tablist">
-      <label for="tab-profile" role="tab">Hồ sơ khu vực</label>
-      <label for="tab-rank" role="tab">Xếp hạng</label>
-      <label for="tab-site" role="tab">Vị trí</label>
+  <aside class="panel right" aria-label="Hồ sơ, xếp hạng và phân tích vị trí">
+    <input type="radio" name="tab" id="tab-layers" class="tab-input" aria-label="Lớp dữ liệu">
+    <input type="radio" name="tab" id="tab-profile" class="tab-input" aria-label="Hồ sơ" checked>
+    <input type="radio" name="tab" id="tab-rank" class="tab-input" aria-label="Xếp hạng">
+    <input type="radio" name="tab" id="tab-site" class="tab-input" aria-label="Vị trí">
+    <div class="tabs">
+      <label for="tab-layers">Lớp</label>
+      <label for="tab-profile">Hồ sơ</label>
+      <label for="tab-rank">Xếp hạng</label>
+      <label for="tab-site">Vị trí</label>
     </div>
 
     <div class="tab-panel" id="panel-profile">
       <div id="profile" aria-live="polite">
-        <div class="empty"><p>Chọn một phường trên bản đồ hoặc trong ô tìm kiếm để xem hồ sơ.</p></div>
+        <div class="intro">
+          <h2>Khu vực nào đáng khảo sát để bán cà phê mang đi?</h2>
+          <p>Bấm vào một xã, phường trên bản đồ hoặc tìm theo tên để đọc hồ sơ: dân số, đối thủ, điểm hút khách và nguồn của từng số liệu.</p>
+          {% if meta and not meta.has_demo and meta.n_areas >= 126 %}
+          <p><button type="button" class="btn" data-select-area="00166">Xem phường thí điểm Cầu Giấy</button></p>
+          {% endif %}
+        </div>
       </div>
     </div>
 
     <div class="tab-panel rank" id="panel-rank">
       <form id="rank-form" hx-post="/ui/ranking" hx-target="#rank-results"
             hx-trigger="load, input delay:250ms, reset delay:50ms">
-        <h2>Xếp hạng khu vực</h2>
-        <p class="hint">Điểm cơ hội thử nghiệm: kéo thanh trượt để đổi trọng số và xem thứ hạng thay đổi.</p>
+        <h2>Điểm cơ hội theo xã, phường</h2>
+        <p class="hint">Thang 0–100, đang thử nghiệm. Kéo thanh trượt để đổi trọng số. Không so được với điểm ở tab Vị trí hay chỉ số nhu cầu ở trang Phân tích.</p>
         <div class="weights">
           {% for k, v in weights.items() %}
           <label title="{{ weight_labels[k] }}">
@@ -199,7 +210,7 @@
           <button type="reset" class="btn small">Về trọng số mặc định</button>
         </div>
         <input type="hidden" name="selected" id="selected-code" value="">
-        <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm...</p></div>
+        <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm…</p></div>
       </form>
     </div>
 
