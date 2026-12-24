@@ -5,6 +5,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import Page, Route, sync_playwright
 
+FONT_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com"}
+
 
 def accept(page: Page, url: str) -> None:
     if urlsplit(url).hostname not in {"localhost", "127.0.0.1", "::1"}:
@@ -15,6 +17,8 @@ def accept(page: Page, url: str) -> None:
     def limit(route: Route) -> None:
         if route.request.url.startswith(url + "/") and "wemap" not in route.request.url.lower():
             route.continue_()
+        elif urlsplit(route.request.url).hostname in FONT_HOSTS:
+            route.abort()  # phông chữ là trang trí: thiếu nó trang vẫn phải chạy đủ
         else:
             errors.append("Unexpected URL")
             route.abort()

@@ -105,6 +105,17 @@ def test_index_uses_meta_from_backend(client):
     assert "Chưa có token WeMap" in html and "wemap-gl.js" not in html
 
 
+def test_two_pages_share_navigation_and_styles(client):
+    """Hai trang dùng chung thanh điều hướng, token; Studio không nạp HTMX hay SDK WeMap."""
+    index, studio = client.get("/").text, client.get("/studio").text
+    for html in (index, studio):
+        assert 'class="topbar"' in html and "css/app.css" in html
+        assert html.count('aria-current="page"') == 1
+    assert '<a href="/" aria-current="page">' in index
+    assert '<a href="/studio" aria-current="page">' in studio
+    assert "htmx" not in studio and "wemap-gl" not in studio
+
+
 def test_index_when_backend_down_still_renders(down):
     r = down.get("/")
     assert r.status_code == 200

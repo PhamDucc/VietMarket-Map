@@ -21,6 +21,7 @@ def check(url: str, channel: str | None) -> None:
             page.goto(url)
             page.wait_for_selector("#local-areas path", state="attached")
             page.wait_for_selector("#local-dots circle", state="attached")
+            page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
             page.check("#roads-enabled")
             assert not calls
             page.select_option("#roads-mode", "alley")

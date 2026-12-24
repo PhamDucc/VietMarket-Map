@@ -6,6 +6,11 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Page, Route, sync_playwright
 
 
+def vn(n: int) -> str:
+    """7892 -> '7.892', như dòng trạng thái trên trang."""
+    return f"{n:,}".replace(",", ".")
+
+
 def accept(page: Page, url: str) -> None:
     if urlsplit(url).hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Use a local Hanoi deployment")
@@ -24,6 +29,8 @@ def accept(page: Page, url: str) -> None:
     page.set_default_timeout(30000)
     page.goto(url + "/")
     assert page.locator("#company-status").count()
+    # Các nhóm lớp gập được: mở hết để thao tác như người dùng đã mở nhóm
+    page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
 
     def data(path: str):
         return page.evaluate("p=>fetch('/api/v1/companies/'+p).then(r=>r.json())", path)
@@ -34,7 +41,7 @@ def accept(page: Page, url: str) -> None:
         && document.querySelectorAll('#local-areas path').length === 126""",
         arg=actual["positions"],
     )
-    assert f"{actual['point_sites']} hồ sơ có điểm" in page.locator("#company-status").inner_text()
+    assert f"{vn(actual['point_sites'])} hồ sơ có điểm" in page.locator("#company-status").inner_text()
     poi = page.locator("input[name=cat]").first
     page.route("**/api/v1/pois?*", lambda route: route.fulfill(status=503, body="offline"))
     poi.check()
@@ -80,9 +87,9 @@ def accept(page: Page, url: str) -> None:
     def expect(add, nav):
         page.wait_for_function(
             "() => document.getElementById('company-status').textContent.startsWith('"
-            + str(add)
+            + vn(add)
             + " hồ sơ có điểm địa chỉ · "
-            + str(nav)
+            + vn(nav)
             + " hồ sơ có chỉ dẫn')"
         )
         print(page.locator("#company-status").text_content(), flush=True)
@@ -118,7 +125,7 @@ def accept(page: Page, url: str) -> None:
     page.click("#company-city")
     expect(count, total)
     text = page.locator("#company-status").text_content()
-    assert f"{summary['point_sites']} hồ sơ có điểm tại {summary['point_wards']}" in text
+    assert f"{vn(summary['point_sites'])} hồ sơ có điểm tại {summary['point_wards']}" in text
     assert f"{summary['represented_wards']} địa bàn" in text
     assert page.locator("#company-ward option").count() == 127
     assert page.evaluate("demo.sources['company-segments'].data.features.length") > 0

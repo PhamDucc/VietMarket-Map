@@ -127,9 +127,31 @@ def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -
     page.click("#site-zones-form button")
     expect(page.locator("#local-sites path")).to_have_count(5)
     assert "lng=105.81" in sent[0] and "direction=inbound" in sent[0]
+    # Chú giải có thêm vùng phục vụ; đổi phương tiện thì kết quả cũ bị ghi là cũ
+    expect(page.locator("#legend")).to_contain_text("Vùng phục vụ 5 phút")
+    expect(page.locator("#site-zones[data-stale]")).to_have_count(0)
+    page.select_option('#site-zones-form select[name="mode"]', "motorbike")
+    expect(page.locator("#site-zones[data-stale]")).to_have_count(1)
+    page.click("#site-zones-form button")
+    expect(page.locator("#site-zones[data-stale]")).to_have_count(0)
     # Đổi điểm A thì vùng phục vụ cũ phải biến mất
     page.locator('[data-use="a"]').last.click()
     expect(page.locator("#site-zones")).to_be_empty()
     expect(page.locator("#local-sites path")).to_have_count(4)
     page.click("#site-clear")
     expect(page.locator("#local-sites path")).to_have_count(0)
+
+
+def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server: str) -> None:
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(live_server)
+    expect(page.locator("#map")).to_be_visible()
+    expect(page.locator(".panel.left")).to_be_hidden()
+    page.click('label[for="tab-layers"]')
+    expect(page.locator('input[name="indicator"]').first).to_be_visible()
+    expect(page.locator("#map")).to_be_visible()
+    page.click('label[for="tab-rank"]')
+    expect(page.locator(".panel.left")).to_be_hidden()
+    for path in ("/", "/studio"):
+        page.goto(live_server + path)
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path
