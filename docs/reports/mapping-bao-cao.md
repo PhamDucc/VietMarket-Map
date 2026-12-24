@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 25/12/2026, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -16,7 +16,7 @@ Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp
 | 📝 | Việc của nhóm ngoài mã nguồn (tài liệu, liên hệ, thực địa): nhóm tự đánh dấu |
 | ⛔ | Ngoài phạm vi đồ án: chỉ ghi vào "Hạn chế" / "Hướng phát triển" |
 
-Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 nhưng **chưa được thử lại với token WeMap thật**. Các mục bản đồ đánh ✅ dưới đây cần chụp lại ảnh sau khi thử.
+Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 và đã thử lại với token WeMap thật trên Chrome ngày 25/12/2026 (tô màu, lớp điểm, đổi nền, tab Vị trí). Giao diện đã thiết kế lại cùng ngày nên ảnh chụp cũ trong báo cáo cần chụp lại.
 
 ## Báo cáo tuần 1 (18/11/2026)
 
@@ -28,7 +28,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 2.1 | Bảng đối chiếu địa bàn cũ–mới | ⛔ | — | — |
 | 2.2 | Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết | ✅ | `map.js` (`selectArea`), `partials/area_profile.html` | Ảnh hồ sơ sau khi click |
 | 2.2 | Quay về cấp hành chính cao hơn | ❌ | — | — |
-| 2.2 | Bật/tắt lớp, độ trong suốt, chú giải có đơn vị và nguồn | ✅ (chú giải chưa ghi năm) | `map.html` cột trái, `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
+| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ (chú giải chưa ghi năm) | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
 | 2.2 | Vẽ vùng khảo sát; đếm điểm, dân số ước tính trong vùng | ✅ | `POST /api/v1/survey/count`, `/ui/survey-count`, `backend/app/services/survey.py` | Ảnh vùng vẽ + kết quả đếm |
 | 2.2 | Khoảng cách đường thẳng | ❌ | — | — |
 | 2.2 | Vùng 5–10–15 phút di chuyển | ✅ đi bộ, xe máy trên mạng đường OSM (WeMap không có dịch vụ này) | `POST /api/v1/market/isochrones`, `/ui/isochrones`, `partials/isochrones.html` | Ảnh tab Vị trí + ba vùng màu |
@@ -40,7 +40,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 3.2 | Lớp điểm bán và đối thủ | 🟡 có điểm OSM; chưa xác minh thực địa | `pipelines.run osm` | Số điểm theo loại |
 | 3.3 | 14 lớp bổ sung (sức mua, dòng người, mặt bằng…) | ⛔ | — | — |
 | 3.4 | Phân biệt nhu cầu – mong muốn – hành vi | 📝 dùng cho bảng hỏi tuần 3 | báo cáo | — |
-| 4.1 | Bố cục ba cột: lọc – bản đồ – hồ sơ | ✅ | `frontend/app/templates/map.html` | Ảnh toàn màn hình |
+| 4.1 | Bố cục ba cột: lọc – bản đồ – hồ sơ; dưới 1100px bộ lọc thành tab "Lớp" | ✅ | `frontend/app/templates/map.html`, `static/css/app.css` | Ảnh toàn màn hình |
 | 4.1 | Tô màu theo số tuyệt đối hoặc tỷ lệ, không chung thang màu | ✅ | `INDICATORS` trong `frontend/app/ui.py`, `fillExpression` trong `map.js` | Ảnh hai cách tô |
 | 4.1 | Biểu đồ/bảng so sánh 2–5 khu vực | ✅ dạng bảng | `partials/ranking.html` | Ảnh bảng so sánh |
 | 4.1 | Bộ lọc ngành hàng, nhóm khách, năm, nguồn | ❌ | — | — |

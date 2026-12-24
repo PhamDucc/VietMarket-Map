@@ -130,6 +130,14 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 
 **Xong khi:** máy sạch chạy `cp .env.example .env && docker compose up` → mở `localhost:8080` thấy bản đồ, `localhost:8000/docs` liệt kê `/api/v1`, `make test` và CI đều xanh. Ghi `[x]/5` thành viên chạy được cho báo cáo tuần 3.
 
+### 0.7 Thiết kế lại giao diện (25/12/2026) ✅
+- [x] Một hệ thiết kế cho hai trang: token, font IBM Plex, thành phần dùng chung trong `static/css/app.css`; thanh điều hướng `partials/topbar.html`; `studio.css` chỉ còn phần riêng của trang Phân tích.
+- [x] Trang bản đồ: nhóm lớp gập được, tô màu nằm dưới nhãn nền WeMap và nhạt dần khi phóng gần, chú giải là thang liền có cả vùng phục vụ và tuyến, chấm lớn dần theo mức phóng.
+- [x] Tab Vị trí: có trạng thái chưa tính, đang tính, kết quả cũ khi đổi lựa chọn.
+- [x] Studio: cột công cụ bên trái, bỏ thẻ số liệu, phạm vi báo cáo ghi cạnh nút tải.
+- [x] Dưới 1100px bộ lọc thành tab "Lớp", bản đồ luôn hiện; kiểm tra ở 1440, 1280, 768, 390px.
+- [ ] Gom cụm điểm (xem 4.7) và bản đồ WeMap trong Studio.
+
 ---
 
 ## Tuần 1–2 — Yêu cầu đã cam kết, phải còn chạy sau khi chuyển sang Jinja2

@@ -51,10 +51,10 @@ frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile ri�
     routes.py               "/", "/studio", mảnh HTMX /ui/*, proxy /api/v1/* theo danh sách cho phép
                             (READ_ROUTES cho GET, ANALYSIS_ROUTES cho POST)
     ui.py                   hằng số giao diện, filter fmt
-    templates/              base.html, map.html, studio.html, partials/*.html
+    templates/              base.html, map.html, studio.html, partials/*.html (topbar.html dùng chung hai trang)
     static/js/              map.js (bản đồ WeMap, tab Vị trí), company-layers.js, road-layer.js,
                             local-map.js (bản đồ SVG dự phòng), studio.js
-    static/css/app.css
+    static/css/               app.css (token + thành phần chung + trang bản đồ), studio.css (riêng trang Phân tích)
   tests/                    unit/ (backend giả) · integration/ + e2e/ (cần backend thật)
 data/                       raw/, processed/, exports/ (không commit); gắn vào backend tại /data
 ```

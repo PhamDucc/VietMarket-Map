@@ -127,14 +127,14 @@ Studio hiện chỉ lưu phương án trong trình duyệt, đổi máy là mấ
 
 ## 6. P1: Giao diện
 
-- [ ] **Giảm rối khi mở trang:** gom cụm PoI và công ty, bấm cụm để phóng to; mặc định chỉ bật ít lớp.
-- [ ] **Thống nhất hai trang:** bản đồ đang màu nâu, Studio màu xanh. Dùng chung màu, font, logo, thanh điều hướng.
-- [ ] **Đưa WeMap vào Studio:** trang này đang ghi "0 lượt WeMap" và không có bản đồ WeMap. Tab Mặt bằng nên chọn điểm trên bản đồ WeMap.
+- [ ] **Giảm rối khi mở trang:** đã làm chấm nhỏ dần theo mức phóng, mốc tham khảo vẽ nhạt, mặc định chỉ bật lớp quán cà phê; còn thiếu gom cụm PoI và công ty, bấm cụm để phóng to.
+- [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
+- [ ] **Đưa WeMap vào Studio:** trang này không có bản đồ WeMap. Tab Mặt bằng nên chọn điểm trên bản đồ WeMap.
 - [ ] Đường dẫn qua lại: chọn khu vực trong Studio thì mở đúng khu vực đó trên bản đồ.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
 - [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.
-- [ ] Tab Hồ sơ lúc chưa chọn phường: gợi ý vài phường để bấm thay vì để trống.
-- [ ] Sửa nhãn dân số còn hiện chữ thô "reference" thành tiếng Việt.
+- [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.
+- [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [ ] Vẽ vòng 400/800 m quanh điểm A (API `locations/analyze` đã có).
 - [ ] Hiện khoảng trống thị trường trên bản đồ (API `market/gaps` đã có).
 - [ ] Liệt kê 3 điểm hút khách gần nhất, bấm để chỉ đường.
@@ -157,7 +157,7 @@ Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xu�
 - [ ] Đưa kết quả khảo sát vào chỉ tiêu nhu cầu, hiện đang bị loại vì chưa có dữ liệu.
 - [ ] Hiện lưới 250 m của Cầu Giấy lên bản đồ: tệp 82 ô đã có, nhưng chưa có dân số và điểm số theo ô.
 - [ ] Phân tích độ nhạy: đổi mỗi trọng số ±10 điểm phần trăm, đếm số khu trong top 10 giữ hạng.
-- [ ] Giải thích thống nhất ba loại điểm đang có: Xếp hạng, gợi ý địa điểm và chỉ số nhu cầu của Studio. Người xem dễ nhầm chúng là một.
+- [ ] Giải thích thống nhất ba loại điểm đang có: Xếp hạng, gợi ý địa điểm và chỉ số nhu cầu của Studio. Giao diện đã đặt tên riêng và ghi chú không so được với nhau; còn thiếu phần giải thích trong báo cáo.
 
 ### 7.2 Kiểm chứng
 
