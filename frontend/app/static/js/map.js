@@ -1,5 +1,5 @@
 /*
- * VietMarket Map: tệp JavaScript duy nhất của ứng dụng.
+ * VietMarket Map: bản đồ của trang chính.
  * Chỉ điều khiển bản đồ WeMap GL JS và lấy dữ liệu từ JSON API (/api/v1).
  * Mọi nghiệp vụ (tính điểm, đếm, hồ sơ) nằm ở backend; các bảng bên cạnh do HTMX nạp từ /ui/*.
  */
@@ -11,8 +11,10 @@
   const CATS = CFG.cats || [];
   const INDICATORS = CFG.indicators || [];
   const EMPTY = { type: "FeatureCollection", features: [] };
-  const RAMP = ["#F3E9DC", "#E2C9A6", "#C79A6A", "#9C6639", "#5E3416"];
-  const NO_DATA = "#E3E7E8";
+  const RAMP = ["#DCE9E1", "#B3CEC0", "#82AC9A", "#4F8471", "#1E4B40"];
+  const NO_DATA = "#D5D6D2";
+  const ZONE_COLORS = { 5: "#1f4f86", 10: "#5b8dc4", 15: "#98b7dc" };
+  const ROUTE_COLOR = "#b5482f";
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -28,10 +30,19 @@
     visibleCats: $$('input[name="cat"]:checked').map((el) => el.value),
     selected: null,
     breaks: [],
+    base: null,           // giá trị nhỏ nhất khi nó được tách thành lớp màu riêng (thường là 0)
+    missing: 0,
     drawing: false,
     draft: [],
     closed: false,
     fitted: false,        // chỉ tự canh khung bản đồ theo dữ liệu một lần
+    picking: null,        // "a" | "b" khi đang chờ người dùng chấm điểm
+    points: { a: null, b: null },  // A: cửa hàng, B: điểm đi; [kinh độ, vĩ độ]
+    markers: { a: null, b: null, sites: [] },
+    zones: EMPTY,
+    route: EMPTY,
+    geocoder: null,       // điều khiển WeGeocoder của WeMap SDK
+    routeRun: 0,          // bỏ kết quả chỉ đường về muộn sau khi điểm đã đổi
   };
 
   // ---------- tiện ích ----------
@@ -46,17 +57,27 @@
     return r.json();
   }
 
-  /** Ngưỡng chia lớp theo phân vị; đã loại trùng, tăng dần. */
+  /** Ngưỡng chia lớp theo phân vị; đã loại trùng, tăng dần.
+      Nhiều địa bàn cùng giá trị nhỏ nhất (ví dụ 0 quán) thì chúng thành một lớp riêng,
+      phần còn lại chia phân vị, để bản đồ không dồn về hai ba màu. */
   function quantileBreaks(values, classes) {
     classes = classes || 5;
-    const v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    let v = values.filter(Number.isFinite).sort((a, b) => a - b);
+    state.base = null;
     if (v.length < 2) return [];
     const out = [];
+    const rest = v.filter((x) => x > v[0]);
+    if (rest.length > 1 && v.length - rest.length > v.length / classes) {
+      state.base = v[0];
+      out.push(rest[0]);
+      v = rest;
+      classes--;
+    }
     for (let i = 1; i < classes; i++) {
       const q = v[Math.min(v.length - 1, Math.floor((i * v.length) / classes))];
       if (out.length === 0 || q > out[out.length - 1]) out.push(q);
     }
-    return out.filter((t) => t > v[0]);
+    return state.base === null ? out.filter((t) => t > v[0]) : out;
   }
 
   function classColors(nBreaks) {
@@ -91,51 +112,77 @@
 
   /** Gán giá trị chỉ số đang chọn vào thuộc tính "v" của từng địa bàn và tính ngưỡng màu. */
   function areasWithValue() {
-    if (!state.areas) return { fc: EMPTY, missing: 0 };
+    if (!state.areas) return EMPTY;
     const feats = state.areas.features.map((f) => {
       const v = f.properties[state.indicator];
       return { ...f, properties: { ...f.properties, v: typeof v === "number" ? v : null } };
     });
     const vals = feats.map((f) => f.properties.v).filter((v) => typeof v === "number");
     state.breaks = quantileBreaks(vals);
-    return { fc: { type: "FeatureCollection", features: feats }, missing: feats.length - vals.length };
+    state.missing = feats.length - vals.length;
+    return { type: "FeatureCollection", features: feats };
   }
 
   // ---------- chú giải ----------
-  function renderLegend(missing) {
+  function renderLegend() {
     const el = $("#legend");
     if (!el) return;
     if (!state.areas || state.areas.features.length === 0) { el.hidden = true; return; }
     const ind = indicatorDef();
-    const digits = Number(ind.digits || 0);
     const colors = classColors(state.breaks.length);
     const b = state.breaks;
+    // Tăng số chữ số thập phân tới khi các ngưỡng không còn in ra trùng nhau (0,02 không thành "0")
+    let digits = Number(ind.digits || 0), marks;
+    const ticks = state.base === null ? b : [state.base, ...b];
+    do {
+      const nf = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits });
+      marks = ticks.map((t) => nf.format(t));
+    } while (new Set(marks).size < marks.length && digits++ < 3);
+    if (state.base === null) marks.unshift("thấp hơn");
     el.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = ind.label + " ";
     const unit = document.createElement("small");
     unit.textContent = "(" + ind.unit + ")";
+    // Thang màu liền nhau, số ghi ngay tại ranh giới giữa hai lớp
+    const scale = document.createElement("div");
+    scale.className = "legend-scale";
+    colors.forEach((c, i) => {
+      const cell = document.createElement("span");
+      cell.style.background = c;
+      const hi = marks[i + 1];
+      cell.title = i === 0 ? (hi ? "Dưới " + hi : "Mọi địa bàn")
+        : hi ? marks[i] + " đến dưới " + hi : "Từ " + marks[i] + " trở lên";
+      const mark = document.createElement("b");
+      mark.textContent = marks[i];
+      cell.append(mark);
+      scale.append(cell);
+    });
     const rows = document.createElement("div");
     rows.className = "legend-rows";
-    const row = (color, text) => {
+    const row = (color, text, cls) => {
       const d = document.createElement("div");
       const i = document.createElement("i");
+      i.className = cls || "";
       i.style.background = color;
       d.append(i, text);
       rows.append(d);
     };
-    colors.forEach((c, i) => {
-      const lo = i === 0 ? null : b[i - 1];
-      const hi = i === b.length ? null : b[i];
-      row(c, lo === null ? "< " + fmt(hi, digits) : hi === null ? "≥ " + fmt(lo, digits)
-        : fmt(lo, digits) + " – " + fmt(hi, digits));
-    });
-    if (missing > 0) row(NO_DATA, "chưa có dữ liệu (" + missing + " địa bàn)");
+    if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)");
+    if (state.zones.features.length)
+      Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
+    if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
+    // Bản đồ nội bộ vẽ điểm không có chữ nên cần chú giải; bản WeMap ghi A, B, số ngay trên điểm
+    if (state.local) {
+      if (state.points.a) row("#b5482f", "Cửa hàng A", "dot");
+      if (state.points.b) row("#202b28", "Điểm đi B", "dot");
+      if (state.markers.sites.length) row("#5b6962", "Địa điểm gợi ý", "dot");
+    }
     const note = document.createElement("p");
     note.textContent = ind.note;
     const src = document.createElement("p");
-    src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors. Số liệu từ dữ liệu mở có thể thiếu hoặc lệch.";
-    el.append(title, unit, rows, note, src);
+    src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors";
+    el.append(title, unit, scale, rows, note, src);
     el.hidden = false;
   }
 
@@ -147,23 +194,37 @@
   }
 
   // ---------- nguồn + lớp: gọi lại sau mỗi lần đổi style, vì style mới không chứa lớp của ứng dụng ----------
+  /** Lớp chữ đầu tiên của nền: tô màu nằm dưới nó thì tên đường, tên phường vẫn đọc được. */
+  function firstLabel(map) {
+    try {
+      return map.getStyle().layers.find((l) => l.type === "symbol" && l.layout?.["text-field"])?.id;
+    } catch {
+      return undefined;
+    }
+  }
+
   function ensureLayers(map) {
+    const under = firstLabel(map);
     if (!map.getSource("areas")) {
       map.addSource("areas", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "areas-fill", type: "fill", source: "areas",
-        paint: { "fill-color": NO_DATA, "fill-opacity": 0.7 } });
+        paint: { "fill-color": NO_DATA, "fill-opacity": 0.7 } }, under);
       map.addLayer({ id: "areas-line", type: "line", source: "areas",
-        paint: { "line-color": "#5B6B73", "line-width": 1 } });
-      map.addLayer({ id: "areas-selected", type: "line", source: "areas",
-        paint: { "line-color": "#1F2A30", "line-width": 3 }, filter: ["==", ["get", "geo_code"], ""] });
+        paint: { "line-color": "#5B6962", "line-opacity": 0.7,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.5, 13, 1.4] } }, under);
+      const none = ["==", ["get", "geo_code"], ""];
+      map.addLayer({ id: "areas-selected-casing", type: "line", source: "areas", filter: none,
+        layout: { "line-join": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 6 } });
+      map.addLayer({ id: "areas-selected", type: "line", source: "areas", filter: none,
+        layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 2.5 } });
     }
     if (!map.getSource("pois")) {
       map.addSource("pois", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "pois-circle", type: "circle", source: "pois",
         paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 6],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 12, 2.6, 15, 6],
           "circle-color": ["match", ["get", "category"], ...CATS.flatMap((c) => [c.id, c.color]), "#64748B"],
-          "circle-stroke-width": 1, "circle-stroke-color": "#FFFFFF",
+          "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0, 13, 1], "circle-stroke-color": "#FFFFFF",
         } });
     }
     if (!map.getSource("draw")) {
@@ -178,9 +239,28 @@
     }
   }
 
+  function ensureSiteLayers(map) {
+    if (map.getSource("site-zones")) return;
+    map.addSource("site-zones", { type: "geojson", data: state.zones });
+    map.addSource("site-route", { type: "geojson", data: state.route });
+    const color = ["match", ["get", "minutes"], ...Object.entries(ZONE_COLORS).flatMap(([m, c]) => [Number(m), c]),
+      "#64748B"];
+    const under = firstLabel(map) || "pois-circle";
+    map.addLayer({ id: "site-zones-fill", type: "fill", source: "site-zones",
+      paint: { "fill-color": color, "fill-opacity": 0.45 } }, under);
+    map.addLayer({ id: "site-zones-line", type: "line", source: "site-zones",
+      paint: { "line-color": color, "line-width": 2 } }, under);
+    map.addLayer({ id: "site-route-casing", type: "line", source: "site-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#FFFFFF", "line-width": 9 } });
+    map.addLayer({ id: "site-route", type: "line", source: "site-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": ROUTE_COLOR, "line-width": 4.5 } });
+  }
+
   function updateAreas() {
-    const { fc, missing } = areasWithValue();
-    renderLegend(missing);
+    const fc = areasWithValue();
+    renderLegend();
     if (state.local) state.local.areas(fc, state.breaks, classColors(state.breaks.length), NO_DATA, state.opacity);
     const map = state.map;
     if (!state.ready) return;
@@ -190,12 +270,17 @@
   }
 
   function updatePaint() {
-    if (state.local) state.local.highlight(state.selected, state.opacity);
+    // Đang xem vùng phục vụ thì làm nhạt lớp chỉ số để hai thang màu không lẫn vào nhau
+    const opacity = state.zones.features.length ? Math.min(state.opacity, 0.25) : state.opacity;
+    if (state.local) state.local.highlight(state.selected, opacity);
     const map = state.map;
     if (!state.ready || !map.getLayer("areas-fill")) return;
     map.setPaintProperty("areas-fill", "fill-color", fillExpression(state.breaks));
-    map.setPaintProperty("areas-fill", "fill-opacity", state.opacity);
-    map.setFilter("areas-selected", ["==", ["get", "geo_code"], state.selected || ""]);
+    // Phóng gần thì nhạt dần để đọc được đường và nhà trên nền WeMap
+    map.setPaintProperty("areas-fill", "fill-opacity",
+      ["interpolate", ["linear"], ["zoom"], 11, opacity, 14, opacity * 0.4]);
+    for (const id of ["areas-selected-casing", "areas-selected"])
+      map.setFilter(id, ["==", ["get", "geo_code"], state.selected || ""]);
   }
 
   function updatePois() {
@@ -226,7 +311,7 @@
     if (state.fitted || !state.ready || !state.areas) return;
     const b = bboxOf(state.areas);
     if (!b) return;
-    state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
+    state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 24, duration: 0 });
     state.fitted = true;
   }
 
@@ -237,8 +322,10 @@
     updatePaint();
     const sel = $("#selected-code");
     if (sel) sel.value = code;
+    showWard(code);
+    // Đang làm ở tab Vị trí thì giữ nguyên tab, chỉ đổi xã/phường của form gợi ý
     const tab = $("#tab-profile");
-    if (tab) tab.checked = true;
+    if (tab && !$("#tab-site")?.checked) tab.checked = true;
     if (window.htmx) {
       htmx.ajax("GET", "/ui/regions/" + encodeURIComponent(code) + "/profile", { target: "#profile" });
     }
@@ -253,6 +340,246 @@
     }
   }
 
+  // ---------- phân tích vị trí: gợi ý địa điểm, vùng phục vụ, chỉ đường ----------
+  const busy = () => state.drawing || Boolean(state.picking);
+
+  /** WeGeocoder tra ngược địa chỉ ở mỗi cú bấm: ẩn nó khi đang chấm điểm để khỏi che bản đồ và tốn lượt gọi. */
+  function syncGeocoder() {
+    if (!state.geocoder) return;
+    if (busy()) {
+      state.geocoder.clear();
+      state.geocoder.hide();
+    } else {
+      // Chờ cú bấm hiện tại đi hết các hàm xử lý rồi mới hiện lại
+      setTimeout(() => { if (!busy()) state.geocoder.show(); }, 0);
+    }
+  }
+
+  function showWard(code) {
+    const input = $("#site-ward");
+    if (!input) return;
+    const area = state.areas?.features.find((f) => f.properties.geo_code === code);
+    if (input.value !== (code || "")) markStale("#site-recs");
+    input.value = code || "";
+    $("#site-ward-name").textContent = code ? area?.properties.name || code : "chưa chọn";
+  }
+
+  /** Lựa chọn đã khác lúc tính: giữ kết quả cũ nhưng ghi rõ là cũ (CSS hiện lời nhắc). */
+  function markStale(selector) {
+    const el = $(selector);
+    if (el?.childElementCount) el.dataset.stale = "";
+  }
+
+  function updateSiteLayers() {
+    renderLegend();
+    updatePaint();
+    state.local?.sites(state.zones, state.route, ZONE_COLORS,
+      state.markers.sites.map((s) => s.at), state.points);
+    if (!state.ready) return;
+    state.map.getSource("site-zones")?.setData(state.zones);
+    state.map.getSource("site-route")?.setData(state.route);
+  }
+
+  function clearRoute() {
+    state.routeRun++;
+    state.route = EMPTY;
+    $("#site-route").replaceChildren();
+    delete $("#site-route").dataset.stale;
+    $("#site-route-form").removeAttribute("aria-busy");
+  }
+
+  function clearZones() {
+    htmx.trigger("#site-zones-form", "htmx:abort");
+    state.zones = EMPTY;
+    $("#site-zones").replaceChildren();
+    delete $("#site-zones").dataset.stale;
+  }
+
+  function setPicking(which) {
+    state.picking = which;
+    $$("[data-pick]").forEach((b) => {
+      b.textContent = b.dataset.pick === which ? "Bỏ chọn" : "Chọn trên bản đồ";
+    });
+    if (which) $("#site-hint").textContent = "Bấm lên bản đồ để đặt điểm " + which.toUpperCase() + ".";
+    else if (state.map) $("#site-hint").textContent = "Kéo điểm A, B trên bản đồ để chỉnh vị trí.";
+    if (state.map) state.map.getCanvas().style.cursor = busy() ? "crosshair" : "";
+    syncGeocoder();
+  }
+
+  function pin(text, kind) {
+    const el = document.createElement("div");
+    el.className = "site-pin " + kind;
+    el.textContent = text;
+    return el;
+  }
+
+  /** Đặt điểm A hoặc B (null để xóa). Điểm đổi thì kết quả cũ không còn đúng, nên xóa luôn. */
+  function setPoint(which, at) {
+    state.points[which] = at && at.map((v) => Number(v.toFixed(6)));
+    const p = state.points[which];
+    $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
+    if (which === "a") {
+      $("#site-lng").value = p ? p[0] : "";
+      $("#site-lat").value = p ? p[1] : "";
+      clearZones();
+    }
+    clearRoute();
+    if (state.map) {
+      let marker = state.markers[which];
+      if (!p) {
+        marker?.remove();
+        state.markers[which] = null;
+      } else if (marker) {
+        marker.setLngLat(p);
+      } else {
+        const el = pin(which.toUpperCase(), which);
+        el.title = which === "a" ? "Cửa hàng (kéo để chỉnh)" : "Điểm đi (kéo để chỉnh)";
+        el.addEventListener("click", (e) => { if (!busy()) e.stopPropagation(); });
+        marker = new window.wemapgl.Marker({ element: el, draggable: true }).setLngLat(p).addTo(state.map);
+        marker.on("dragend", () => setPoint(which, marker.getLngLat().toArray()));
+        state.markers[which] = marker;
+      }
+    }
+    updateSiteLayers();
+  }
+
+  function fitSites(coords) {
+    const b = bboxOf({ features: [{ geometry: { coordinates: coords } }] });
+    if (b && state.map) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {
+      padding: { top: 90, right: 50, bottom: 60, left: 50 }, maxZoom: 16 });
+  }
+
+  /** Đánh số các điểm gợi ý vừa được HTMX nạp vào danh sách. */
+  function drawSites() {
+    state.markers.sites.forEach((s) => s.marker?.remove());
+    state.markers.sites = $$("#site-recs [data-site]").map((li) => {
+      const at = [Number(li.dataset.lng), Number(li.dataset.lat)];
+      let marker = null;
+      if (state.map) {
+        const el = pin(li.dataset.rank, "site");
+        el.title = "Bấm để đặt làm cửa hàng (A)";
+        el.addEventListener("click", (e) => {
+          if (busy()) return;
+          e.stopPropagation();
+          setPoint("a", at);
+        });
+        marker = new window.wemapgl.Marker({ element: el }).setLngLat(at).addTo(state.map);
+      }
+      return { at, marker };
+    });
+    updateSiteLayers();
+    if (state.markers.sites.length) fitSites(state.markers.sites.map((s) => s.at));
+  }
+
+  function readGeo(selector) {
+    const el = $(selector + " [data-geo]");
+    return el ? JSON.parse(el.dataset.geo) : EMPTY;
+  }
+
+  function showRoute(fc) {
+    state.route = fc;
+    updateSiteLayers();
+    if (fc.features.length) fitSites(fc.features.map((f) => f.geometry.coordinates));
+  }
+
+  /** Tuyến ô tô: gọi Route API v2 qua provider của WeMap SDK, chỉ khi người dùng bấm. */
+  async function wemapRoute(from, to) {
+    const run = ++state.routeRun;
+    const form = $("#site-route-form"), out = $("#site-route");
+    const line = (text, cls) => {
+      const p = document.createElement("p");
+      p.className = cls || "";
+      p.textContent = text;
+      return p;
+    };
+    form.setAttribute("aria-busy", "true");
+    out.replaceChildren(line("Đang hỏi WeMap…", "hint"));
+    try {
+      const provider = window.wemapgl.weRoutingProvider({ version: 2, apiKey: CFG.wemapToken });
+      const [best] = await provider.getRoute([from, to], { profile: "driving", language: "vi" });
+      if (run !== state.routeRun) return;
+      const minutes = Math.max(1, Math.round(best.duration / 60));
+      const list = document.createElement("ol");
+      list.className = "site-steps";
+      best.steps.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s.instruction + (s.distance ? " (" + fmt(s.distance) + " m)" : "");
+        list.append(li);
+      });
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Chỉ dẫn từng chặng (" + best.steps.length + ")";
+      details.append(summary, list);
+      const head = document.createElement("strong");
+      head.textContent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(best.distance / 1000)
+        + " km · khoảng " + fmt(minutes) + " phút ô tô";
+      out.replaceChildren(head, details, line("Nguồn: WeMap Route API. © WeMap · © OpenStreetMap contributors", "hint"));
+      showRoute({ type: "FeatureCollection",
+        features: [{ type: "Feature", properties: {}, geometry: best.geometry }] });
+    } catch {
+      // Không ghi lỗi gốc ra trang hay console: URL trong lỗi có thể chứa khóa.
+      if (run !== state.routeRun) return;
+      out.replaceChildren(line("WeMap chưa trả được tuyến. Thử lại, hoặc chọn đi bộ, xe máy trên mạng OSM nội bộ.", "error"));
+    } finally {
+      if (run === state.routeRun) form.removeAttribute("aria-busy");
+    }
+  }
+
+  function bindSites() {
+    if (!$("#panel-site")) return;
+    $$("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      if (state.drawing) clearDraw();
+      setPicking(state.picking === b.dataset.pick ? null : b.dataset.pick);
+    }));
+    $("#site-clear").addEventListener("click", () => {
+      setPicking(null);
+      htmx.trigger("#site-recs-form", "htmx:abort");
+      $("#site-recs").replaceChildren();
+      drawSites();
+      setPoint("a", null);
+      setPoint("b", null);
+    });
+    for (const name of ["recs", "zones", "route"])
+      $("#site-" + name + "-form").addEventListener("change", () => markStale("#site-" + name));
+    $("#site-recs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-use]");
+      const li = btn?.closest("[data-site]");
+      if (li) setPoint(btn.dataset.use, [Number(li.dataset.lng), Number(li.dataset.lat)]);
+    });
+    $("#site-route-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const { a, b } = state.points;
+      clearRoute();
+      updateSiteLayers();
+      if (!a || !b) {
+        const p = document.createElement("p");
+        p.className = "error";
+        p.textContent = "Chọn cả cửa hàng (A) và điểm đi (B) trước.";
+        $("#site-route").replaceChildren(p);
+        return;
+      }
+      const mode = $("#site-route-mode").value;
+      if (mode === "car") { wemapRoute(b, a); return; }
+      // Mỗi lượt một khung riêng: phản hồi cũ về muộn sẽ rơi vào khung đã bị gỡ khỏi trang.
+      const slot = document.createElement("div");
+      slot.className = "site-route-slot";
+      slot.textContent = "Đang tìm tuyến…";
+      $("#site-route").replaceChildren(slot);
+      htmx.ajax("POST", "/ui/route", { target: slot, source: slot,
+        values: { origin: b.join(","), destination: a.join(","), mode } });
+    });
+    document.body.addEventListener("htmx:afterSwap", (e) => {
+      const t = e.detail.target;
+      delete t.dataset.stale;
+      if (t.id === "site-recs") drawSites();
+      else if (t.id === "site-zones") {
+        state.zones = readGeo("#site-zones");
+        updateSiteLayers();
+        if (state.zones.features.length) fitSites(state.zones.features.map((f) => f.geometry.coordinates));
+      } else if (t.classList.contains("site-route-slot") && t.isConnected) showRoute(readGeo("#site-route"));
+    });
+  }
+
   // ---------- vẽ vùng khảo sát ----------
   function renderDrawButtons() {
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
@@ -263,8 +590,9 @@
     finish.textContent = "Hoàn tất (" + state.draft.length + " điểm)";
     clear.hidden = !(state.drawing || state.closed);
     if (state.map) {
-      state.map.getCanvas().style.cursor = state.drawing ? "crosshair" : "";
+      state.map.getCanvas().style.cursor = busy() ? "crosshair" : "";
       if (state.drawing) state.map.doubleClickZoom.disable(); else state.map.doubleClickZoom.enable();
+      syncGeocoder();
     }
   }
 
@@ -380,19 +708,29 @@
     map.on("style.load", () => {
       if (leavingSdk) return;
       clearTimeout(styleTimer);
-      $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
+      $("#sdk-status").textContent = "Đã nạp nền WeMap";
       if (!geocoderAdded) {
         try {
-          map.addControl(new gl.WeGeocoder({
+          const geocoder = new gl.WeGeocoder({
             provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
-            placeholder: "Tìm địa chỉ...",
-          }), "top-left");
+            placeholder: "Tìm địa chỉ trên WeMap",
+          });
+          map.addControl(geocoder, "top-left");
           geocoderAdded = true;
+          state.geocoder = geocoder;
+          syncGeocoder();
+          // Menu chuột phải của WeMap: "Đường đi từ đây" đặt điểm B, "Đường đi tới đây" đặt điểm A
+          for (const [name, which] of [["directions:from", "b"], ["directions:to", "a"]])
+            geocoder.on(name, (ev) => {
+              $("#tab-site").checked = true;
+              setPoint(which, ev.lngLat);
+            });
         } catch {
-          $("#sdk-status").textContent += " Tìm kiếm WeMap chưa sẵn sàng.";
+          $("#sdk-status").textContent += ". Tìm địa chỉ chưa sẵn sàng.";
         }
       }
       ensureLayers(map);
+      ensureSiteLayers(map);
       if (!map.getSource("hanoi-streets")) {
         map.addSource("hanoi-streets", { type: "geojson", data: roads });
         map.addLayer({ id: "hanoi-streets", type: "line", source: "hanoi-streets",
@@ -408,28 +746,38 @@
       fitToData();
     });
 
-    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing, () => state.ready);
+    const companyHit = window.installCompanyLayers(map, gl, busy, () => state.ready);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
     map.on("mousemove", "areas-fill", (e) => {
-      if (state.drawing) return;
+      if (busy()) return;
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
-      const div = document.createElement("div");
-      div.textContent = (e.features && e.features[0] && e.features[0].properties.name) || "";
-      div.style.fontWeight = "600";
+      const p = e.features?.[0]?.properties || {};
+      const ind = indicatorDef();
+      const div = document.createElement("div"), name = document.createElement("strong");
+      div.className = "map-tip";
+      name.textContent = p.name || "";
+      div.append(name, typeof p.v === "number"
+        ? ind.label + ": " + fmt(p.v, Number(ind.digits || 0)) + " " + ind.unit : ind.label + ": chưa có dữ liệu");
       popup.setLngLat(e.lngLat).setDOMContent(div).addTo(map);
     });
     map.on("mouseleave", "areas-fill", () => {
-      map.getCanvas().style.cursor = state.drawing ? "crosshair" : "";
+      map.getCanvas().style.cursor = busy() ? "crosshair" : "";
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-      if (state.drawing || companyHit(e.point)) return;
+      if (busy() || companyHit(e.point)) return;
       const f = e.features && e.features[0];
       if (f) selectArea(f.properties.geo_code);
     });
     map.on("click", (e) => {
+      if (state.picking) {
+        const which = state.picking;
+        setPicking(null);
+        setPoint(which, [e.lngLat.lng, e.lngLat.lat]);
+        return;
+      }
       if (!state.drawing) return;
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);
       updateDraw(); renderDrawButtons();
@@ -450,7 +798,7 @@
       }));
 
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
-    if (start) start.addEventListener("click", () => { clearDraw(); state.drawing = true; renderDrawButtons(); });
+    if (start) start.addEventListener("click", () => { clearDraw(); setPicking(null); state.drawing = true; renderDrawButtons(); });
     if (finish) finish.addEventListener("click", finishDraw);
     if (clear) clear.addEventListener("click", clearDraw);
 
@@ -517,6 +865,7 @@
       function resetCity() {
         picker.selectedIndex = 0;
         state.selected = null;
+        showWard("");
         changeLevel();
         state.local?.fit("");
       }
@@ -530,7 +879,7 @@
           changeLevel();
         }
         if (code) selectArea(code);
-        else { state.selected = null; updatePaint(); }
+        else { state.selected = null; showWard(""); updatePaint(); }
         state.local?.fit(code);
         if (state.ready) {
           const b = bboxOf({ features: state.areas.features.filter(f => !code || f.properties.geo_code === code) });
@@ -540,12 +889,15 @@
       ward.addEventListener("change", focusWard);
       changeLevel();
       if (ward.value) focusWard();
-    } catch (e) {
-      showMapError("Không tải được dữ liệu bản đồ: " + e.message);
+    } catch {
+      showMapError("Không tải được địa giới. Kiểm tra kết nối tới backend rồi tải lại trang.");
+    } finally {
+      $("#map-loading").hidden = true;
     }
   }
 
   bindControls();
+  bindSites();
   initMap();
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();

@@ -29,6 +29,7 @@ templates.env.globals.update(
     CAT_LABELS=ui.CAT_LABELS,
     INDICATORS=ui.INDICATORS,
     DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
+    SITE_CATS=ui.SITE_CATS,
 )
 
 router = APIRouter(include_in_schema=False)
@@ -143,6 +144,71 @@ def ui_survey_count(request: Request, api: Api, polygon: Annotated[str, Form()])
     r = api.survey_count(geom)
     ctx = {"r": r} if r is not None else invalid
     return templates.TemplateResponse(request, "partials/survey_count.html", ctx)
+
+
+@router.post("/ui/recommendations", response_class=HTMLResponse)
+def ui_recommendations(
+    request: Request,
+    api: Api,
+    ward: Annotated[str, Form()] = "",
+    category: Annotated[str, Form()] = "cafe",
+    radius_m: Annotated[int, Form()] = 400,
+) -> Html:
+    r, error = None, "Chọn một xã, phường Hà Nội trên bản đồ hoặc trong ô tìm kiếm trước."
+    if ward:
+        payload = {"ward": ward, "category": category, "radius_m": radius_m}
+        r, error = api.analyze("market/recommendations", payload)
+    return templates.TemplateResponse(request, "partials/recommendations.html", {"r": r, "error": error})
+
+
+@router.post("/ui/isochrones", response_class=HTMLResponse)
+def ui_isochrones(
+    request: Request,
+    api: Api,
+    lng: Annotated[float | None, Form()] = None,
+    lat: Annotated[float | None, Form()] = None,
+    mode: Annotated[str, Form()] = "walk",
+    direction: Annotated[str, Form()] = "inbound",
+) -> Html:
+    r, error, zones = None, "Chọn vị trí cửa hàng (A) trước.", None
+    if lng is not None and lat is not None:
+        payload = {"lng": lng, "lat": lat, "mode": mode, "direction": direction}
+        r, error = api.analyze("market/isochrones", payload)
+    if r:
+        # Vùng tích lũy: vẽ mốc lớn trước để mốc nhỏ nằm trên
+        bands = sorted(r["bands"], key=lambda b: -b["minutes"])
+        zones = _collection([(b["geometry"], {"minutes": b["minutes"]}) for b in bands])
+    ctx = {"r": r, "error": error, "zones": zones}
+    return templates.TemplateResponse(request, "partials/isochrones.html", ctx)
+
+
+@router.post("/ui/route", response_class=HTMLResponse)
+def ui_route(
+    request: Request,
+    api: Api,
+    origin: Annotated[str, Form()],
+    destination: Annotated[str, Form()],
+    mode: Annotated[str, Form()] = "walk",
+) -> Html:
+    """Tuyến đi bộ, xe máy trên mạng OSM nội bộ. Tuyến ô tô do map.js gọi WeMap SDK."""
+    r, error, line = None, "Tọa độ điểm đi hoặc điểm đến không hợp lệ.", None
+    try:
+        payload = {
+            "origin": [float(v) for v in origin.split(",")],
+            "destination": [float(v) for v in destination.split(",")],
+            "mode": mode,
+        }
+        r, error = api.analyze("wemap/directions", payload)
+    except ValueError:
+        pass
+    if r:
+        line = _collection([(r["geometry"], {})])
+    return templates.TemplateResponse(request, "partials/route.html", {"r": r, "error": error, "line": line})
+
+
+def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
+    features = [{"type": "Feature", "geometry": g, "properties": p} for g, p in items]
+    return {"type": "FeatureCollection", "features": features}
 
 
 @router.get("/studio", response_class=HTMLResponse)

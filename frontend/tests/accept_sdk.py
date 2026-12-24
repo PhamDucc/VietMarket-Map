@@ -120,6 +120,7 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
             page.wait_for_function(rendered, arg=actual["positions"])
             assert len(styles) == 2 and not errors, errors
             print("WeMap GL rendered", actual["positions"], "points before and after style change")
+            page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
             page.check("#roads-enabled")
             page.select_option("#roads-mode", "alley")
             page.select_option("#area-level", "tinh")
@@ -143,8 +144,11 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
                 assert reason in ({"network", "403"} if failure == "cors" else {failure}), page.url
                 assert "Access denied" not in page.content()
                 assert page.evaluate("window.APP_CONFIG.wemapToken === ''")
-                assert str(actual["point_sites"]) in page.inner_text("#company-status")
+                assert f"{actual['point_sites']:,}".replace(",", ".") in page.text_content("#company-status")
                 if failure in {"403", "cors"}:
+                    page.evaluate(
+                        "document.querySelectorAll('details.group').forEach(d => { d.open = true })"
+                    )
                     page.check("#roads-enabled")
                     page.select_option("#roads-mode", "alley")
                     page.select_option("#company-ward", "00166")

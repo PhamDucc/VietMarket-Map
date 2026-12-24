@@ -1,0 +1,19 @@
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% else %}
+<div data-geo='{{ zones | tojson }}'>
+  <div class="table-scroll"><table class="site-table">
+    <thead><tr><th>{{ "Đi bộ" if r.mode == "walk" else "Xe máy" }}, {{ "khách đi tới" if r.direction == "inbound" else "từ cửa hàng đi ra" }}</th>
+      {% for b in r.bands %}<th><i class="zone-{{ b.minutes }}"></i>{{ b.minutes }} phút</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><td>Diện tích (km²)</td>{% for b in r.bands %}<td>{{ b.area_km2 | fmt(2) }}</td>{% endfor %}</tr>
+      <tr><td>Dân số (ước tính)</td>{% for b in r.bands %}<td>{% if b.population_estimate is none %}chưa có dữ liệu{% else %}{{ b.population_estimate | fmt }}{% endif %}</td>{% endfor %}</tr>
+      {% for c in CATS %}
+      <tr><td>{{ c.label }}</td>{% for b in r.bands %}<td>{% if b.counts %}{{ b.counts[c.id] | fmt }}{% else %}chưa có dữ liệu{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="hint">Số của mốc sau đã gồm mốc trước, không cộng dồn.</p>
+  <p class="hint">{{ r.note }} {{ r.attribution }}</p>
+</div>
+{% endif %}

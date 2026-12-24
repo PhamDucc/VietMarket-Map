@@ -130,6 +130,14 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 
 **Xong khi:** máy sạch chạy `cp .env.example .env && docker compose up` → mở `localhost:8080` thấy bản đồ, `localhost:8000/docs` liệt kê `/api/v1`, `make test` và CI đều xanh. Ghi `[x]/5` thành viên chạy được cho báo cáo tuần 3.
 
+### 0.7 Thiết kế lại giao diện (25/12/2026) ✅
+- [x] Một hệ thiết kế cho hai trang: token, font IBM Plex, thành phần dùng chung trong `static/css/app.css`; thanh điều hướng `partials/topbar.html`; `studio.css` chỉ còn phần riêng của trang Phân tích.
+- [x] Trang bản đồ: nhóm lớp gập được, tô màu nằm dưới nhãn nền WeMap và nhạt dần khi phóng gần, chú giải là thang liền có cả vùng phục vụ và tuyến, chấm lớn dần theo mức phóng.
+- [x] Tab Vị trí: có trạng thái chưa tính, đang tính, kết quả cũ khi đổi lựa chọn.
+- [x] Studio: cột công cụ bên trái, bỏ thẻ số liệu, phạm vi báo cáo ghi cạnh nút tải.
+- [x] Dưới 1100px bộ lọc thành tab "Lớp", bản đồ luôn hiện; kiểm tra ở 1440, 1280, 768, 390px.
+- [ ] Gom cụm điểm (xem 4.7) và bản đồ WeMap trong Studio.
+
 ---
 
 ## Tuần 1–2 — Yêu cầu đã cam kết, phải còn chạy sau khi chuyển sang Jinja2
@@ -217,7 +225,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`.
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
-- [ ] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả.
+- [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
 - [ ] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển".
 
 ### 3.8 Khảo sát khách hàng (Tú) ⭐
@@ -271,7 +279,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Ghi phiên bản SDK WeMap GL JS trên CDN đã kiểm tra.
 
 ### 4.6 WeRouting trong hồ sơ vị trí (Tú) ⭐
-- [ ] Thêm control `WeRouting` profile `foot` trong `map.js`.
+- [x] Chỉ đường bằng WeMap trong `map.js`: dùng `weRoutingProvider` (Route API v2), tuyến ô tô. Đi bộ và xe máy dùng mạng OSM nội bộ, có ghi rõ nguồn, vì WeMap chưa mở profile `foot`.
 - [ ] Hồ sơ vị trí liệt kê 3 điểm hút khách gần nhất; bấm → điểm đầu = điểm hút khách, điểm cuối = Marker. Ghi rõ đặt được bằng mã hay phải chọn trên control.
 - [ ] Ghi chú S vẫn dùng bán kính đường thẳng vì giới hạn API.
 
@@ -296,7 +304,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Trọng số cạnh tranh = 0 → thứ hạng đổi.
 - [ ] Đếm trong vùng khớp đếm tay.
 - [ ] Marker: số quán 400 m khớp đếm tay.
-- [ ] WeRouting vẽ được tuyến đi bộ.
+- [ ] WeRouting vẽ được tuyến đi bộ. *(WeMap chưa hỗ trợ `foot`; tuyến ô tô qua WeMap và tuyến đi bộ qua OSM đã vẽ được.)*
 - [ ] Cụm tách đúng, tổng số điểm không đổi (zoom 11 → 15).
 - [ ] Đổi style không mất lớp.
 - [ ] Nhãn ước tính/thiếu dữ liệu hiện rõ.

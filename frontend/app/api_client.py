@@ -60,6 +60,19 @@ class BackendClient:
         r.raise_for_status()
         return dict(r.json())
 
+    def analyze(self, path: str, payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        """Gọi một dịch vụ phân tích vị trí. Trả (kết quả, "") hoặc (None, lý do để hiện cho người dùng)."""
+        r = self.proxy_post(path, payload)
+        if r.is_success:
+            return dict(r.json()), ""
+        try:
+            detail = r.json().get("detail")
+        except (ValueError, AttributeError):
+            detail = None
+        if isinstance(detail, dict):  # /wemap/directions gói thông báo trong detail.message
+            detail = detail.get("message")
+        return None, detail if isinstance(detail, str) else f"Không phân tích được (mã {r.status_code})."
+
     def proxy_post(self, path: str, payload: dict[str, Any]) -> httpx.Response:
         try:
             return self._http.post("/" + path, json=payload)

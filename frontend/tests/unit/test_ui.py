@@ -23,5 +23,6 @@ def test_fmt_vietnamese_numbers(value, digits, expected):
 def test_status_labels():
     assert status_label("modeled") == {"text": "Ước tính", "tone": "warn"}
     assert status_label("observed")["text"] == "Quan sát"
+    assert status_label("reference")["text"] == "Tham chiếu"
     assert status_label(None) is None
     assert confidence_tone("cao") == "ok" and confidence_tone("thấp") == "bad"

@@ -21,6 +21,7 @@ def check(origin: str, channel: str | None) -> None:
             page.goto(origin + "/")
             status = page.locator("#company-status")
             expect(status).to_contain_text("Tổng ", timeout=30000)
+            page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
             for key, tiers in [("verified", "V"), ("strong", "VA")]:
                 page.click("#company-" + key)
                 count = page.evaluate(
@@ -29,7 +30,8 @@ def check(origin: str, channel: str | None) -> None:
                     tiers,
                 )
                 assert count > 0
-                expect(status).to_contain_text(f"Tổng {count} hồ sơ", timeout=30000)
+                shown = f"{count:,}".replace(",", ".")
+                expect(status).to_contain_text(f"Tổng {shown} hồ sơ", timeout=30000)
                 print(key, count)
             page.goto(origin + "/studio")
             page.click('[data-tab="demand"]')

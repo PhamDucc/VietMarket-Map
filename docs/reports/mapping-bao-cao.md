@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -16,7 +16,7 @@ Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp
 | 📝 | Việc của nhóm ngoài mã nguồn (tài liệu, liên hệ, thực địa): nhóm tự đánh dấu |
 | ⛔ | Ngoài phạm vi đồ án: chỉ ghi vào "Hạn chế" / "Hướng phát triển" |
 
-Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 nhưng **chưa được thử lại với token WeMap thật**. Các mục bản đồ đánh ✅ dưới đây cần chụp lại ảnh sau khi thử.
+Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 và đã thử lại với token WeMap thật trên Chrome ngày 25/12/2026 (tô màu, lớp điểm, đổi nền, tab Vị trí). Giao diện đã thiết kế lại cùng ngày nên ảnh chụp cũ trong báo cáo cần chụp lại.
 
 ## Báo cáo tuần 1 (18/11/2026)
 
@@ -28,10 +28,10 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 2.1 | Bảng đối chiếu địa bàn cũ–mới | ⛔ | — | — |
 | 2.2 | Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết | ✅ | `map.js` (`selectArea`), `partials/area_profile.html` | Ảnh hồ sơ sau khi click |
 | 2.2 | Quay về cấp hành chính cao hơn | ❌ | — | — |
-| 2.2 | Bật/tắt lớp, độ trong suốt, chú giải có đơn vị và nguồn | ✅ (chú giải chưa ghi năm) | `map.html` cột trái, `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
+| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ (chú giải chưa ghi năm) | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
 | 2.2 | Vẽ vùng khảo sát; đếm điểm, dân số ước tính trong vùng | ✅ | `POST /api/v1/survey/count`, `/ui/survey-count`, `backend/app/services/survey.py` | Ảnh vùng vẽ + kết quả đếm |
 | 2.2 | Khoảng cách đường thẳng | ❌ | — | — |
-| 2.2 | Vùng 5–10–15 phút di chuyển | ⛔ thay bằng bán kính 400/800 m (tuần 3 mục 7) | — | — |
+| 2.2 | Vùng 5–10–15 phút di chuyển | ✅ đi bộ, xe máy trên mạng đường OSM (WeMap không có dịch vụ này) | `POST /api/v1/market/isochrones`, `/ui/isochrones`, `partials/isochrones.html` | Ảnh tab Vị trí + ba vùng màu |
 | 2 | **Nghiệm thu:** từ bản đồ Việt Nam tới xã/phường, click đúng hồ sơ theo mã; bản đồ và biểu đồ đồng bộ | 🟡 chưa có bản đồ Việt Nam | — | — |
 | 3.1 | Bản ghi chỉ tiêu: `indicator_id, geo_code, geography_version, period, value, unit, source_id, observation_status, quality_flag` | ✅ | bảng `indicator_values` trong `0001_initial.py` | Ảnh `\d indicator_values` (psql) |
 | 3.2 | Lớp hành chính | 🟡 xã/phường từ OSM; chưa có 34 tỉnh, chưa mã chính thức | `backend/pipelines` (`python -m pipelines.run osm`) | Số phường nạp được |
@@ -40,7 +40,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 3.2 | Lớp điểm bán và đối thủ | 🟡 có điểm OSM; chưa xác minh thực địa | `pipelines.run osm` | Số điểm theo loại |
 | 3.3 | 14 lớp bổ sung (sức mua, dòng người, mặt bằng…) | ⛔ | — | — |
 | 3.4 | Phân biệt nhu cầu – mong muốn – hành vi | 📝 dùng cho bảng hỏi tuần 3 | báo cáo | — |
-| 4.1 | Bố cục ba cột: lọc – bản đồ – hồ sơ | ✅ | `frontend/app/templates/map.html` | Ảnh toàn màn hình |
+| 4.1 | Bố cục ba cột: lọc – bản đồ – hồ sơ; dưới 1100px bộ lọc thành tab "Lớp" | ✅ | `frontend/app/templates/map.html`, `static/css/app.css` | Ảnh toàn màn hình |
 | 4.1 | Tô màu theo số tuyệt đối hoặc tỷ lệ, không chung thang màu | ✅ | `INDICATORS` trong `frontend/app/ui.py`, `fillExpression` trong `map.js` | Ảnh hai cách tô |
 | 4.1 | Biểu đồ/bảng so sánh 2–5 khu vực | ✅ dạng bảng | `partials/ranking.html` | Ảnh bảng so sánh |
 | 4.1 | Bộ lọc ngành hàng, nhóm khách, năm, nguồn | ❌ | — | — |
@@ -48,7 +48,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 4.2 | Tìm địa danh: tên mới, mã địa bàn, có/không dấu | ✅ | `GET /api/v1/search/places`, `/ui/search` | Ảnh gõ "ha dong" ra "Hà Đông" |
 | 4.2 | Tìm theo tên cũ | ⛔ cần bảng đối chiếu cũ–mới | — | — |
 | 4.2 | Tìm theo tiêu chí | ❌ (tuần 4) | — | — |
-| 4.2 | Tìm theo vùng phục vụ | 🟡 vẽ đa giác; chưa có bán kính quanh một điểm | `survey/count` | — |
+| 4.2 | Tìm theo vùng phục vụ | ✅ vẽ đa giác; vùng 5/10/15 phút quanh một điểm (vòng 400/800 m mới có API) | `survey/count`, `market/isochrones` | Ảnh tab Vị trí |
 | 4.3 | Điểm cơ hội, giải thích, đổi trọng số, độ tin cậy, nhãn "khảo sát tiếp" | ✅ theo xã/phường, chuẩn hóa min-max (tuần 4 chuyển sang lưới 250 m) | `backend/app/services/scoring.py`, `partials/ranking.html` | Ảnh tab Xếp hạng + "Vì sao?" + sau khi đổi trọng số |
 | 4.3 | Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh | 🟡 chưa có bước Chọn ngành hàng/khách/ngân sách và bước Xác minh | — | — |
 | 4 | **Nghiệm thu:** tìm khu vực, giải thích, đổi trọng số thấy cập nhật, dữ liệu thiếu hiện rõ | ✅ | như trên; test `frontend/tests/e2e/test_browser.py` | Ảnh như trên |
@@ -62,10 +62,10 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 1.1 | Nạp SDK qua CDN, token từ biến môi trường chèn vào `window.APP_CONFIG` | ✅ | `frontend/app/templates/base.html`, `map.html`, `frontend/app/config.py` | Ảnh bản đồ chạy với token (che token) |
 | 1.1 | Khởi tạo map (`accessToken`, `container`, `center`, `zoom`) | ✅ | `map.js` hàm `initMap` | Ảnh bản đồ |
 | 1.2 | Source + Layer sau `style.load`; circle/fill/line; `interpolate` theo zoom | ✅ | `map.js` hàm `ensureLayers` | Ảnh lớp ranh giới + điểm |
-| 1.2 | Marker và Popup | 🟡 có Popup khi rê chuột; Marker làm ở tuần 4 | `map.js` | Ảnh popup tên phường |
+| 1.2 | Marker và Popup | ✅ Popup khi rê chuột; Marker đánh số, Marker A/B kéo thả | `map.js` | Ảnh popup tên phường, ảnh Marker A/B |
 | 1.3 | Tương tác click, `flyTo` | ✅ dùng `map.on("click", layerId, …)` thay cho `addInteraction` | `map.js` | — |
 | 1.3 | WeGeocoder, WeStyleSelector | ✅ | `map.js` hàm `initMap` | Ảnh ô tìm địa chỉ + nút đổi style |
-| 1.3 | WeRouting | ❌ (tuần 4 mục 6) | — | — |
+| 1.3 | WeRouting | ✅ dùng `weRoutingProvider` của SDK (Route API v2) với bảng chỉ dẫn riêng, không dùng control `WeRouting`; chỉ có tuyến ô tô | `map.js` hàm `wemapRoute` | Ảnh tuyến WeMap + chỉ dẫn từng chặng |
 | 1.5 | Thêm lại layer sau khi đổi style | ✅ | `style.load` → `ensureLayers` | Đổi style rồi chụp lớp vẫn còn |
 | 1.5 | Gom cụm điểm | ❌ (tuần 4 mục 7) | — | — |
 | 2.1–2.2 | Đánh giá nguồn theo 7 tiêu chí, nguồn mức 1/2 | 🟡 có bảng cho nguồn đã nạp; thiếu ranh giới tỉnh, dân số cấp tỉnh, khảo sát | `docs/data-sources.md`, bảng `sources` | Bảng có số liệu thật |
@@ -100,7 +100,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 6 | Dân số lưới WorldPop, nhãn "ước tính" | ✅ cộng theo phường | `pipelines.run worldpop` | Số ô/phường nạp được |
 | 6 | Quán đồ uống OSM + xác minh thực địa | 🟡 có dữ liệu OSM; xác minh ❌ 📝 | `pipelines.run osm`, cột `verified` | [x]/[y] quán đã xác minh |
 | 6 | Trường, văn phòng, điểm xe buýt | ✅ | `pipelines.run osm` | Số điểm theo loại |
-| 7 | Kiểm tra WeRouting có vùng thời gian không; bán kính 400/800 m | ❌ 📝 | — | Kết quả thử WeRouting |
+| 7 | Kiểm tra WeRouting có vùng thời gian không; bán kính 400/800 m | 🟡 📝 thử 25/12/2026: provider của SDK chỉ có `getRoute`, không có vùng thời gian; Route API v2 với `profile=foot`, `motorcycle` trả 400 "Available profiles: [car]". Bán kính 400/800 m mới có API | `locations/analyze` | Kết quả thử ở cột bên |
 | 8 | Bảng hỏi 11 câu, phát phiếu, ≥ 100 phiếu | ❌ 📝 | (dự kiến `docs/survey/`) | Số phiếu thu được |
 | 9–11 | Phân công, vướng mắc, kế hoạch tuần 4 | 📝 | báo cáo | — |
 
@@ -114,14 +114,14 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 n
 | 2 | Phân tích độ nhạy ±10 điểm % | 🟡 có so sánh hạng với trọng số mặc định; chưa có kịch bản ±10% | `rank_with_sensitivity` | Bảng kết quả độ nhạy |
 | 3 | Tìm địa danh (WeGeocoder + `unaccent`) | ✅ | `search/places`, `map.js` | — |
 | 3 | Tìm theo tiêu chí (`GET /search` lọc ô) | ❌ | — | — |
-| 3 | Tìm theo vùng phục vụ (điểm + bán kính hoặc đa giác) | 🟡 có đa giác | `survey/count` | — |
+| 3 | Tìm theo vùng phục vụ (điểm + bán kính hoặc đa giác) | ✅ đa giác, và điểm + 5/10/15 phút | `survey/count`, `market/isochrones` | — |
 | 4 | Ba cột, lưới tô theo S, chú giải ghi công thức | 🟡 ba cột ✅; lưới ❌ | `map.html` | Ảnh chụp 3 |
 | 4 | Ô tin cậy thấp viền nét đứt | ❌ | — | — |
 | 4 | So sánh tối đa 5, cập nhật khi kéo trọng số | ✅ theo phường | `partials/ranking.html` | Ảnh chụp 4 |
 | 4 | WeStyleSelector, thêm lại layer | ✅ | `map.js` | — |
-| 5 | Marker kéo thả, `POST /api/v1/locations/analyze`, vòng 400/800 m, Popup `setDOMContent` | ❌ | — | Ảnh chụp 5 |
+| 5 | Marker kéo thả, `POST /api/v1/locations/analyze`, vòng 400/800 m, Popup `setDOMContent` | 🟡 Marker kéo thả ✅; `locations/analyze` có API, chưa vẽ vòng 400/800 m và Popup trên bản đồ | `map.js` (mục phân tích vị trí), `partials/site_panel.html` | Ảnh chụp 5 |
 | 5 | Reverse geocoding địa chỉ | ❌ (SDK 0.0.4 không thấy hàm `reverseGeocode`) | — | — |
-| 6 | WeRouting chỉ đường đi bộ từ điểm hút khách | ❌ | — | Ảnh chụp 6 |
+| 6 | WeRouting chỉ đường đi bộ từ điểm hút khách | 🟡 đi bộ, xe máy chạy trên mạng OSM nội bộ vì khóa WeMap hiện chỉ có tuyến ô tô; điểm đi do người dùng chấm, chưa có danh sách 3 điểm hút khách gần nhất | `/ui/route`, `partials/route.html`, `map.js` | Ảnh chụp 6 |
 | 7 | Gom cụm điểm, click cụm để phóng to | ❌ | — | — |
 | 8 | Kiểm chứng bằng cửa hàng chuỗi (top 20% ô) | ❌ 📝 | — | Kết quả [x]% |
 | 9 | Kết quả khảo sát sơ bộ | ❌ 📝 | — | Bảng kết quả |
