@@ -4,20 +4,23 @@ Hướng dẫn cho Claude Code khi làm việc trong repo này.
 
 ## Dự án
 
-VietMarket Map: đồ án nhóm 5 sinh viên (môn Các hệ thống Thương mại điện tử). Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, hiển thị trên bản đồ số WeMap. Phạm vi thí điểm: **đồ uống mang đi tại phường Cầu Giấy, Hà Nội**; toàn quốc chỉ ở cấp tỉnh.
+VietMarket Map: đồ án nhóm 5 sinh viên (môn Các hệ thống Thương mại điện tử). Hệ thống nghiên cứu thị trường cho **một tỉnh, thành (Hà Nội)**: địa giới, xã/phường, đường và ngõ, PoI, dân số, công ty, hiển thị trên bản đồ số WeMap, giúp chọn khu vực đáng khảo sát để mở cửa hàng. Dữ liệu phủ 126 xã/phường Hà Nội; thí điểm sâu: **đồ uống mang đi tại phường Cầu Giấy (`00166`)**; toàn quốc chỉ ở cấp tỉnh.
 
 - Kế hoạch và tiến độ: [PLAN.md](PLAN.md) (Giai đoạn 0, tuần 1–5, việc nào ⭐ là bắt buộc cho nghiệm thu).
+- Việc còn lại và thứ tự ưu tiên: [docs/viec-can-lam.md](docs/viec-can-lam.md).
 - Yêu cầu gốc: `docs/reports/Nội dung báo cáo tuần 1–5 VietMarket Map.md`. File này nằm trong `.gitignore` (chỉ có trên máy, **không được đưa lên GitHub**); nếu không có thì hỏi người dùng. Khi yêu cầu trong báo cáo và code khác nhau, báo cho người dùng thay vì tự chọn.
 - Theo dõi tiến độ từng mục báo cáo: [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md) (✅ đã làm, 🟡 một phần, ❌ chưa, 📝 việc của nhóm, ⛔ ngoài phạm vi; kèm mã nguồn và ảnh cần chụp). File này được push lên GitHub.
+- Tài liệu theo mảng: [research-hanoi.md](docs/research-hanoi.md) (kết quả, cách nạp lại dữ liệu), [market-services.md](docs/market-services.md) (gợi ý địa điểm, vùng phục vụ), [company-map.md](docs/company-map.md) (lớp công ty V/A/B/C/I/E…), [handoff-person-1.md](docs/handoff-person-1.md) (hợp đồng API cho giao diện), [data-sources.md](docs/data-sources.md) (nguồn, giấy phép).
 
 Người dùng và nhóm viết tiếng Việt: trả lời, comment, docstring, thông báo giao diện và commit message đều bằng tiếng Việt.
 
 ## Quy tắc bắt buộc
 
 - **Không tự chạy `git commit`, `git push` hay tạo/xóa nhánh.** Để thay đổi trong working tree; cuối câu trả lời viết sẵn lệnh `git add` / `git commit -m "..."` (message tiếng Việt, Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`) để người dùng tự chạy.
-- **Không bịa số liệu.** Chỗ `[ ]` trong báo cáo là số liệu nhóm phải đo thật. Dữ liệu demo/ước tính luôn phải gắn nhãn (`observation_status`: `observed` | `modeled` | `survey` | `demo`).
+- **Không bịa số liệu.** Chỗ `[ ]` trong báo cáo là số liệu nhóm phải đo thật. Dữ liệu demo/ước tính luôn phải gắn nhãn (`observation_status`: `observed` | `modeled` | `survey` | `demo` | `reference`; dân số hiện là `reference`, số tham chiếu theo đề án 2025).
+- **Bắt buộc dùng WeMap SDK/API cho phần bản đồ.** Tính năng bản đồ mới phải ưu tiên WeMap; chỗ WeMap không đáp ứng mới dùng dữ liệu OSM nội bộ và phải ghi rõ nguồn. Không gán nhãn WeMap cho kết quả từ OSM.
 - **Làm xong một việc thì cập nhật `docs/reports/mapping-bao-cao.md`** (trạng thái, mã nguồn, ngày "Cập nhật lần cuối") và đánh dấu mục tương ứng trong `PLAN.md`. Chỉ đánh ✅ khi code đã có và test qua.
-- **Không commit bí mật hay dữ liệu lớn:** `.env`, `data/raw/`, `data/processed/`. Token WeMap chỉ nằm trong `.env`.
+- **Không commit bí mật hay dữ liệu lớn:** `.env`, `data/raw/`, `data/processed/`, `data/exports/` (có danh bạ công ty nội bộ). Token WeMap chỉ nằm trong `.env`.
 
 ## Kiến trúc
 
@@ -29,12 +32,15 @@ backend/                    JSON API + dữ liệu. pyproject.toml, uv.lock, Doc
     main.py                 create_app(): gắn /api/v1 và /health (không có template, không có static)
     core/config.py          Settings (pydantic-settings, đọc env + ../.env, env_ignore_empty)
     db/session.py           pool psycopg; query()/query_one() trả list[dict]
-    repositories/           SQL PostGIS thuần (không ORM)
-    services/               nghiệp vụ; scoring.py là công thức điểm (thuần Python, test không cần DB)
+    repositories/           SQL PostGIS thuần (không ORM); nơi đặt SQL mới
+    services/               nghiệp vụ: scoring.py (điểm tab Xếp hạng, thuần Python), recommendations.py
+                            (gợi ý địa điểm), isochrones.py và offline_route.py (mạng đường OSM),
+                            studio*.py (Studio, PDF/Excel), wemap*.py (WeMap phía máy chủ, mặc định tắt)
     schemas/                Pydantic vào/ra của JSON API
     api/v1/endpoints/       JSON API /api/v1/*
-  pipelines/                ETL: extract/ → transform/ → load/; run.py là CLI
-  alembic/versions/         migration viết tay (SQL), bắt đầu từ 0001_initial.py
+  pipelines/                nạp dữ liệu Hà Nội: admin, hanoi_import, companies, company_map… (mỗi tệp một CLI);
+                            run.py + extract/ transform/ load/ là luồng OSM/WorldPop/demo cũ
+  alembic/versions/         migration viết tay (SQL), 0001 → 0012
   tests/                    unit/ (không DB) · integration/ (DB test) · fixtures/test_areas.geojson
                             (dữ liệu TỔNG HỢP) · seed.py (python -m tests.seed: tạo lại DB test)
 frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile riêng
@@ -42,26 +48,34 @@ frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile ri�
     main.py                 create_app(): router trang, /static, /health, xử lý BackendError
     config.py               BACKEND_URL, WEMAP_ACCESS_TOKEN
     api_client.py           BackendClient (httpx) gọi /api/v1 của backend; get_api() là dependency
-    routes.py               "/" + mảnh HTMX /ui/* + proxy GET /api/v1/* (cho map.js)
+    routes.py               "/", "/studio", mảnh HTMX /ui/*, proxy /api/v1/* theo danh sách cho phép
+                            (READ_ROUTES cho GET, ANALYSIS_ROUTES cho POST)
     ui.py                   hằng số giao diện, filter fmt
-    templates/              base.html, map.html, partials/*.html
-    static/js/map.js        JavaScript DUY NHẤT: điều khiển WeMap GL JS
+    templates/              base.html, map.html, studio.html, partials/*.html
+    static/js/              map.js (bản đồ WeMap, tab Vị trí), company-layers.js, road-layer.js,
+                            local-map.js (bản đồ SVG dự phòng), studio.js
     static/css/app.css
   tests/                    unit/ (backend giả) · integration/ + e2e/ (cần backend thật)
-data/                       raw/, processed/ (không commit); gắn vào backend tại /data
+data/                       raw/, processed/, exports/ (không commit); gắn vào backend tại /data
 ```
 
 Luồng: frontend gọi `/api/v1/meta` rồi render ba cột → `map.js` lấy GeoJSON từ `/api/v1/regions`, `/api/v1/pois` **của frontend** (proxy sang backend) → chọn địa bàn thì `map.js` gọi `htmx.ajax` nạp `/ui/regions/{geo_code}/profile` (frontend gọi backend, render partial). Xếp hạng là form HTMX `POST /ui/ranking` → backend `POST /api/v1/scoring/rank`.
 
-Schema hiện tại (0001): `sources`, `admin_units`, `pois`, `indicator_values`, materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (mọi truy vấn hồ sơ/xếp hạng đọc từ đây).
+Tab **Vị trí** (`partials/site_panel.html`): `/ui/recommendations`, `/ui/isochrones`, `/ui/route` trả partial kèm GeoJSON trong `data-geo`; `map.js` đọc sau `htmx:afterSwap` để vẽ. Điểm A là cửa hàng, B là điểm đi; điểm đổi thì xóa kết quả cũ. Tuyến ô tô gọi `wemapgl.weRoutingProvider` ngay trong trình duyệt, chỉ khi người dùng bấm.
+
+Không có token, hoặc WeMap lỗi 401/403/429/mạng: trang chuyển sang `/?map=local` dùng `local-map.js`. Lớp bản đồ mới phải chạy được ở cả hai chế độ hoặc báo rõ là không có.
+
+Schema (migration 0001–0012): `sources`, `admin_units`, `pois`, `indicator_values`, `road_segments`, `companies`, `company_locations`, `location_reviews`, `market_measurements`, `address_candidates`, `company_map_evidence`, `company_map_extension`, `company_guides`, `company_references`; materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (hồ sơ, xếp hạng xã/phường đọc từ đây). Vùng phục vụ và chỉ đường đọc `data/raw/hanoi_network.npz`, không đọc database.
+
+Có ba loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
 
 ## Quy ước code
 
-- **Chia lớp (backend):** endpoint chỉ nhận/trả theo `schemas/` và gọi `services/`; SQL chỉ nằm trong `repositories/`.
-- **Frontend chỉ hiển thị:** mọi số liệu lấy qua `api_client.py`. Cần thêm dữ liệu cho giao diện thì thêm/mở rộng endpoint ở backend (kèm schema), không chép hằng số nghiệp vụ sang frontend. Thêm endpoint mới thì thêm hàm tương ứng trong `BackendClient` và backend giả trong `frontend/tests/unit/test_routes.py`.
-- **Giao diện:** Python + Jinja2 + HTMX. Không thêm framework JS, không thêm file JS mới. `map.js` chỉ lo bản đồ, không chứa nghiệp vụ (không tính điểm, không đếm). Cập nhật tại chỗ dùng HTMX + `partials/`.
-- **WeMap GL JS** (`wemap-gl-js@0.0.4`, API kiểu Mapbox GL, biến toàn cục `wemapgl`) và **HTMX** (`2.0.4`) nạp từ unpkg với phiên bản cố định + SRI trong `base.html`. Đổi phiên bản thì tính lại hash SRI.
-- **Bản đồ:** source/layer thêm trong `ensureLayers()` sau sự kiện `style.load` (để còn sau khi đổi style bằng WeStyleSelector). Popup dùng `setDOMContent`, không dùng `setHTML` (tên quán từ dữ liệu mở). Tọa độ luôn `[kinh độ, vĩ độ]`.
+- **Chia lớp (backend):** endpoint chỉ nhận/trả dữ liệu và gọi `services/`; mã mới đặt SQL trong `repositories/`. Một số endpoint và service cũ còn gọi SQL hoặc khai báo Pydantic trực tiếp: giữ nguyên, không tách lại nếu không được yêu cầu.
+- **Frontend chỉ hiển thị:** mọi số liệu lấy qua `api_client.py`. Cần thêm dữ liệu cho giao diện thì thêm/mở rộng endpoint ở backend (kèm schema), không chép hằng số nghiệp vụ sang frontend. Thêm endpoint mới thì thêm hàm tương ứng trong `BackendClient` (dịch vụ phân tích dùng chung `analyze()`) và backend giả trong `frontend/tests/unit/test_routes.py`; nếu trình duyệt gọi thẳng thì thêm vào danh sách proxy.
+- **Giao diện:** Python + Jinja2 + HTMX. Không thêm framework JS, không thêm file JS ngoài 5 tệp hiện có. `map.js` chỉ lo bản đồ, không chứa nghiệp vụ (không tính điểm, không đếm). Cập nhật tại chỗ dùng HTMX + `partials/`.
+- **WeMap GL JS** (`wemap-gl-js@0.0.4`, API kiểu Mapbox GL, biến toàn cục `wemapgl`) và **HTMX** (`2.0.4`) nạp từ unpkg với phiên bản cố định + SRI trong `base.html` (HTMX, CSS của WeMap) và `map.html` (script WeMap, chỉ khi có token). Đổi phiên bản thì tính lại hash SRI.
+- **Bản đồ:** source/layer thêm trong `ensureLayers()` hoặc `ensureSiteLayers()` sau sự kiện `style.load` (để còn sau khi đổi nền bằng ô chọn `#wemap-style`). Popup dùng `setDOMContent`, không dùng `setHTML` (tên quán từ dữ liệu mở). Tọa độ luôn `[kinh độ, vĩ độ]`.
 - **Schema chỉ đổi qua migration mới** trong `backend/alembic/versions/` (viết tay, `op.execute` từng câu; có `downgrade`). Không dùng autogenerate, không sửa migration đã có.
 - **Đo khoảng cách/diện tích bằng `::geography`** để ra mét. Có chỉ mục GIST trên mọi cột `geom`.
 - Hiển thị số theo kiểu Việt Nam: filter `fmt` trong Jinja2, `Intl.NumberFormat("vi-VN")` trong `map.js`. Thiếu dữ liệu ghi "chưa có dữ liệu", không hiện 0.
@@ -73,20 +87,22 @@ Trong Docker (cách chính, Windows không cần `make`):
 
 ```bash
 docker compose up -d --build                             # db + backend (tự alembic upgrade head) + frontend
-docker compose exec backend python -m pipelines.run osm --probe
-docker compose exec backend python -m pipelines.run osm  # | worldpop | population-template | population | seed-demo
 docker compose exec backend alembic upgrade head
 docker compose exec backend ruff check . && docker compose exec frontend ruff check .
-docker compose exec backend mypy && docker compose exec frontend mypy
+docker compose exec backend mypy --cache-dir=/tmp/mypy && docker compose exec frontend mypy --cache-dir=/tmp/mypy
 docker compose exec db createdb -U vmm vmm_test          # một lần
 docker compose exec -e TEST_DATABASE_URL=postgresql://vmm:vmm@db:5432/vmm_test backend pytest
 docker compose exec frontend pytest -m "not backend"
 ```
 
+Nạp dữ liệu Hà Nội (cần gói dữ liệu nội bộ trong `data/`, không có trên GitHub). Thứ tự: `pipelines.admin --apply` → `hanoi_import` → `companies` → `candidates` → `company_map` (thêm `--extension` cho lớp E) → `company_guides` → `company_references` → `secondary`. Lệnh đầy đủ kèm tham số ở [research-hanoi.md](docs/research-hanoi.md#tái-lập-và-nghiệm-thu). Kiểm tra sau khi nạp: `docker compose exec backend python -m tests.accept_hanoi`.
+
+**Không chạy `pipelines.run osm` trên database chính.** Đó là luồng cũ: mặc định `admin_level=8` sai với Hà Nội (cấp xã/phường là 6), và nó ghi ranh giới OSM vào chung bảng với địa giới chính thức, sau đó `pipelines.admin` sẽ từ chối nạp. `seed-demo` cũng chỉ dùng cho database thử.
+
 Trên máy (cần uv; chạy trong từng thư mục `backend/`, `frontend/`, mỗi bên một `.venv`):
 - backend: `uv sync`, `uv run pytest tests/unit`, `TEST_DATABASE_URL=postgresql://vmm:vmm@localhost:5433/vmm_test uv run pytest` (db publish ở cổng **5433**).
 - frontend với backend thật: trong `backend/` chạy `TEST_DATABASE_URL=... uv run python -m tests.seed` rồi `DATABASE_URL=<vmm_test> uv run uvicorn app.main:app --port 8001`; trong `frontend/` chạy `uv run playwright install chromium` (một lần) và `TEST_BACKEND_URL=http://127.0.0.1:8001 uv run pytest`.
-- `Makefile` có lệnh tắt: `make up | seed | test | e2e | lint | typecheck`.
+- `Makefile` có lệnh tắt: `make up | test | e2e | lint | typecheck`. Không dùng `make seed` và `make demo` trên database chính: chúng gọi `pipelines.run osm` và `seed-demo`.
 
 Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan trước khi báo xong. Đổi giao diện thì chạy thêm test frontend với backend thật (gồm e2e).
 
@@ -94,7 +110,8 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 
 - Backend: `TEST_DATABASE_URL` phải trỏ tới database **riêng** (`vmm_test`): `tests/seed.py` (fixture `db_url` gọi) chạy `alembic downgrade base` → `upgrade head` rồi nạp `tests/fixtures/test_areas.geojson`, tức là xóa sạch database đó. Không đặt biến thì test `db` tự bỏ qua.
 - Frontend: unit test thay backend bằng `httpx.MockTransport` (override `get_api`). Test đánh dấu `backend` (integration, e2e) cần `TEST_BACKEND_URL` trỏ tới backend đang chạy trên DB đã seed; không đặt thì tự bỏ qua.
-- Test chạy với `WEMAP_ACCESS_TOKEN=""`: trang ở chế độ "chưa có token", không nạp SDK WeMap. Vì vậy e2e chỉ kiểm tra phần HTMX và `map.js` ngoài bản đồ; phần bản đồ phải thử tay với token thật.
+- Test chạy với `WEMAP_ACCESS_TOKEN=""`: trang dùng bản đồ nội bộ, không nạp SDK WeMap. Vì vậy e2e kiểm tra HTMX và bản đồ nội bộ; phần bản đồ WeMap phải thử tay với token thật, bằng Chrome có cửa sổ.
+- Chạy test frontend trên máy có `.env` chứa token thật thì vài test sai, vì `env_ignore_empty` bỏ qua biến rỗng và đọc token từ `../.env`. Chạy unit test trong Docker, hoặc chạy từ bản sao không có `.env`.
 - Thêm dữ liệu mẫu thì sửa `backend/tests/fixtures/test_areas.geojson` và cập nhật số đếm trong `backend/tests/integration/` và `frontend/tests/integration/`, `frontend/tests/e2e/`.
 
 ## Bẫy đã gặp
@@ -106,5 +123,10 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 - Cổng 8000 có thể bị dự án khác trên máy chiếm; đặt `BACKEND_PORT` (và `FRONTEND_PORT` nếu cần) trong `.env` thay vì dừng container của dự án khác.
 - Console Windows dùng bảng mã cp125x: script in tiếng Việt ra màn hình phải `sys.stdout.reconfigure(encoding="utf-8")` (xem `backend/tests/seed.py`).
 - HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`).
-- WeMap GL JS 0.0.4 không có hàm `reverseGeocode` trong bundle; reverse geocoding (tuần 4) có thể phải gọi API WeMap trực tiếp.
+- WeMap GL JS 0.0.4 không có hàm tên `reverseGeocode`; tra ngược địa chỉ dùng `weGeoCoderProvider(...).reverse([lng, lat], …)`.
+- Route API v2 của WeMap chỉ nhận `profile=car` (thử 25/12/2026); `foot`, `motorcycle` trả 400 "Available profiles: [car]" dù tài liệu WeMap có ghi. Đi bộ và xe máy dùng mạng OSM nội bộ.
+- `WeGeocoder` tự gọi WeMap ở mỗi cú bấm lên bản đồ và mở thẻ che bản đồ: chế độ chấm điểm hoặc vẽ mới phải nằm trong `busy()` và gọi `syncGeocoder()`.
+- Chrome headless bị WeMap chặn (403, lỗi CORS), không phải lỗi token hay code. Kiểm tra bằng Chrome có cửa sổ; không giả mạo user agent.
+- Không ghi lỗi gốc của WeMap ra trang, console hay log: URL trong lỗi có thể chứa token.
+- `mypy` trong Docker trên Windows báo "Bus error" khi ghi cache vào thư mục gắn từ máy: thêm `--cache-dir=/tmp/mypy`.
 - Chuẩn hóa min-max với ít khu vực luôn đẩy giá trị về 0 và 1; viết test xếp hạng cần ít nhất 3 khu.
