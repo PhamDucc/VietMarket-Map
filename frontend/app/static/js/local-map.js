@@ -142,6 +142,21 @@ window.localCompanyMap = (selectArea) => {
       if (d) group.append(node("path", { d, stroke: color, "stroke-linecap": "round" }));
     }
   }
+  // Kết quả phân tích vị trí: vùng phục vụ, tuyến đường, điểm gợi ý và hai điểm A, B.
+  function sites(zones, route, colors, spots, points) {
+    const group = get("local-sites");
+    group.replaceChildren();
+    for (const { geometry: g, properties: p } of zones.features) {
+      const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+      group.append(node("path", { d: rings.map((r) => line(r) + "Z").join(""), fill: colors[p.minutes],
+        "fill-opacity": 0.35, "fill-rule": "evenodd", stroke: colors[p.minutes], "stroke-width": 1.5 }));
+    }
+    for (const { geometry: g } of route.features)
+      group.append(node("path", { d: line(g.coordinates), stroke: "#6d28d9", "stroke-width": 4 }));
+    for (const [at, stroke] of [...spots.map((at) => [at, "#1f2a30"]), [points.a, "#b3261e"], [points.b, "#1b6e3c"]])
+      if (at) group.append(node("path", { d: "M" + project(at).join(",") + "h0.01", stroke,
+        "stroke-width": 13, "stroke-linecap": "round" }));
+  }
   window.installLocalCompanyLayers((features, routes, segments, sites, code, fill) => {
     popup.hidden = true;
     showGroup = fill;
@@ -168,5 +183,5 @@ window.localCompanyMap = (selectArea) => {
       fit(code);
     }
   });
-  return { areas, highlight, pois, fit };
+  return { areas, highlight, pois, sites, fit };
 };

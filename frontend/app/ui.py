@@ -45,6 +45,14 @@ CATS: list[dict[str, str]] = [
     {"id": "retail", "label": "Bán lẻ", "color": "#167F95"},
     {"id": "market", "label": "Chợ", "color": "#8F581A"},
 ]
+# Ngành có thể mở cửa hàng; trạm xe, trường, chợ, văn phòng chỉ là điểm hút khách
+SITE_CATS: list[dict[str, str]] = [
+    {"id": "cafe", "label": "Cà phê"},
+    {"id": "food", "label": "Ăn uống"},
+    {"id": "retail", "label": "Bán lẻ"},
+    {"id": "finance", "label": "Tài chính"},
+    {"id": "health", "label": "Y tế"},
+]
 CAT_LABELS = {c["id"]: c["label"] for c in CATS}
 
 _STATUS = {

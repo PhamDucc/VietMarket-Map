@@ -1,0 +1,9 @@
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% else %}
+<div data-geo='{{ line | tojson }}'>
+  <p><strong>{{ (r.distance_m / 1000) | fmt(2) }} km · khoảng {{ [1, (r.duration_s / 60) | round | int] | max }} phút</strong>
+    {{ "đi bộ" if r.mode == "walk" else "xe máy" }}</p>
+  <p class="hint">Nguồn: {{ "WeMap" if r.source == "wemap" else "mạng đường OSM nội bộ, không phải WeMap" }}. {{ r.note }} {{ r.attribution }}</p>
+</div>
+{% endif %}

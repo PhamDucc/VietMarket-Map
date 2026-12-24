@@ -150,6 +150,7 @@
         </div>
         <svg role="img" aria-label="Địa giới và các điểm doanh nghiệp theo lớp đang bật">
           <g id="local-areas" fill-rule="evenodd"></g>
+          <g id="local-sites" fill="none"></g>
           <g id="local-roads" fill="none"></g>
           <g id="local-pois"></g>
           <g id="local-lines" fill="none"></g>
@@ -170,9 +171,11 @@
   <aside class="panel right" aria-label="Hồ sơ và xếp hạng">
     <input type="radio" name="tab" id="tab-profile" class="tab-input" checked>
     <input type="radio" name="tab" id="tab-rank" class="tab-input">
+    <input type="radio" name="tab" id="tab-site" class="tab-input">
     <div class="tabs" role="tablist">
       <label for="tab-profile" role="tab">Hồ sơ khu vực</label>
       <label for="tab-rank" role="tab">Xếp hạng</label>
+      <label for="tab-site" role="tab">Vị trí</label>
     </div>
 
     <div class="tab-panel" id="panel-profile">
@@ -198,6 +201,10 @@
         <input type="hidden" name="selected" id="selected-code" value="">
         <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm...</p></div>
       </form>
+    </div>
+
+    <div class="tab-panel" id="panel-site">
+      {% include "partials/site_panel.html" %}
     </div>
   </aside>
 </div>

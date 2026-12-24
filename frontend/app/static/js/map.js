@@ -13,6 +13,7 @@
   const EMPTY = { type: "FeatureCollection", features: [] };
   const RAMP = ["#F3E9DC", "#E2C9A6", "#C79A6A", "#9C6639", "#5E3416"];
   const NO_DATA = "#E3E7E8";
+  const ZONE_COLORS = { 5: "#0b4f8a", 10: "#3b82c4", 15: "#8fbbe3" };
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -32,6 +33,13 @@
     draft: [],
     closed: false,
     fitted: false,        // chỉ tự canh khung bản đồ theo dữ liệu một lần
+    picking: null,        // "a" | "b" khi đang chờ người dùng chấm điểm
+    points: { a: null, b: null },  // A: cửa hàng, B: điểm đi; [kinh độ, vĩ độ]
+    markers: { a: null, b: null, sites: [] },
+    zones: EMPTY,
+    route: EMPTY,
+    geocoder: null,       // điều khiển WeGeocoder của WeMap SDK
+    routeRun: 0,          // bỏ kết quả chỉ đường về muộn sau khi điểm đã đổi
   };
 
   // ---------- tiện ích ----------
@@ -178,6 +186,24 @@
     }
   }
 
+  function ensureSiteLayers(map) {
+    if (map.getSource("site-zones")) return;
+    map.addSource("site-zones", { type: "geojson", data: state.zones });
+    map.addSource("site-route", { type: "geojson", data: state.route });
+    const color = ["match", ["get", "minutes"], ...Object.entries(ZONE_COLORS).flatMap(([m, c]) => [Number(m), c]),
+      "#64748B"];
+    map.addLayer({ id: "site-zones-fill", type: "fill", source: "site-zones",
+      paint: { "fill-color": color, "fill-opacity": 0.35 } }, "pois-circle");
+    map.addLayer({ id: "site-zones-line", type: "line", source: "site-zones",
+      paint: { "line-color": color, "line-width": 2 } }, "pois-circle");
+    map.addLayer({ id: "site-route-casing", type: "line", source: "site-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#FFFFFF", "line-width": 9 } });
+    map.addLayer({ id: "site-route", type: "line", source: "site-route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#6D28D9", "line-width": 5 } });
+  }
+
   function updateAreas() {
     const { fc, missing } = areasWithValue();
     renderLegend(missing);
@@ -237,8 +263,10 @@
     updatePaint();
     const sel = $("#selected-code");
     if (sel) sel.value = code;
+    showWard(code);
+    // Đang làm ở tab Vị trí thì giữ nguyên tab, chỉ đổi xã/phường của form gợi ý
     const tab = $("#tab-profile");
-    if (tab) tab.checked = true;
+    if (tab && !$("#tab-site")?.checked) tab.checked = true;
     if (window.htmx) {
       htmx.ajax("GET", "/ui/regions/" + encodeURIComponent(code) + "/profile", { target: "#profile" });
     }
@@ -253,6 +281,231 @@
     }
   }
 
+  // ---------- phân tích vị trí: gợi ý địa điểm, vùng phục vụ, chỉ đường ----------
+  const busy = () => state.drawing || Boolean(state.picking);
+
+  /** WeGeocoder tra ngược địa chỉ ở mỗi cú bấm: ẩn nó khi đang chấm điểm để khỏi che bản đồ và tốn lượt gọi. */
+  function syncGeocoder() {
+    if (!state.geocoder) return;
+    if (busy()) {
+      state.geocoder.clear();
+      state.geocoder.hide();
+    } else {
+      // Chờ cú bấm hiện tại đi hết các hàm xử lý rồi mới hiện lại
+      setTimeout(() => { if (!busy()) state.geocoder.show(); }, 0);
+    }
+  }
+
+  function showWard(code) {
+    const input = $("#site-ward");
+    if (!input) return;
+    const area = state.areas?.features.find((f) => f.properties.geo_code === code);
+    input.value = code || "";
+    $("#site-ward-name").textContent = code ? area?.properties.name || code : "chưa chọn";
+  }
+
+  function updateSiteLayers() {
+    state.local?.sites(state.zones, state.route, ZONE_COLORS,
+      state.markers.sites.map((s) => s.at), state.points);
+    if (!state.ready) return;
+    state.map.getSource("site-zones")?.setData(state.zones);
+    state.map.getSource("site-route")?.setData(state.route);
+  }
+
+  function clearRoute() {
+    state.routeRun++;
+    state.route = EMPTY;
+    $("#site-route").replaceChildren();
+    $("#site-route-form").removeAttribute("aria-busy");
+  }
+
+  function clearZones() {
+    htmx.trigger("#site-zones-form", "htmx:abort");
+    state.zones = EMPTY;
+    $("#site-zones").replaceChildren();
+  }
+
+  function setPicking(which) {
+    state.picking = which;
+    $$("[data-pick]").forEach((b) => {
+      b.textContent = b.dataset.pick === which ? "Bỏ chọn" : "Chọn trên bản đồ";
+    });
+    if (which) $("#site-hint").textContent = "Bấm lên bản đồ để đặt điểm " + which.toUpperCase() + ".";
+    else if (state.map) $("#site-hint").textContent = "Kéo điểm A, B trên bản đồ để chỉnh vị trí.";
+    if (state.map) state.map.getCanvas().style.cursor = busy() ? "crosshair" : "";
+    syncGeocoder();
+  }
+
+  function pin(text, kind) {
+    const el = document.createElement("div");
+    el.className = "site-pin " + kind;
+    el.textContent = text;
+    return el;
+  }
+
+  /** Đặt điểm A hoặc B (null để xóa). Điểm đổi thì kết quả cũ không còn đúng, nên xóa luôn. */
+  function setPoint(which, at) {
+    state.points[which] = at && at.map((v) => Number(v.toFixed(6)));
+    const p = state.points[which];
+    $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
+    if (which === "a") {
+      $("#site-lng").value = p ? p[0] : "";
+      $("#site-lat").value = p ? p[1] : "";
+      clearZones();
+    }
+    clearRoute();
+    if (state.map) {
+      let marker = state.markers[which];
+      if (!p) {
+        marker?.remove();
+        state.markers[which] = null;
+      } else if (marker) {
+        marker.setLngLat(p);
+      } else {
+        const el = pin(which.toUpperCase(), which);
+        el.title = which === "a" ? "Cửa hàng (kéo để chỉnh)" : "Điểm đi (kéo để chỉnh)";
+        el.addEventListener("click", (e) => { if (!busy()) e.stopPropagation(); });
+        marker = new window.wemapgl.Marker({ element: el, draggable: true }).setLngLat(p).addTo(state.map);
+        marker.on("dragend", () => setPoint(which, marker.getLngLat().toArray()));
+        state.markers[which] = marker;
+      }
+    }
+    updateSiteLayers();
+  }
+
+  function fitSites(coords) {
+    const b = bboxOf({ features: [{ geometry: { coordinates: coords } }] });
+    if (b && state.map) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 60, maxZoom: 16 });
+  }
+
+  /** Đánh số các điểm gợi ý vừa được HTMX nạp vào danh sách. */
+  function drawSites() {
+    state.markers.sites.forEach((s) => s.marker?.remove());
+    state.markers.sites = $$("#site-recs [data-site]").map((li) => {
+      const at = [Number(li.dataset.lng), Number(li.dataset.lat)];
+      let marker = null;
+      if (state.map) {
+        const el = pin(li.dataset.rank, "site");
+        el.title = "Bấm để đặt làm cửa hàng (A)";
+        el.addEventListener("click", (e) => {
+          if (busy()) return;
+          e.stopPropagation();
+          setPoint("a", at);
+        });
+        marker = new window.wemapgl.Marker({ element: el }).setLngLat(at).addTo(state.map);
+      }
+      return { at, marker };
+    });
+    updateSiteLayers();
+    if (state.markers.sites.length) fitSites(state.markers.sites.map((s) => s.at));
+  }
+
+  function readGeo(selector) {
+    const el = $(selector + " [data-geo]");
+    return el ? JSON.parse(el.dataset.geo) : EMPTY;
+  }
+
+  function showRoute(fc) {
+    state.route = fc;
+    updateSiteLayers();
+    if (fc.features.length) fitSites(fc.features.map((f) => f.geometry.coordinates));
+  }
+
+  /** Tuyến ô tô: gọi Route API v2 qua provider của WeMap SDK, chỉ khi người dùng bấm. */
+  async function wemapRoute(from, to) {
+    const run = ++state.routeRun;
+    const form = $("#site-route-form"), out = $("#site-route");
+    const line = (text, cls) => {
+      const p = document.createElement("p");
+      p.className = cls || "";
+      p.textContent = text;
+      return p;
+    };
+    form.setAttribute("aria-busy", "true");
+    out.replaceChildren(line("Đang hỏi WeMap…", "hint"));
+    try {
+      const provider = window.wemapgl.weRoutingProvider({ version: 2, apiKey: CFG.wemapToken });
+      const [best] = await provider.getRoute([from, to], { profile: "driving", language: "vi" });
+      if (run !== state.routeRun) return;
+      const minutes = Math.max(1, Math.round(best.duration / 60));
+      const list = document.createElement("ol");
+      list.className = "site-steps";
+      best.steps.forEach((s) => {
+        const li = document.createElement("li");
+        li.textContent = s.instruction + (s.distance ? " (" + fmt(s.distance) + " m)" : "");
+        list.append(li);
+      });
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Chỉ dẫn từng chặng (" + best.steps.length + ")";
+      details.append(summary, list);
+      const head = document.createElement("strong");
+      head.textContent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(best.distance / 1000)
+        + " km · khoảng " + fmt(minutes) + " phút ô tô";
+      out.replaceChildren(head, details, line("Nguồn: WeMap Route API. © WeMap · © OpenStreetMap contributors", "hint"));
+      showRoute({ type: "FeatureCollection",
+        features: [{ type: "Feature", properties: {}, geometry: best.geometry }] });
+    } catch {
+      // Không ghi lỗi gốc ra trang hay console: URL trong lỗi có thể chứa khóa.
+      if (run !== state.routeRun) return;
+      out.replaceChildren(line("WeMap chưa trả được tuyến. Thử lại, hoặc chọn đi bộ, xe máy trên mạng OSM nội bộ.", "error"));
+    } finally {
+      if (run === state.routeRun) form.removeAttribute("aria-busy");
+    }
+  }
+
+  function bindSites() {
+    if (!$("#panel-site")) return;
+    $$("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      if (state.drawing) clearDraw();
+      setPicking(state.picking === b.dataset.pick ? null : b.dataset.pick);
+    }));
+    $("#site-clear").addEventListener("click", () => {
+      setPicking(null);
+      htmx.trigger("#site-recs-form", "htmx:abort");
+      $("#site-recs").replaceChildren();
+      drawSites();
+      setPoint("a", null);
+      setPoint("b", null);
+    });
+    $("#site-recs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-use]");
+      const li = btn?.closest("[data-site]");
+      if (li) setPoint(btn.dataset.use, [Number(li.dataset.lng), Number(li.dataset.lat)]);
+    });
+    $("#site-route-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const { a, b } = state.points;
+      clearRoute();
+      updateSiteLayers();
+      if (!a || !b) {
+        const p = document.createElement("p");
+        p.className = "error";
+        p.textContent = "Chọn cả cửa hàng (A) và điểm đi (B) trước.";
+        $("#site-route").replaceChildren(p);
+        return;
+      }
+      const mode = $("#site-route-mode").value;
+      if (mode === "car") { wemapRoute(b, a); return; }
+      // Mỗi lượt một khung riêng: phản hồi cũ về muộn sẽ rơi vào khung đã bị gỡ khỏi trang.
+      const slot = document.createElement("div");
+      slot.className = "site-route-slot";
+      slot.textContent = "Đang tìm tuyến…";
+      $("#site-route").replaceChildren(slot);
+      htmx.ajax("POST", "/ui/route", { target: slot, source: slot,
+        values: { origin: b.join(","), destination: a.join(","), mode } });
+    });
+    document.body.addEventListener("htmx:afterSwap", (e) => {
+      const t = e.detail.target;
+      if (t.id === "site-recs") drawSites();
+      else if (t.id === "site-zones") {
+        state.zones = readGeo("#site-zones");
+        updateSiteLayers();
+        if (state.zones.features.length) fitSites(state.zones.features.map((f) => f.geometry.coordinates));
+      } else if (t.classList.contains("site-route-slot") && t.isConnected) showRoute(readGeo("#site-route"));
+    });
+  }
+
   // ---------- vẽ vùng khảo sát ----------
   function renderDrawButtons() {
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
@@ -263,8 +516,9 @@
     finish.textContent = "Hoàn tất (" + state.draft.length + " điểm)";
     clear.hidden = !(state.drawing || state.closed);
     if (state.map) {
-      state.map.getCanvas().style.cursor = state.drawing ? "crosshair" : "";
+      state.map.getCanvas().style.cursor = busy() ? "crosshair" : "";
       if (state.drawing) state.map.doubleClickZoom.disable(); else state.map.doubleClickZoom.enable();
+      syncGeocoder();
     }
   }
 
@@ -383,16 +637,26 @@
       $("#sdk-status").textContent = "Đã nạp kiểu nền WeMap.";
       if (!geocoderAdded) {
         try {
-          map.addControl(new gl.WeGeocoder({
+          const geocoder = new gl.WeGeocoder({
             provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
             placeholder: "Tìm địa chỉ...",
-          }), "top-left");
+          });
+          map.addControl(geocoder, "top-left");
           geocoderAdded = true;
+          state.geocoder = geocoder;
+          syncGeocoder();
+          // Menu chuột phải của WeMap: "Đường đi từ đây" đặt điểm B, "Đường đi tới đây" đặt điểm A
+          for (const [name, which] of [["directions:from", "b"], ["directions:to", "a"]])
+            geocoder.on(name, (ev) => {
+              $("#tab-site").checked = true;
+              setPoint(which, ev.lngLat);
+            });
         } catch {
           $("#sdk-status").textContent += " Tìm kiếm WeMap chưa sẵn sàng.";
         }
       }
       ensureLayers(map);
+      ensureSiteLayers(map);
       if (!map.getSource("hanoi-streets")) {
         map.addSource("hanoi-streets", { type: "geojson", data: roads });
         map.addLayer({ id: "hanoi-streets", type: "line", source: "hanoi-streets",
@@ -408,11 +672,11 @@
       fitToData();
     });
 
-    const companyHit = window.installCompanyLayers(map, gl, () => state.drawing, () => state.ready);
+    const companyHit = window.installCompanyLayers(map, gl, busy, () => state.ready);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
     map.on("mousemove", "areas-fill", (e) => {
-      if (state.drawing) return;
+      if (busy()) return;
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
       const div = document.createElement("div");
@@ -421,15 +685,21 @@
       popup.setLngLat(e.lngLat).setDOMContent(div).addTo(map);
     });
     map.on("mouseleave", "areas-fill", () => {
-      map.getCanvas().style.cursor = state.drawing ? "crosshair" : "";
+      map.getCanvas().style.cursor = busy() ? "crosshair" : "";
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-      if (state.drawing || companyHit(e.point)) return;
+      if (busy() || companyHit(e.point)) return;
       const f = e.features && e.features[0];
       if (f) selectArea(f.properties.geo_code);
     });
     map.on("click", (e) => {
+      if (state.picking) {
+        const which = state.picking;
+        setPicking(null);
+        setPoint(which, [e.lngLat.lng, e.lngLat.lat]);
+        return;
+      }
       if (!state.drawing) return;
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);
       updateDraw(); renderDrawButtons();
@@ -450,7 +720,7 @@
       }));
 
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
-    if (start) start.addEventListener("click", () => { clearDraw(); state.drawing = true; renderDrawButtons(); });
+    if (start) start.addEventListener("click", () => { clearDraw(); setPicking(null); state.drawing = true; renderDrawButtons(); });
     if (finish) finish.addEventListener("click", finishDraw);
     if (clear) clear.addEventListener("click", clearDraw);
 
@@ -517,6 +787,7 @@
       function resetCity() {
         picker.selectedIndex = 0;
         state.selected = null;
+        showWard("");
         changeLevel();
         state.local?.fit("");
       }
@@ -530,7 +801,7 @@
           changeLevel();
         }
         if (code) selectArea(code);
-        else { state.selected = null; updatePaint(); }
+        else { state.selected = null; showWard(""); updatePaint(); }
         state.local?.fit(code);
         if (state.ready) {
           const b = bboxOf({ features: state.areas.features.filter(f => !code || f.properties.geo_code === code) });
@@ -546,6 +817,7 @@
   }
 
   bindControls();
+  bindSites();
   initMap();
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
