@@ -217,7 +217,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`.
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
-- [ ] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả.
+- [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
 - [ ] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển".
 
 ### 3.8 Khảo sát khách hàng (Tú) ⭐
@@ -271,7 +271,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Ghi phiên bản SDK WeMap GL JS trên CDN đã kiểm tra.
 
 ### 4.6 WeRouting trong hồ sơ vị trí (Tú) ⭐
-- [ ] Thêm control `WeRouting` profile `foot` trong `map.js`.
+- [x] Chỉ đường bằng WeMap trong `map.js`: dùng `weRoutingProvider` (Route API v2), tuyến ô tô. Đi bộ và xe máy dùng mạng OSM nội bộ, có ghi rõ nguồn, vì WeMap chưa mở profile `foot`.
 - [ ] Hồ sơ vị trí liệt kê 3 điểm hút khách gần nhất; bấm → điểm đầu = điểm hút khách, điểm cuối = Marker. Ghi rõ đặt được bằng mã hay phải chọn trên control.
 - [ ] Ghi chú S vẫn dùng bán kính đường thẳng vì giới hạn API.
 
@@ -296,7 +296,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Trọng số cạnh tranh = 0 → thứ hạng đổi.
 - [ ] Đếm trong vùng khớp đếm tay.
 - [ ] Marker: số quán 400 m khớp đếm tay.
-- [ ] WeRouting vẽ được tuyến đi bộ.
+- [ ] WeRouting vẽ được tuyến đi bộ. *(WeMap chưa hỗ trợ `foot`; tuyến ô tô qua WeMap và tuyến đi bộ qua OSM đã vẽ được.)*
 - [ ] Cụm tách đúng, tổng số điểm không đổi (zoom 11 → 15).
 - [ ] Đổi style không mất lớp.
 - [ ] Nhãn ước tính/thiếu dữ liệu hiện rõ.
