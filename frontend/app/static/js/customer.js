@@ -20,6 +20,40 @@ window.customerResearch = (() => {
     return row;
   }
   let research,detail;
+  function orders(t){
+    id("transactions").hidden=!t;
+    if(!t)return;
+    const panel=id("receipts");
+    panel.replaceChildren(node("p",t.scope),source("Mẫu hóa đơn",t.receipt_url));
+    const list=node("div",null,"cr-list");
+    const pick=id("basket");
+    pick.replaceChildren();
+    t.baskets.forEach((r,i)=>{
+      const item=node("article");
+      item.append(node("strong",r.label),node("p",format(r.share_pct)+"% số đơn"),node("p",format(r.mean_vnd)+" đ/hóa đơn"));
+      list.append(item);
+      pick.add(new Option(r.label,String(i)));
+    });
+    panel.append(list,source("Cơ cấu và giá trị hóa đơn · tr. 11–12",t.basket_url),
+      node("p","Chi tiêu trung bình mỗi khách "+format(t.per_guest_vnd)+" đ · "+format(t.promotion_pct)+"% giao dịch dùng ưu đãi."),
+      source("Chi tiêu và ưu đãi · tr. 9",t.summary_url),node("p",t.limits,"cr-note"));
+    pick.onchange=()=>{
+      const r=t.baskets[Number(pick.value)], base=t.baskets[0];
+      const delta=r.mean_vnd-base.mean_vnd;
+      id("basket-result").textContent=r.label+" · "+format(r.share_pct)+"% số đơn. "+
+        (delta?"Trung bình "+(delta>0?"cao":"thấp")+" hơn đơn chỉ đồ uống "+format(Math.abs(delta))+" đ.":"Dùng làm mốc so sánh.");
+    };
+    pick.value="1";pick.onchange();
+    const local=id("delivery");
+    local.replaceChildren(node("h4","Đơn giao hàng tại Hà Nội · GoFood"));
+    for(const row of t.delivery){
+      const p=node("p");
+      p.append(source(row.publisher+" · "+row.period,row.url),node("br"),node("span",row.findings));
+      local.append(p);
+    }
+    local.append(node("p",t.delivery_limit,"cr-note"),
+      node("strong","Gợi ý thử nghiệm · Giữ lựa chọn mua lẻ, cho phép thêm món ăn và đối chiếu cả đối thủ bán trà khi xem thị trường giao hàng."));
+  }
   function overview(data,stats,wards){
     research=data;
     if(!data)return;
@@ -30,6 +64,7 @@ window.customerResearch = (() => {
         " bản ghi, trong đó "+format(stats.uncertain)+" cần đối chiếu."+
         (missing.length?" Chưa ghi nhận ở "+missing.join(", ")+". Thiếu điểm không đồng nghĩa với thiếu đối thủ.":"");
     }
+    orders(data.transactions);
     const {reviews:r,validation:v}=data;
     const panel=id("reviews");
     panel.replaceChildren(node("h4","Khách chấm điểm gì?"),

@@ -14,6 +14,7 @@ from pipelines.customer_choices import choices
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
 from pipelines.customer_reviews import reviews
+from pipelines.customer_transactions import transactions
 from pipelines.customer_validation import validate
 
 router = APIRouter(prefix="/coffee", tags=["coffee"])
@@ -30,6 +31,7 @@ def study():
         stability=data["stability"],
         comparison=compare(data["stability"]),
         research=dict(
+            transactions=transactions(),
             scenarios=choices(data["wards"]),
             chains=chain_check(data["wards"], data["points"]),
             evidence=evidence(),
