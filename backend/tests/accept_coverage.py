@@ -45,11 +45,33 @@ def main() -> None:
     assert results["approved"].keys() <= results["numbered"].keys() <= all_sites.keys()
     assert len({(v["lon"], v["lat"]) for v in results["numbered"].values()}) == quality["numbered_positions"]
     extra = results["additional"]
+    if report.get("improved"):
+        assert results["improved"].keys() <= results["numbered"].keys()
+        assert all(not r["verified"] and 0 <= r["shift_m"] <= 100 for r in results["improved"].values())
+        assert sum(report["partition"].values()) == report["active"]
+        assert report["partition"]["mapped"] == report["display"]
     if "proximity" in results:
         assert results["proximity"].keys() == {
             k
             for k, v in extra.items()
-            if v["method"] in {"village", "corridor", "bracket", "nearby", "junction"}
+            if v["method"]
+            in {
+                "village",
+                "corridor",
+                "bracket",
+                "nearby",
+                "junction",
+                "linear",
+                "street_cluster",
+                "lane_cluster",
+                "sequence",
+                "settlement",
+                "project",
+                "frontage",
+                "local_road",
+                "parent",
+                "adjacent",
+            }
         }
     assert all(not r["verified"] for r in extra.values())
     assert not results["numbered"].keys() & results.get("proximity", {}).keys()
@@ -66,7 +88,9 @@ def main() -> None:
         and report["display"] == len(all_sites)
     )
     assert not (base.keys() & extra.keys()) and base.keys() | extra.keys() == all_sites.keys()
-    assert refs.keys() <= base.keys() and all(base[k]["method"] in "FGQNZLT" for k in refs)
+    assert refs.keys() <= base.keys() and all(
+        (base[k].get("previous_method") or base[k]["method"]) in "FGQNZLT" for k in refs
+    )
     assert sum(r["verified"] for r in all_sites.values()) == report["verified"]
     assert all(
         not x["verified"] and x["source_id"] and 0 < x["score"] <= 1
