@@ -43,10 +43,25 @@ def build(root: Path = DATA_DIR):
                 for r in raw:
                     original = registrations.get(r["id"])
                     if original and original["ten"] == r["name"] and original["dia_chi"] == r["address"]:
-                        r["registration"] = original["ma_so"]
+                        r["registration"] = original["ma_so"].replace("-", "").strip()
             keep, aliases = dedup(raw)
-            db.execute("create table aliases(original text primary key, representative text)")
-            db.executemany("insert into aliases values(?,?)", aliases)
+            by_id = {r["id"]: r for r in raw}
+            db.execute("create table aliases(original text primary key, representative text, basis text)")
+            db.executemany(
+                "insert into aliases values(?,?,?)",
+                [
+                    (
+                        i,
+                        j,
+                        "display_only"
+                        if by_id[i].get("registration") == ""
+                        else "registration"
+                        if by_id[i].get("registration")
+                        else "poi_match",
+                    )
+                    for i, j in aliases
+                ],
+            )
             db.execute("create table suggestions(site_id text primary key,poi_id text,reason text)")
             db.executemany("insert into suggestions values(?,?,?)", links)
             db.execute(
@@ -54,18 +69,21 @@ def build(root: Path = DATA_DIR):
             )
             counts: Counter[tuple[str, str]] = Counter()
             for r in keep:
-                sector = r["layer"] if r["layer"] in {"food", "retail"} else "business"
+                sector = r.get("specific", r["layer"] if r["layer"] in {"food", "retail"} else "business")
+                specific = r.get("specific_label", r)
                 label = (
-                    food_label(r["subtype"])
+                    food_label(specific["subtype"])
                     if sector == "food"
-                    else retail_label(r["category"])
+                    else retail_label(specific["category"])
                     if sector == "retail"
                     else kind(r)
                 )
-                r["subtype"] = label + " · " + (r["subtype"] or "")
+                r["subtype"] = label + (" · " + r["subtype"] if r["subtype"] else "")
                 r["search"] += " " + fold(r["subtype"])
                 r["sector"] = sector
-                counts[r["ward"], sector] += 1
+                if sector not in ("food", "retail", "business"):
+                    raise ValueError("Unknown sector")
+                counts[r["ward"], str(sector)] += 1
             db.executemany(
                 """insert into records values(:id,:batch,:layer,:category,:subtype,:name,:address,:ward,:ward_name,:lon,:lat,:score,:method,:source,:license,:observed,:source_id,:verified,:search,:sector)""",
                 keep,
@@ -85,7 +103,11 @@ def build(root: Path = DATA_DIR):
                 ]
             )
             total = len(keep)
-            assert len(aliases) + total == len(raw)
+            if (
+                len(aliases) + total != len(raw)
+                or sum(w[k] for w in rows for k in ("food", "business", "retail")) != total
+            ):
+                raise ValueError("Outlet counts do not reconcile")
             report = dict(
                 total=total,
                 inputs=len(raw),
@@ -93,6 +115,7 @@ def build(root: Path = DATA_DIR):
                 positions=len({(r["lon"], r["lat"]) for r in keep}),
                 wards=rows,
                 unmapped=unmapped,
+                excluded_repeats=len(repeat),
                 candidates=len(links),
                 sectors=Counter(r["sector"] for r in keep),
             )
