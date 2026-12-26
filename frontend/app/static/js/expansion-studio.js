@@ -1,0 +1,105 @@
+"use strict";
+(() => {
+  const {get, params, bind, form, input, element, format, describe, price, label} = window.marketCatalogue;
+  const byId = id => document.getElementById(id);
+  const status = byId("market-status"), prev = byId("market-prev"), next = byId("market-next");
+  const results = byId("market-results"), page = byId("market-page");
+  const trigger = document.querySelector('[data-tab="expansion"]');
+  const limit = 25;
+  let loading = false, ready = false, offset = 0, active;
+  function fillSummary(data) {
+    const tile = (name, value) => {
+      const node = element("div", "", "tile");
+      node.append(element("dt", name), element("dd", format(value)));
+      return node;
+    };
+    byId("market-summary").replaceChildren(
+      tile("Tổng bản ghi bổ sung", data.total), tile("Có tọa độ", data.points),
+      tile("Xã, phường", data.wards.length), tile("Lớp dữ liệu", data.layers.length)
+    );
+    const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
+    byId("market-quality").textContent =
+      "Đã tách riêng " + count("NEW_LAYER") + " bản ghi thuộc lớp khác, " + count("ENRICHMENT") +
+      " bản ghi bổ sung thông tin, " + count("POSSIBLE_DUPLICATE") + " trường hợp nghi trùng và " +
+      count("REJECTED") + " bản ghi bị loại.";
+    const sites = new Set(data.reviews.map(r => r.site_id));
+    byId("market-review-label").textContent = data.reviews.length + " đề xuất cho " + sites.size + " hồ sơ chờ duyệt";
+    const review = byId("market-review");
+    review.replaceChildren(...data.reviews.map(r => element("p", "Đợt " + r.batch + " · " + r.site_id +
+      (r.warning ? " · Cảnh báo lệch địa bàn" : " · Cần đối chiếu"), r.warning ? "error" : "note")));
+    byId("market-sources").replaceChildren(...data.sources.map(([name,license]) => element("li", name + " · " + license)));
+  }
+  function display(data) {
+    const table = element("table", "");
+    const header = table.createTHead().insertRow();
+    for (const h of ["Bản ghi và nguồn", "Địa bàn", "Phân loại / giá", "Tin cậy", "Vị trí"]) header.append(element("th",h));
+    const body = table.createTBody();
+    for (const r of data.items) {
+      const tr = body.insertRow();
+      const detail = element("details","");
+      detail.append(element("summary",label(r)), describe(r));
+      tr.insertCell().append(detail, element("small", r.source + " · Đợt " + r.batch));
+      tr.insertCell().textContent = r.ward ? r.ward_name : "Chưa định vị";
+      const category = r.layer === "business" ? (r.category === "company" ? "Công ty / chi nhánh" : "Điểm dịch vụ") :
+        r.subtype.replaceAll("_"," ");
+      tr.insertCell().textContent = price(r) || category;
+      tr.insertCell().textContent = r.score == null ? "—" : format(r.score);
+      const cell = tr.insertCell();
+      if (r.lon == null) cell.textContent = "—";
+      else {
+        const link = element("a","Xem bản đồ","btn small");
+        // The internal view never starts an SDK session on navigation.
+        link.href = "/?" + new URLSearchParams({map:"local",companies:"off",layer:r.layer,market_id:r.id});
+        cell.append(link);
+      }
+    }
+    results.replaceChildren(...(data.total ? [table] : []));
+    results.scrollTop = 0;
+    status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ · Chưa xác minh";
+    page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";
+    prev.disabled = !offset;
+    next.disabled = !data.has_more;
+  }
+  async function search(start = 0) {
+    if (!ready) return;
+    active?.abort();
+    active = new AbortController();
+    const signal = active.signal;
+    offset = start;
+    input("ward").disabled = input("min_score").disabled = input("layer").value === "economy";
+    const query = params();
+    query.set("limit", limit);
+    query.set("offset", offset);
+    status.textContent = "Đang tra cứu…";
+    page.textContent = "";
+    results.replaceChildren();
+    prev.disabled = next.disabled = true;
+    try {
+      const data = await get("?" + query, signal);
+      if (!signal.aborted) display(data);
+    } catch (e) {
+      if (!signal.aborted) status.textContent = "Không thể tải kết quả. Bấm Tìm kiếm để thử lại.";
+    }
+  }
+  async function load() {
+    if (ready || loading) return;
+    loading = true;
+    status.textContent = "Đang tải các lớp dữ liệu…";
+    try {
+      const data = await get("/summary");
+      if (!data.available) throw Error();
+      bind(data, false);
+      fillSummary(data);
+      ready = true;
+      search();
+    } catch {
+      status.textContent = "Chưa có dữ liệu mở rộng. Kiểm tra gói dữ liệu trên máy chủ rồi bấm Tìm kiếm.";
+    } finally { loading = false; }
+  }
+  form.onsubmit = e => { e.preventDefault(); if (ready) search(); else load(); };
+  form.onchange = e => { if (e.target.tagName === "SELECT") search(); };
+  prev.onclick = () => search(Math.max(0,offset-limit));
+  next.onclick = () => search(offset+limit);
+  trigger.addEventListener("click",load);
+  if (location.hash === "#expansion") trigger.click();
+})();

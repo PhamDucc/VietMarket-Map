@@ -1,5 +1,15 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
+## Hai đợt dữ liệu mở rộng ngày 26/12/2026
+
+Mở [Phân tích → Thị trường mở rộng](http://127.0.0.1:8080/studio#expansion) hoặc [bản đồ nội bộ](http://127.0.0.1:8080/?map=local&companies=off) rồi mở **Thị trường mở rộng → Hiện điểm và cụm**. Trên điện thoại, vào tab **Lớp**. [Hướng dẫn nạp và kiểm tra](market-expansion.md) mô tả hai gói nguồn và API. Bản sao Git cần thêm tệp nội bộ `data/processed/market_expansion.sqlite` hoặc dựng lại từ hai thư mục export. Không đưa các tệp đó lên Git.
+
+1. Chọn **Doanh nghiệp và dịch vụ**. Toàn thành phố có 13.249 bản ghi nguồn, gồm 1.741 tên dạng công ty/chi nhánh và 11.508 điểm dịch vụ. Chưa xác thực pháp nhân. Bộ lọc theo địa bàn trả 502 bản ghi cho Cầu Giấy, còn 103 ở mức tin cậy từ 0,90.
+2. Chọn **Ăn uống và đồ uống** ở Cầu Giấy để xem 496 bản ghi. Thử **Xem bản đồ** ở một kết quả, liên kết mở nền nội bộ và khoanh đúng điểm. Khi muốn tiếp tục xem cả lớp, xóa mã trong ô tìm kiếm và bấm **Tìm kiếm**.
+3. So sánh riêng **Giá chào thuê** với **Giá rao bán**. Giữ đơn vị gốc. Tin chưa có tọa độ chỉ xuất hiện khi tra cứu toàn thành phố. Xem danh sách ứng viên doanh nghiệp ở mục **Kiểm tra dữ liệu**.
+
+Không cộng 115.448 bản ghi vào danh bạ, số POI hay số đối thủ. Bảng xếp hạng, mô hình nhu cầu, PDF và Excel hiện hành vẫn sử dụng dữ liệu nền đã có.
+
 ## Khắc phục lỗi nền WeMap và kiểm tra quyền truy cập
 
 Mở [bản đồ nội bộ](http://127.0.0.1:8080/?map=local) để soạn bài hoặc thử dữ liệu mà không dùng quota. Trang này bỏ cả SDK và khóa trình duyệt, kể cả khi máy đã cấu hình WeMap. Dùng thêm `&companies=off` nếu muốn tự bật từng lớp.

@@ -34,6 +34,7 @@ window.localCompanyMap = (selectArea) => {
     roads.replaceChildren(fragment);
   });
   let currentWard = "", box, selected, showGroup, previousUnit;
+  let viewport;
   function view(next) {
     if (!next || !next.width || !next.height) return;
     box = next;
@@ -41,8 +42,10 @@ window.localCompanyMap = (selectArea) => {
     const unit = Math.max(box.width / Math.max(1, svg.clientWidth), box.height / Math.max(1, svg.clientHeight));
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     const dx = unit * svg.clientWidth / 2, dy = unit * svg.clientHeight / 2;
-    roadViewport([105.8 + (x - dx) / 103960, 21 - (y + dy) / 110720,
-      105.8 + (x + dx) / 103960, 21 - (y - dy) / 110720]);
+    viewport = [105.8 + (x - dx) / 103960, 21 - (y + dy) / 110720,
+      105.8 + (x + dx) / 103960, 21 - (y - dy) / 110720];
+    roadViewport(viewport);
+    svg.dispatchEvent(new Event("market-viewport"));
     if (unit === previousUnit) return;
     previousUnit = unit;
     // Nhìn cả thành phố thì chấm nhỏ để còn thấy lớp chỉ số; phóng gần thì chấm lớn dần.
@@ -186,5 +189,12 @@ window.localCompanyMap = (selectArea) => {
       fit(code);
     }
   });
-  return { areas, highlight, pois, sites, fit };
+  function focusPoint(lon, lat, detail) {
+    if (!box) return;
+    const [x, y] = project([lon, lat]);
+    const width = detail ? 850 : Math.max(60, box.width / 3);
+    const height = detail ? 850 : Math.max(60, box.height / 3);
+    view({ x: x - width / 2, y: y - height / 2, width, height });
+  }
+  return { areas, highlight, pois, sites, fit, focusPoint, project, bounds: () => viewport };
 };

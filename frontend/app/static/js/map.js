@@ -899,8 +899,9 @@
   bindControls();
   bindSites();
   initMap();
+  window.installExpansion?.(state);
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
   renderDrawButtons();
-  loadData();
+  loadData().then(() => document.dispatchEvent(new Event("market-areas-ready")));
 })();

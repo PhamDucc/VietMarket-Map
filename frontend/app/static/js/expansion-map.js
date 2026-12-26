@@ -1,0 +1,156 @@
+"use strict";
+window.installExpansion = (state) => {
+  const local = state.local, sdk = state.map;
+  if (!local && !sdk) return;
+  const {get, params, bind, form, input, element, format, describe, label} = window.marketCatalogue;
+  const byId = id => document.getElementById(id);
+  const panel = byId("market-panel"), enabled = byId("market-enabled"), status = byId("market-status");
+  const pins = byId("market-pins"), detail = byId("market-detail");
+  const svg = document.querySelector("#local-map svg");
+  if (local && !svg) return;
+  const url = new URLSearchParams(location.search);
+  let setup, timer, controller, focused = url.get("market_id"), start = false, revision = 0;
+  const areasReady = new Promise(resolve => document.addEventListener("market-areas-ready", resolve, {once:true}));
+  const show = items => {
+    detail.lastElementChild.replaceChildren(...items.map(describe));
+    detail.hidden = false;
+  };
+  detail.querySelector("button").onclick = () => { detail.hidden = true; };
+  function zoom(r, single = false) {
+    if (local) local.focusPoint(r.lon, r.lat, single);
+    else sdk.easeTo({center:[r.lon,r.lat],zoom: single ? 16 : Math.min(sdk.getZoom()+2, 20)});
+  }
+  function draw(data) {
+    const area = pins.getBoundingClientRect(), transform = svg?.getScreenCTM();
+    if (local && !transform) return;
+    const origin = sdk?.getCanvas().getBoundingClientRect();
+    const groups = new Map();
+    for (const item of data.clusters.concat(data.items)) {
+      const key = item.lon + "," + item.lat;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    const fragment = document.createDocumentFragment();
+    for (const items of groups.values()) {
+      const r = items[0], coords = [r.lon, r.lat];
+      const pt = local ? new DOMPoint(...local.project(coords)).matrixTransform(transform) : sdk.project(coords);
+      const name = r.count ? format(r.count) + " bản ghi, phóng to" : label(r);
+      const cluster = r.count || items.length > 1;
+      const button = element("button", cluster ? format(r.count || items.length) : "", cluster ? "market-count" : "market-dot");
+      button.title = name;
+      button.setAttribute("aria-label", name);
+      button.style.left = (pt.x + (origin?.left || 0) - area.left) + "px";
+      button.style.top = (pt.y + (origin?.top || 0) - area.top) + "px";
+      button.onclick = () => {
+        if (!r.count) return show(items);
+        if (sdk ? sdk.getZoom() >= 19.9 : local.bounds()[2] - local.bounds()[0] < 0.001) {
+          status.textContent = "Cụm quá dày. Thu hẹp bộ lọc hoặc mở Tra cứu trong Phân tích.";
+          return;
+        }
+        zoom(r);
+      };
+      fragment.append(button);
+    }
+    pins.replaceChildren(fragment);
+    const selected = data.items.find(r => r.id === focused);
+    if (selected) { show([selected]); focused = null; }
+  }
+  function schedule() {
+    clearTimeout(timer);
+    controller?.abort();
+    pins.replaceChildren();
+    detail.hidden = true;
+    if (!enabled.checked || !start) return;
+    const b = sdk?.getBounds();
+    const box = local ? local.bounds() : [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];
+    if (!box) return;
+    const args = params();
+    byId("market-link").href = "/studio?" + args + "#expansion";
+    args.set("bbox",box.join(","));
+    status.textContent = "Đang tải điểm trong khung nhìn…";
+    timer = setTimeout(async () => {
+      controller = new AbortController();
+      const signal = controller.signal;
+      try {
+        const data = await get("?" + args, signal);
+        if (signal.aborted) return;
+        draw(data);
+        status.textContent = format(data.points) + " bản ghi trong khung nhìn" +
+          (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") + ".";
+      } catch (e) {
+        if (!signal.aborted) status.textContent = "Không tải được điểm. Bấm Tìm kiếm để thử lại.";
+      }
+    }, 230);
+  }
+  function prepare() {
+    setup ??= get("/summary").then(data => {
+      if (!data.available) throw Error();
+      bind(data, true);
+      start = true;
+      status.textContent = "Bật lớp để tải dữ liệu trong khung nhìn.";
+      return true;
+    }).catch(() => {
+      setup = null;
+      status.textContent = "Chưa có dữ liệu mở rộng. Kiểm tra gói dữ liệu trên máy chủ.";
+      return false;
+    });
+    return setup;
+  }
+  panel.addEventListener("toggle", () => { if (panel.open) prepare(); });
+  enabled.onchange = async () => {
+    const version = ++revision;
+    if (enabled.checked && !await prepare()) return;
+    if (version !== revision) return;
+    schedule();
+    if (!enabled.checked) status.textContent = "Đã tắt lớp.";
+  };
+  async function refresh(fit) {
+    const version = ++revision;
+    if (!await prepare()) return;
+    if (fit) await areasReady;
+    if (version !== revision) return;
+    focused = null;
+    enabled.checked = true;
+    const code = input("ward").value;
+    if (fit) {
+      const picker = byId("area-level");
+      if (picker.value !== "xa_phuong" && picker.options.length) {
+        picker.value = "xa_phuong";
+        picker.dispatchEvent(new Event("change"));
+      }
+      if (local) local.fit(code);
+      else {
+        const area = state.areas?.features.find(f => f.properties.geo_code === code);
+        sdk.easeTo({center: area ? [area.properties.lng,area.properties.lat] : [105.8,21], zoom:area ? 13 : 9});
+      }
+    }
+    schedule();
+  }
+  form.onsubmit = e => { e.preventDefault(); refresh(true); };
+  form.onchange = e => { if (e.target.tagName === "SELECT") refresh(e.target.name === "ward"); };
+  if (local) svg.addEventListener("market-viewport", schedule);
+  else {
+    sdk.on("movestart", () => {
+      clearTimeout(timer);
+      controller?.abort();
+      pins.replaceChildren();
+    });
+    sdk.on("moveend", schedule);
+    sdk.on("resize", schedule);
+  }
+  if (url.has("market_id")) document.addEventListener("market-areas-ready", async () => {
+    if (revision) return;
+    panel.open = true;
+    if (!await prepare()) return;
+    try {
+      const data = await get("?" + new URLSearchParams({layer:input("layer").value, record_id:focused}));
+      if (revision) return;
+      const r = data.items[0];
+      if (r?.lon == null) throw Error();
+      input("q").value = r.id;
+      enabled.checked = true;
+      zoom(r, true);
+      schedule();
+    } catch { if (!revision) status.textContent = "Không tìm thấy vị trí của bản ghi."; }
+  }, {once:true});
+};

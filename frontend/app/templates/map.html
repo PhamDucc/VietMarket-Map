@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
 <script>window.APP_CONFIG = {{ app_config | tojson }};</script>
 {% endblock %}
 
@@ -30,6 +31,14 @@
       <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.7">
     </details>
 
+    <details class="group" id="market-panel">
+      <summary>Thị trường mở rộng</summary>
+      <label class="check"><input id="market-enabled" type="checkbox"><span>Hiện điểm và cụm</span><i class="market-key"></i></label>
+      {% include "partials/market_filters.html" %}
+      <p class="hint" id="market-status" role="status">Bật lớp để tải dữ liệu trong khung nhìn.</p>
+      <p class="hint">Số trong cụm là số bản ghi. Bấm cụm để phóng to. Điểm tham khảo chưa xác minh.</p>
+      <a class="btn small" id="market-link" href="/studio#expansion">Tra cứu trong Phân tích</a>
+    </details>
     <details class="group" open>
       <summary>Điểm quan tâm</summary>
       <p class="error" id="poi-error" role="alert" hidden>Không tải được điểm quan tâm. Bật lại lớp để thử lại.</p>
@@ -166,6 +175,8 @@
       </div>
       {% endif %}
     </div>
+    <div id="market-pins" aria-label="Điểm thị trường mở rộng"></div>
+    <div id="market-detail" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
     <p id="map-loading" class="map-loading" role="status">Đang tải địa giới…</p>
     <div id="legend" class="legend" aria-label="Chú giải" hidden></div>
     <div id="map-error" class="map-error" role="alert" hidden></div>
@@ -229,5 +240,7 @@
 <script src="{{ url_for('static', path='js/road-layer.js') }}"></script>
 <script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
 {% if not has_token %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', path='js/expansion.js') }}"></script>
+<script src="{{ url_for('static', path='js/expansion-map.js') }}"></script>
 <script src="{{ url_for('static', path='js/map.js') }}"></script>
 {% endblock %}

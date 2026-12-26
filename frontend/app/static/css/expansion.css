@@ -1,0 +1,36 @@
+#market-filters { display: grid; gap: 10px; align-items: end; margin: 12px 0; }
+#market-filters label { font-size: 12px; color: var(--muted); min-width: 0; }
+#market-filters .input { display: block; color: var(--ink); font-size: 14px; margin-top: 4px; width: 100%; }
+#market-panel[open] { padding-bottom: 16px; }
+#market-panel .market-key { background: #6739a0; }
+#market-link { margin-top: 10px; }
+.app:has(#market-enabled:checked) #local-count::before { content: "Danh bạ gốc · "; }
+#market-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#market-pins button { position: absolute; pointer-events: auto; transform: translate(-50%,-50%); border: 1.5px solid white; border-radius: 100px; color: white; background: #663798; cursor: pointer; box-shadow: 0 1px 4px #27164166; }
+#market-pins .market-dot { width: 13px; height: 13px; padding: 0; }
+#market-pins .market-count { min-width: 27px; height: 27px; font: 600 12px var(--sans); padding: 0 5px; }
+#market-pins button:is(:focus-visible,:hover) { outline: 3px solid #ab82d6; z-index: 1; background: #321653; }
+#market-detail { z-index: 6; position: absolute; right: 12px; top: 12px; padding: 14px; width: min(330px,calc(100% - 24px)); max-height: 68%; overflow: auto; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 3px 10px #1c2b2826; font-size: 13px; overflow-wrap: anywhere; }
+#market-detail > button { float: right; }
+#market-detail p { margin-top: 6px; }
+#market-detail strong { font-size: 15px; }
+#market-detail div + div { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+#expansion > h2 { font-size: 22px; margin-bottom: 5px; }
+.studio:has(#expansion:not([hidden])) .status-line { display: none; }
+#expansion { padding-top: 24px; }
+#expansion #market-filters { grid-template-columns: 1.4fr 1fr 1.2fr .8fr .8fr auto; }
+#market-results { max-height: min(55vh, 650px); }
+#market-results table { min-width: 750px; }
+#market-results td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+#market-results td:first-child { min-width: 220px; max-width: 340px; }
+#market-results td:last-child { min-width: 112px; }
+#market-results summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+#market-results details > div { padding: 8px 0; font-size: 12px; }
+#market-results small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+#market-status { font-size: 13px; margin: 12px 0; }
+#market-sources { font-size: 13px; line-height: 1.7; padding-left: 20px; }
+#expansion details { margin: 12px 0; }
+#expansion td details { margin: 0; }
+.studio:has(#expansion:not([hidden])) .rail :is(.field,.export) { display: none; }
+@media(max-width:1200px) { #expansion #market-filters { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:650px) { #expansion #market-filters { grid-template-columns: 1fr 1fr; } }

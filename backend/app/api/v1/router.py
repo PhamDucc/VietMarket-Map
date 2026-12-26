@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     companies,
+    expansion,
     guides,
     isochrones,
     locations,
@@ -31,6 +32,7 @@ for r in (
     market_gaps.router,
     meta.router,
     companies.router,
+    expansion.router,
     guides.router,
     references.router,
     wemap.router,

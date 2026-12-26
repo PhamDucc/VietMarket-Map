@@ -3,6 +3,7 @@
 {% block vendor %}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', path='css/studio.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -23,6 +24,7 @@
             </select></label>
     <nav aria-label="Chức năng">
       <button data-tab="overview" aria-pressed="true">Tổng quan</button>
+      <button data-tab="expansion">Thị trường mở rộng</button>
       <button data-tab="demand">Nhu cầu và giá</button>
       <button data-tab="sites">Mặt bằng</button>
       <button data-tab="review">Doanh nghiệp</button>
@@ -42,6 +44,27 @@
       <div role="status" aria-live="polite" id="status">Đang đọc dữ liệu Hà Nội…</div>
       <button class="btn small" id="reload">Cập nhật dữ liệu</button>
     </div>
+      <section id="expansion" hidden>
+        <h2>Thị trường mở rộng</h2>
+        <p class="note">Dữ liệu tham khảo từ hai đợt thu thập ngày 26/12/2026. Bộ lọc và kết quả ở đây độc lập với điểm OSM và báo cáo Tổng quan.</p>
+        <dl class="ledger" id="market-summary"></dl>
+        <article>
+          {% include "partials/market_filters.html" %}
+          <p id="market-status" role="status"></p>
+          <div id="market-results" class="scroll"></div>
+          <div class="flex"><button class="btn small" id="market-prev" disabled>Trang trước</button>
+            <span id="market-page"></span><button class="btn small" id="market-next" disabled>Trang sau</button></div>
+        </article>
+        <article>
+          <h2>Kiểm tra dữ liệu</h2>
+          <p class="note" id="market-quality"></p>
+          <details><summary id="market-review-label">Đề xuất địa chỉ chờ duyệt</summary>
+            <p class="note">Chỉ đối chiếu trong tệp company_address_matches.csv của từng đợt. Chưa gán vị trí cho danh bạ.</p>
+            <div class="scroll" id="market-review"></div>
+          </details>
+          <details><summary>Nguồn và giấy phép</summary><ul id="market-sources"></ul></details>
+        </article>
+      </section>
       <section id="overview">
         <dl class="ledger" id="summary"></dl>
         <div class="split">
@@ -263,4 +286,8 @@
 </div>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', path='js/studio.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/studio.js') }}"></script>
+<script src="{{ url_for('static', path='js/expansion.js') }}"></script>
+<script src="{{ url_for('static', path='js/expansion-studio.js') }}"></script>
+{% endblock %}
