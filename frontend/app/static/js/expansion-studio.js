@@ -52,7 +52,9 @@
       const counts = c.methods;
       byId("coverage-note").append(" Trong số mốc mới có " + format(counts.bracket || 0) +
         " nội suy cùng bên, " + format(counts.corridor || 0) + " mốc đoạn đường và " +
-        format(counts.village || 0) + " mốc thôn/làng. Các mốc này không xác định số nhà.");
+        format(counts.village || 0) + " mốc thôn/làng, "+format(counts.junction||0)+" giao điểm ngõ và "+
+        format(counts.nearby||0)+" số nhà lân cận. Các mốc này không xác định số nhà của doanh nghiệp. "+
+        format(counts.unit||0)+" địa chỉ sau chuẩn hóa và "+format(counts.shared||0)+" mốc dùng chung địa chỉ chưa được duyệt.");
     }
     const show = (key, ward = "") => {
       form.reset();
