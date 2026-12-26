@@ -142,10 +142,20 @@ window.installExpansion = (state) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  if (url.has("market_id")) document.addEventListener("market-areas-ready", async () => {
+  const isView = ["coverage","additional","refinement"].includes(url.get("layer"));
+  if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;
-    if (!await prepare()) return;
+    if (!await prepare() || revision) return;
+    if (isView && input("layer").value !== url.get("layer")) {
+      status.textContent = "Chưa nạp dữ liệu đối chiếu doanh nghiệp.";
+      return;
+    }
+    if (!focused) {
+      enabled.checked = true;
+      schedule();
+      return;
+    }
     try {
       const data = await get("?" + new URLSearchParams({layer:input("layer").value, record_id:focused}));
       if (revision) return;
