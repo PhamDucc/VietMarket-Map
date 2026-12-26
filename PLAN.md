@@ -32,7 +32,7 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 | Cấu trúc | `api/`, `web/` (React), `db/init.sql`, `api/scripts/` | `backend/` (`app/`, `pipelines/`, `alembic/`, `tests/`), `frontend/` (`app/`, `tests/`), `data/`, `docs/`, `.github/` ở gốc |
 | Giao diện | React + TS: `App.tsx`, `MapView.tsx`, `LeftPanel.tsx`, `RightPanel.tsx` | `frontend/app/templates/` (Jinja2), `partials/` cho HTMX, `frontend/app/static/js/map.js`, `frontend/app/static/css/app.css` |
 | Backend | `main.py` gộp endpoint + SQL; `scoring.py` | `backend/app/`: `api/v1/endpoints` → `services` → `repositories`; `schemas`; `/api/v1`. Trang ở `frontend/app/routes.py` |
-| Schema DB | `db/init.sql` (sources, admin_units, pois, indicator_values) | Alembic; thêm `grid_cell`, `survey_response`, `user`, `project`, `subscription`, `payment`; tên bảng số ít |
+| Schema DB | `db/init.sql` (sources, admin_units, pois, indicator_values) | Alembic; thêm `grid_cell`, `user`, `project`, `subscription`, `payment`; tên bảng số ít |
 | Cache | Redis | Không có |
 | Tính điểm | Theo xã/phường, chuẩn hóa min-max | Ô lưới 250 m, **percentile rank**, điểm tin cậy riêng |
 | Bản đồ | Map, Source+Layer, click/hover, flyTo, WeGeocoder, WeStyleSelector | Thêm: Marker kéo thả, Popup, gom cụm, WeRouting, reverse geocoding, `preserveDrawingBuffer` |
@@ -103,7 +103,7 @@ Dùng `git mv` để giữ lịch sử.
 
 ### 0.4 Pipelines (Tùng) ✅
 
-- [x] `pipelines/run.py`: `python -m pipelines.run osm|worldpop|population-template|population|seed-demo`. Các nguồn `admin_boundaries`, `grid`, `survey` thêm ở tuần 3–4.
+- [x] `pipelines/run.py`: `python -m pipelines.run osm|worldpop|population-template|population|seed-demo`. Các nguồn `admin_boundaries`, `grid` thêm ở tuần 3–4.
 - [x] `data/raw/`, `data/processed/` không commit; `data/samples/test_areas.geojson` (dữ liệu **tổng hợp**, 2 khu + 12 điểm) dùng cho test; từ mục 0.6 chuyển vào `backend/tests/fixtures/`.
 
 ### 0.5 Hạ tầng và quy ước (Tùng)
@@ -180,7 +180,7 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 
 ---
 
-## Tuần 3 — Phạm vi thí điểm, API key, prototype v0, dữ liệu nền, khảo sát
+## Tuần 3 — Phạm vi thí điểm, API key, prototype v0, dữ liệu nền, nhu cầu khách hàng
 
 ### 3.1 Chốt phạm vi (cả nhóm) ⭐
 - [ ] Đồ uống mang đi; phường Cầu Giấy; khách 18–35; lưới 250 m; toàn quốc 34 tỉnh.
@@ -198,7 +198,6 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] `indicator_value` (đủ trường ở trên).
 - [ ] `poi`: thêm `price_range`, `open_hours`, `verify_status` (thay `verified`), `brand` (cho kiểm chứng tuần 4); category gồm quán đồ uống, trường, văn phòng, điểm xe buýt.
 - [ ] `grid_cell` (cell_id, geo_code, geom) — mới.
-- [ ] `survey_response` (response_id, area_choice/cell_id, segment, frequency, price_range, needs, consent, …) — mới, khớp 11 câu.
 - [ ] `source` (source_id, name, url, license, accessed_at).
 
 ### 3.4 API prototype v0 (Ánh) ⭐
@@ -228,11 +227,10 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
 - [ ] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển".
 
-### 3.8 Khảo sát khách hàng (Tú) ⭐
-- [ ] Bảng hỏi 11 câu → `docs/survey/questionnaire.md`; câu 1 là đồng ý; không thu thông tin định danh.
-- [ ] Câu 3: danh sách mốc hoặc bản đồ ô để quy về `cell_id`.
-- [ ] Phát online + phỏng vấn trực tiếp; mục tiêu ≥ 100 phiếu hợp lệ.
-- [ ] `docs/survey/codebook.md`.
+### 3.8 Nhu cầu khách hàng từ nguồn thứ cấp (Tú) ⭐
+- [ ] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu.
+- [ ] Bảng nhu cầu – mong muốn theo nhóm khách (sinh viên, nhân viên văn phòng); mỗi dòng có nguồn hoặc ghi "giả thuyết của nhóm".
+- [ ] Ghi rõ số liệu toàn quốc không đại diện cho Cầu Giấy. Kết quả lưu trong `docs/research-hanoi.md`.
 
 ### 3.9 Báo cáo tuần 3 (Đăng)
 - [ ] Điền mọi ô `[ ]` bằng số liệu thật, dán ảnh, cập nhật phân công và vướng mắc; lưu vào `docs/reports/`.
@@ -246,15 +244,14 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Tính cho mỗi ô (PostGIS, `geography`):
   - **Q**: dân số WorldPop trong ô + số trường, văn phòng trong 400 m.
   - **A**: khoảng cách tới trục đường chính và điểm xe buýt gần nhất.
-  - **D**: số phiếu ở ô và ô kề × tỷ lệ mua ≥ 3 lần/tuần.
   - **C**: số quán trong 400 m, trọng số theo khoảng cách.
 - [ ] Lưu vào `indicator_value` (geo_code = cell_id) hoặc bảng riêng — chốt khi làm.
 
 ### 4.2 Điểm cơ hội và điểm tin cậy (Ánh) ⭐
-- [ ] `services/scoring.py`: chuẩn hóa **percentile rank** 0–100 (thay min-max); `S = 0,30Q + 0,25A + 0,25D − 0,20C`; trọng số do người dùng truyền.
+- [ ] `services/scoring.py`: chuẩn hóa **percentile rank** 0–100 (thay min-max); `S = 0,40Q + 0,33A − 0,27C` (không có chỉ số nhu cầu trực tiếp D); trọng số do người dùng truyền.
 - [ ] Trả phần đóng góp từng chỉ số cho mỗi ô.
-- [ ] `services/confidence.py`: 4 tiêu chí (số phiếu, % quán đã xác minh trong 400 m, độ mới, số chỉ số ước tính) → Cao/TB/Thấp.
-- [ ] Nhãn "Cần khảo sát thêm" cho ô top 20% S nhưng tin cậy thấp; ô không có phiếu thì hạ tin cậy, không coi D = 0.
+- [ ] `services/confidence.py`: 3 tiêu chí (% quán đã xác minh trong 400 m, độ mới, số chỉ số ước tính) → Cao/TB/Thấp.
+- [ ] Nhãn "Cần khảo sát thêm" cho ô top 20% S nhưng tin cậy thấp (cần kiểm tra tại chỗ).
 - [ ] Phân tích độ nhạy ±10 điểm % mỗi trọng số, đếm ô top 10 giữ hạng.
 - [ ] Unit test chuẩn hóa, công thức, phân loại tin cậy (không cần DB).
 
@@ -267,7 +264,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ### 4.4 Giao diện ba cột và so sánh (Đức) ⭐
 - [ ] Lớp lưới tô theo S; chú giải thang 0–100 + công thức đang dùng.
 - [ ] Ô tin cậy thấp: viền nét đứt + nhãn "Cần khảo sát thêm".
-- [ ] Partial hồ sơ ô: S, đóng góp Q/A/D/C, tin cậy, số quán/trường/văn phòng gần, tóm tắt khảo sát.
+- [ ] Partial hồ sơ ô: S, đóng góp Q/A/C, tin cậy, số quán/trường/văn phòng gần.
 - [ ] Thanh trượt trọng số (form HTMX `hx-trigger="change"`) → partial xếp hạng + `map.js` tô lại lưới.
 - [ ] Partial so sánh tối đa 5 ô, cập nhật ngay khi kéo trọng số.
 - [ ] WeStyleSelector: thêm lại mọi source/layer sau `style.load`.
@@ -292,10 +289,10 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Tạm loại khỏi lớp đối thủ, tính lại S, đo % nằm trong top 20% ô (mốc ngẫu nhiên 20%).
 - [ ] Script trong `pipelines/` hoặc `app/services/validation.py`; ghi kết quả, diễn giải.
 
-### 4.9 Khảo sát sơ bộ (Tú) ⭐
-- [ ] Đóng khảo sát, làm sạch, nạp `survey_response` (`python -m pipelines.run survey`).
-- [ ] Bảng kết quả: tỷ lệ SV/đi làm, ≥ 3 lần/tuần, khung giờ, giá thường trả và tối đa (trung vị), 3 yếu tố, quãng đường đi bộ (trung vị), phàn nàn phổ biến.
-- [ ] So quãng đường trung vị với 400 m; đổi bán kính mặc định nếu lệch nhiều.
+### 4.9 Đưa nhu cầu khách hàng vào sản phẩm (Tú) ⭐
+- [ ] So mức giá trong thực đơn chuỗi với mức chi trong báo cáo thị trường.
+- [ ] Hiện phần tóm tắt trong hồ sơ phường Cầu Giấy, kèm nguồn và cấp dữ liệu.
+- [ ] Rút ra 2–3 nhận định và nêu ảnh hưởng tới cách chọn vị trí.
 
 ### 4.10 Kiểm thử (Đăng) ⭐
 10 ca ở mục 10 tuần 4; tự động hóa bằng pytest (đếm, điểm) và Playwright (drill-down, đổi trọng số, Marker, cụm, đổi style):
@@ -341,7 +338,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`. Không làm thì ghi "Không làm do thời gian".
 
 ### 5.6 Triển khai và CI (Tùng) ⭐
-- [ ] Chọn nền tảng có HTTPS; token WeMap giới hạn theo tên miền demo.
+- [ ] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.
 - [ ] Biến production (`JWT_SECRET`, `DATABASE_URL`) không nằm trong repo.
 - [ ] CI cho mọi PR; badge trong README.
 - [ ] Mở link trên máy chưa cài gì, đi hết kịch bản demo.
@@ -357,7 +354,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] `docs/user-guide.md` có ảnh (Tú/Đăng).
 - [ ] Video demo 3–5 phút theo kịch bản 12 bước (Đăng).
 - [ ] Slide: bài toán, kiến trúc, tích hợp WeMap, mô hình điểm, kết quả, mô hình kinh doanh (Tú).
-- [ ] Top 3 ô điểm cao nhất; 2–3 phát hiện khảo sát; kết quả kiểm chứng chuỗi.
+- [ ] Top 3 ô điểm cao nhất; 2–3 nhận định về nhu cầu khách hàng từ nguồn thứ cấp; kết quả kiểm chứng chuỗi.
 - [ ] Báo cáo tổng kết + tỷ lệ đóng góp từng thành viên (Đăng).
 
 ---
@@ -382,12 +379,12 @@ Giai đoạn 0 (cấu trúc, Jinja2 + map.js, migration, CI)
   │                                                         │                 └─> 4.8 Kiểm chứng
   │                                                         └─> 4.5 Phân tích vị trí ─> 4.6 WeRouting
   ├─> 3.5 Bản đồ v0 ─> 4.4 Ba cột + so sánh, 4.7 Gom cụm
-  └─> 3.8 Khảo sát ─> 4.9 Nạp khảo sát ─> chỉ số D (4.1)
+  └─> 3.8 Nhu cầu khách hàng (nguồn thứ cấp) ─> 4.9 Đưa vào hồ sơ Cầu Giấy
 4.2 + 4.5 ─> 5.2 Tài khoản/quyền ─> 5.3 Dự án ─> 5.4 PDF ─> (5.5 VNPay)
 Tất cả ─> 5.6 Triển khai ─> 5.8 Nghiệm thu ─> 5.9 Video, slide, báo cáo
 ```
 
-Làm song song ngay, không cần code: xin key WeMap (3.2), phát khảo sát (3.8), thực địa xác minh quán (3.6), thu thập cửa hàng chuỗi (4.8), mô hình kinh doanh (5.1), bổ sung tài liệu tham khảo tuần 1.
+Làm song song ngay, không cần code: xin key WeMap (3.2), tổng hợp nhu cầu khách hàng từ nguồn thứ cấp (3.8), thực địa xác minh quán (3.6), thu thập cửa hàng chuỗi (4.8), mô hình kinh doanh (5.1), bổ sung tài liệu tham khảo tuần 1.
 
 ## Quy ước làm việc (theo mục 4 tuần 3)
 

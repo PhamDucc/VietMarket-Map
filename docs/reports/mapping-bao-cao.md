@@ -36,7 +36,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 3.1 | Bản ghi chỉ tiêu: `indicator_id, geo_code, geography_version, period, value, unit, source_id, observation_status, quality_flag` | ✅ | bảng `indicator_values` trong `0001_initial.py` | Ảnh `\d indicator_values` (psql) |
 | 3.2 | Lớp hành chính | 🟡 xã/phường từ OSM; chưa có 34 tỉnh, chưa mã chính thức | `backend/pipelines` (`python -m pipelines.run osm`) | Số phường nạp được |
 | 3.2 | Lớp dân số | ✅ WorldPop (ước tính) + CSV số công bố | `pipelines.run worldpop`, `population` | Số dòng nạp được |
-| 3.2 | Lớp khách hàng (khảo sát) | ❌ | — | — |
+| 3.2 | Lớp khách hàng (khảo sát) | ⛔ không còn trong kế hoạch, dùng nguồn thứ cấp | — | — |
 | 3.2 | Lớp điểm bán và đối thủ | 🟡 có điểm OSM; chưa xác minh thực địa | `pipelines.run osm` | Số điểm theo loại |
 | 3.3 | 14 lớp bổ sung (sức mua, dòng người, mặt bằng…) | ⛔ | — | — |
 | 3.4 | Phân biệt nhu cầu – mong muốn – hành vi | 📝 dùng cho bảng hỏi tuần 3 | báo cáo | — |
@@ -101,16 +101,16 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 6 | Quán đồ uống OSM + xác minh thực địa | 🟡 có dữ liệu OSM; xác minh ❌ 📝 | `pipelines.run osm`, cột `verified` | [x]/[y] quán đã xác minh |
 | 6 | Trường, văn phòng, điểm xe buýt | ✅ | `pipelines.run osm` | Số điểm theo loại |
 | 7 | Kiểm tra WeRouting có vùng thời gian không; bán kính 400/800 m | 🟡 📝 thử 25/12/2026: provider của SDK chỉ có `getRoute`, không có vùng thời gian; Route API v2 với `profile=foot`, `motorcycle` trả 400 "Available profiles: [car]". Bán kính 400/800 m mới có API | `locations/analyze` | Kết quả thử ở cột bên |
-| 8 | Bảng hỏi 11 câu, phát phiếu, ≥ 100 phiếu | ❌ 📝 | (dự kiến `docs/survey/`) | Số phiếu thu được |
+| 8 | Bảng hỏi 11 câu, phát phiếu, ≥ 100 phiếu | ⛔ không còn trong kế hoạch, dùng nguồn thứ cấp | `docs/customer-survey.md`, `docs/research-hanoi.md` | — |
 | 9–11 | Phân công, vướng mắc, kế hoạch tuần 4 | 📝 | báo cáo | — |
 
 ## Báo cáo tuần 4 (09/12/2026)
 
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
-| 2 | Lưới 250 m, bốn chỉ số Q, A, D, C cho từng ô | ❌ | — | — |
-| 2 | Chuẩn hóa percentile rank; `S = 0,30Q + 0,25A + 0,25D − 0,20C`; phần đóng góp từng chỉ số | 🟡 công thức, trọng số, phần đóng góp đã có nhưng theo phường và min-max | `backend/app/services/scoring.py` | — |
-| 2 | Điểm tin cậy 4 tiêu chí; nhãn "Cần khảo sát thêm" cho top 20% tin cậy thấp | 🟡 có điểm tin cậy dạng khác (độ đủ dữ liệu + tỷ lệ xác minh) | `scoring.py` | — |
+| 2 | Lưới 250 m, ba chỉ số Q, A, C cho từng ô | ❌ | — | — |
+| 2 | Chuẩn hóa percentile rank; `S = 0,40Q + 0,33A − 0,27C`; phần đóng góp từng chỉ số | 🟡 công thức, trọng số, phần đóng góp đã có nhưng theo phường và min-max | `backend/app/services/scoring.py` | — |
+| 2 | Điểm tin cậy 3 tiêu chí (kế hoạch mới, bỏ số phiếu); nhãn "Cần khảo sát thêm" cho top 20% tin cậy thấp | 🟡 có điểm tin cậy dạng khác (độ đủ dữ liệu + tỷ lệ xác minh) | `scoring.py` | — |
 | 2 | Phân tích độ nhạy ±10 điểm % | 🟡 có so sánh hạng với trọng số mặc định; chưa có kịch bản ±10% | `rank_with_sensitivity` | Bảng kết quả độ nhạy |
 | 3 | Tìm địa danh (WeGeocoder + `unaccent`) | ✅ | `search/places`, `map.js` | — |
 | 3 | Tìm theo tiêu chí (`GET /search` lọc ô) | ❌ | — | — |
@@ -124,7 +124,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 6 | WeRouting chỉ đường đi bộ từ điểm hút khách | 🟡 đi bộ, xe máy chạy trên mạng OSM nội bộ vì khóa WeMap hiện chỉ có tuyến ô tô; điểm đi do người dùng chấm, chưa có danh sách 3 điểm hút khách gần nhất | `/ui/route`, `partials/route.html`, `map.js` | Ảnh chụp 6 |
 | 7 | Gom cụm điểm, click cụm để phóng to | ❌ | — | — |
 | 8 | Kiểm chứng bằng cửa hàng chuỗi (top 20% ô) | ❌ 📝 | — | Kết quả [x]% |
-| 9 | Kết quả khảo sát sơ bộ | ❌ 📝 | — | Bảng kết quả |
+| 9 | Kết quả khảo sát sơ bộ | ⛔ thay bằng bảng nhu cầu – mong muốn từ nguồn thứ cấp (chưa làm) | `docs/viec-can-lam.md` mục 4 | Bảng có nguồn |
 | 10 | Kiểm thử 10 ca | 🟡 đã tự động hóa: đổi trọng số đổi hạng, đếm trong vùng, nhãn thiếu dữ liệu, tìm kiếm, so sánh | `backend/tests/`, `frontend/tests/` | Bảng Đạt/Chưa |
 | 11–12 | Phân công, vướng mắc, kế hoạch tuần 5 | 📝 | báo cáo | — |
 

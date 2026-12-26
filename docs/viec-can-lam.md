@@ -1,7 +1,9 @@
 # Việc còn lại để hoàn thiện VietMarket Map
 
-**Rà ngày 25/12/2026**, trên mã nguồn và hệ thống đang chạy. File này gom mọi việc còn thiếu vào một chỗ. Chi tiết kỹ thuật cũ vẫn ở [PLAN.md](../PLAN.md); trạng thái từng mục báo cáo ở [mapping-bao-cao.md](reports/mapping-bao-cao.md).
+**Rà ngày 27/12/2026**, trên mã nguồn `main` tại commit `b2f0b06` (CI trên GitHub đạt). File này gom mọi việc còn thiếu vào một chỗ. Chi tiết kỹ thuật cũ vẫn ở [PLAN.md](../PLAN.md); trạng thái từng mục báo cáo ở [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
+> Lần rà này đọc mã và tài liệu, **chưa mở thử các lớp mới** vì máy thiếu gói dữ liệu của chúng (xem 8). Số liệu của các lớp đó lấy từ tài liệu nhóm.
+>
 > File báo cáo gốc tuần 1–5 không có trên máy lúc rà. Nhóm cần đối chiếu lại danh sách này với báo cáo đó trước khi chia việc.
 
 **Mức ưu tiên**
@@ -9,6 +11,18 @@
 - **P0**: thiếu thì hở ngay trọng tâm môn học hoặc đề bài.
 - **P1**: cần để sản phẩm chỉn chu và trả lời được câu hỏi khi bảo vệ.
 - **P2**: làm khi P0 và P1 đã xong.
+
+**Đường nhanh: nếu chỉ kịp 5 việc**
+
+| Thứ tự | Việc | Bản tối thiểu chấp nhận được |
+| --- | --- | --- |
+| 1 | Tài khoản, gói, VNPay sandbox (3.1–3.4) | Hai gói Miễn phí và Pro, một luồng mua chạy trọn, lưu và mở lại dự án |
+| 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
+| 3 | Giá gói, so sánh đối thủ và trang chính sách (3.5, 3.6) | Bảng giá đề xuất, bảng so sánh, ba trang chính sách |
+| 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
+| 5 | Lời giải thích cho kết quả kiểm chứng yếu (7.2) | Nửa trang trong báo cáo và một slide |
+
+Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5 việc này.
 
 ## 1. Đã có, không cần làm lại
 
@@ -18,19 +32,26 @@
 | Đường phố, ngõ ngách | 208.148 đường, có bộ lọc ngõ |
 | PoI | 14.729 điểm OSM, 9 nhóm |
 | Dân số theo xã/phường | Đủ 126/126, số tham chiếu năm 2025 |
-| Công ty | 19.007 hồ sơ, 7.892 hồ sơ hiện trên bản đồ (phần lớn là vị trí tham khảo) |
-| WeMap SDK | Bản đồ nền, đổi kiểu nền, tìm địa chỉ, chỉ đường ô tô |
-| Hỗ trợ quyết định | Xếp hạng, so sánh, gợi ý địa điểm, vùng phục vụ 5/10/15 phút |
-| Xuất báo cáo | PDF và Excel trong Studio |
+| Công ty | 19.468 hồ sơ trong danh bạ; 8.634 hồ sơ có mốc trên bản đồ, trong đó chỉ 51 hồ sơ đã duyệt |
+| WeMap SDK | Bản đồ nền, đổi kiểu nền, tìm địa chỉ, chỉ đường ô tô; thêm chế độ SDK chạy với nền nội bộ khi không có mạng |
+| Hỗ trợ quyết định | Xếp hạng kèm độ ổn định, so sánh, gợi ý địa điểm, vùng phục vụ 5/10/15 phút, lưới 250 m Cầu Giấy |
+| Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy |
+| Thị trường mở rộng | 67.599 bản ghi điểm kinh doanh, có cụm, bản đồ nhiệt, tra cứu; chưa xác minh |
+| Nhu cầu và mong muốn | Ba nhóm khách, mức giá, nguồn và giới hạn trong Studio, tab Nhu cầu và giá |
+| Mô hình kinh doanh | Canvas và 5 giả định cần kiểm chứng: [business-model.md](business-model.md) |
+| Bản nộp ngoại tuyến | [submission.md](submission.md), chạy bằng `compose.submit.yml` |
 
 ## 2. Quyết định cần chốt trước
 
 Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm để tránh bị hỏi mà mỗi người trả lời một kiểu.
 
-- [ ] **Khảo sát:** `PLAN.md` đặt mục tiêu ít nhất 100 phiếu, nhưng [customer-survey.md](customer-survey.md) ghi "Không thu phiếu". *Đề xuất: có thu phiếu, vì đề bài hỏi về nhu cầu và mong muốn của khách hàng.*
+- [x] **Khảo sát:** không phát phiếu, dùng nguồn thứ cấp (mục 4). `PLAN.md` đã đổi theo: bỏ mục tiêu 100 phiếu và chỉ số D, công thức còn `S = 0,40Q + 0,33A − 0,27C`.
+- [ ] Sửa báo cáo tuần 1–5 cho khớp: bỏ bảng hỏi, mục tiêu 100 phiếu, kết quả khảo sát và chỉ số D; điểm tin cậy còn 3 tiêu chí.
 - [ ] **Vùng phục vụ:** `PLAN.md` ghi "Không làm isochrone", nhưng tính năng này đã có. *Đề xuất: giữ tính năng, sửa `PLAN.md` và báo cáo.*
-- [ ] **Đơn vị chấm điểm:** báo cáo cam kết lưới 250 m và percentile rank; tab Xếp hạng đang chấm theo xã/phường, chuẩn hóa min-max. *Đề xuất: xã/phường cho toàn Hà Nội, lưới 250 m cho riêng phường Cầu Giấy.*
-- [ ] **Quy tắc JavaScript:** tài liệu ghi chỉ có `map.js`, thực tế có 5 tệp. *Đề xuất: sửa tài liệu theo mã.*
+- [ ] **Công thức lưới 250 m:** mã dùng 60% điểm hút khách trong 400 m + 40% ít cạnh tranh, không có dân số; `PLAN.md` ghi `S = 0,40Q + 0,33A − 0,27C`. Cách chuẩn hóa cũng khác: mã chia cho giá trị lớn nhất, kế hoạch ghi percentile rank. *Đề xuất: sửa `PLAN.md` và báo cáo theo mã, ghi lý do không chia dân số xuống ô.*
+- [ ] **Chế độ WeMap khi demo:** tài liệu nhóm ghi nền trực tuyến từng bị 403 nên bản nộp mặc định dùng nền nội bộ. Lần thử ngày 25/12 với token trong `.env`, nền trực tuyến tải được. *Đề xuất: demo bằng WeMap trực tuyến vì đề bài yêu cầu WeMap; nền nội bộ làm dự phòng. Kiểm tra lại quyền của token.*
+- [ ] **Nguồn giá đồ uống:** [customer-study.md](customer-study.md) dùng báo cáo iPOS 2024 (52,3% chọn dưới 35.000đ), [research-hanoi.md](research-hanoi.md) dùng báo cáo nửa đầu 2026 (29,44%). *Đề xuất: chọn một nguồn chính, giải thích vì sao hai số khác nhau.*
+- [ ] **Quy tắc JavaScript:** `PLAN.md` ghi chỉ có `map.js`, `CLAUDE.md` ghi 5 tệp, thực tế đã có 11 tệp. *Đề xuất: sửa cả hai tài liệu theo mã.*
 - [ ] **Thư viện PDF:** kế hoạch ghi WeasyPrint, mã dùng ReportLab. *Đề xuất: giữ ReportLab, sửa tài liệu.*
 - [ ] **Chỉ đường:** WeMap hiện chỉ trả tuyến ô tô; đi bộ và xe máy dùng mạng OSM. *Đề xuất: gửi câu hỏi cho WeMap, trong lúc chờ thì ghi rõ giới hạn.*
 - [ ] Chốt ngày bảo vệ, ngày đóng băng tính năng.
@@ -67,6 +88,8 @@ Khung đề xuất để nhóm bàn, chưa kiểm chứng với khách hàng:
 - [ ] Khi bị chặn, hiện lời mời nâng cấp nêu rõ tính năng mở khóa.
 - [ ] Test: tài khoản miễn phí nhận 403, tài khoản Pro nhận 200.
 
+**Xong khi:** gọi thẳng API Pro bằng tài khoản miễn phí bị từ chối, và trang hiện lời mời nâng cấp.
+
 ### 3.3 Thanh toán VNPay sandbox
 
 Kế hoạch ghi là tùy chọn, nhưng nên làm vì nó tạo thành luồng mua hàng trọn vẹn để demo.
@@ -79,72 +102,193 @@ Kế hoạch ghi là tùy chọn, nhưng nên làm vì nó tạo thành luồng 
 - [ ] Trang kết quả và hóa đơn đơn giản; ghi rõ "môi trường thử nghiệm".
 - [ ] Test: sai chữ ký, sai số tiền, IPN lặp, người dùng hủy.
 
+**Xong khi:** một tài khoản miễn phí thanh toán thử, lên Pro và dùng được ngay tính năng vừa bị chặn.
+
 ### 3.4 Lưu và mở lại dự án
 
-Studio hiện chỉ lưu phương án trong trình duyệt, đổi máy là mất.
+Studio và lưới Cầu Giấy hiện chỉ lưu phương án trong trình duyệt, đổi máy là mất.
 
 - [ ] Lưu tên, điểm A/B, ngành, phường, trọng số, danh sách so sánh.
 - [ ] Trang danh sách dự án: mở lại, đổi tên, xóa có xác nhận.
 - [ ] Người dùng không xem được dự án của người khác (có test).
 - [ ] Chuyển phương án đang lưu trong trình duyệt vào tài khoản.
 
+**Xong khi:** lưu trên máy này, đăng nhập ở máy khác mở lại đúng trạng thái.
+
 ### 3.5 Mô hình kinh doanh
 
-- [ ] Viết `docs/business-model.md`: khách hàng mục tiêu, vấn đề, giá trị, kênh, nguồn thu, cấu trúc chi phí.
-- [ ] Business Model Canvas một trang.
+- [x] [business-model.md](business-model.md): khách hàng mục tiêu, giá trị, kênh, nguồn thu, cơ cấu chi phí, giả định cần kiểm chứng.
+- [x] Business Model Canvas đủ 9 khối.
+- [ ] Chốt giá đề xuất cho từng gói: tài liệu đang để "chưa ấn định mức giá", trong khi trang bảng giá và VNPay cần con số.
 - [ ] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
-- [ ] Chi phí vận hành: máy chủ, lượt gọi WeMap, cập nhật dữ liệu.
+- [ ] Chi phí vận hành bằng số: máy chủ, lượt gọi WeMap, cập nhật dữ liệu. Canvas mới liệt kê hạng mục.
 - [ ] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
 - [ ] Phễu người dùng và chỉ số đo: đăng ký, dùng thử, nâng cấp, gia hạn.
+- [ ] Chân dung 1–2 khách hàng mục tiêu và hành trình mua gói, dựa trên nguồn thứ cấp ở mục 4; phần giả định phải ghi là giả định.
+
+**Xong khi:** trả lời được "ai trả tiền, trả cho cái gì, vì sao không dùng công cụ miễn phí".
+
+### 3.6 Pháp lý và chính sách
+
+- [ ] Điều khoản sử dụng: phạm vi dịch vụ, số liệu chỉ để tham khảo, không bảo đảm kết quả kinh doanh.
+- [ ] Chính sách bảo mật: thu dữ liệu gì, để làm gì, lưu bao lâu, cách yêu cầu xóa.
+- [ ] Chính sách thanh toán, hủy gói, hoàn tiền; ghi rõ đang dùng môi trường thử nghiệm.
+- [ ] Chân trang có thông tin nhóm, kênh liên hệ và đường dẫn tới ba trang trên.
+- [ ] Ô đồng ý điều khoản khi đăng ký, không chọn sẵn; lưu thời điểm đồng ý.
+- [ ] Tra văn bản đang có hiệu lực về thương mại điện tử và bảo vệ dữ liệu cá nhân; ghi vào báo cáo số hiệu, điều khoản nào áp dụng và hệ thống đã đáp ứng tới đâu.
+
+**Xong khi:** mở được cả ba trang từ chân trang và từ bước đăng ký, thanh toán.
 
 ## 4. P0: Nhu cầu và mong muốn của khách hàng
 
-Đề bài có tên "Customer needs and wants" nhưng hệ thống đang có **0 phiếu**. Bảng hỏi 11 câu, bảng mã và mô-đun tổng hợp đã sẵn.
+**Phần chính đã xong**, dùng nguồn thứ cấp, không phát phiếu. Xem [customer-study.md](customer-study.md), [coffee-study.md](coffee-study.md) và Studio, tab Nhu cầu và giá.
 
-- [ ] Tạo biểu mẫu từ bảng hỏi; câu đầu là đồng ý tham gia; không hỏi tên, số điện thoại, email.
-- [ ] Thử với vài người, sửa câu khó hiểu.
-- [ ] Thu ít nhất 100 phiếu hợp lệ, ở ít nhất hai cụm tại Cầu Giấy. Ghi ngày, địa điểm, cách chọn mẫu.
-- [ ] Làm sạch, nạp dữ liệu; ghi số phiếu bị loại và lý do.
-- [ ] Hiện kết quả trên giao diện: tần suất mua, khung giờ, giá thường trả và giá tối đa, điều chưa hài lòng, mong muốn; luôn kèm cỡ mẫu.
-- [ ] Tách rõ **nhu cầu** và **mong muốn** khi trình bày, đúng cách đề bài gọi.
-- [ ] Rút ra 2–3 phát hiện và nêu chúng thay đổi gợi ý địa điểm thế nào.
-- [ ] Ghi giới hạn: mẫu thuận tiện, không đại diện cho toàn Hà Nội.
+- [x] Tổng hợp nguồn đã công bố: iPOS và Nestlé, hai nghiên cứu của Q&Me, điểm đánh giá công khai trên Foody; có đường dẫn và giới hạn.
+- [x] Bảng tách **nhu cầu** và **mong muốn** cho ba nhóm: văn phòng, người học, người đi lại; ghi rõ là giả định.
+- [x] So 14 mức giá thực đơn với mốc 35.000đ.
+- [x] Hồ sơ phường Cầu Giấy có đường dẫn sang phần nghiên cứu.
+- [x] Nhận định cho Cầu Giấy: nhiều văn phòng nhưng nguồn cung quán đã cao, nên cân nhắc kỹ trước khi mở thêm.
+- [x] Ghi giới hạn của nguồn.
+- [ ] Hiện 2–3 dòng tóm tắt ngay trong hồ sơ Cầu Giấy, thay vì chỉ có đường dẫn.
+- [ ] Đưa bảng và nhận định vào báo cáo, slide.
+- [ ] Kiểm tra điều khoản của Foody trước khi công khai phần điểm đánh giá.
 
-**Không tự tạo phiếu.** Nếu không đủ 100 thì báo đúng số thu được.
+**Không tự tạo phiếu hay số liệu khách hàng.**
 
-## 5. P0: Triển khai trực tuyến
+**Xong khi:** người xem đọc được khách ở Cầu Giấy cần gì, muốn gì ngay từ hồ sơ phường, và biết từng ý lấy từ đâu.
 
-- [ ] Chọn máy chủ đủ chạy PostGIS và bộ dữ liệu; đo dung lượng và RAM thực dùng trước khi chọn.
-- [ ] Cấu hình Compose riêng cho production: bỏ `--reload`, bỏ gắn mã nguồn, tự khởi động lại, có kiểm tra sức khỏe cho cả ba dịch vụ.
-- [ ] Chỉ mở frontend ra Internet; đóng cổng database và backend.
-- [ ] Đổi mật khẩu database mặc định `vmm`; bí mật nằm ngoài Git.
-- [ ] Tên miền và HTTPS.
-- [ ] Token WeMap giới hạn theo tên miền, vì token nằm trong trình duyệt và ai cũng xem được.
-- [ ] Giới hạn tần suất cho đăng nhập và các API tính toán nặng.
-- [ ] Sao lưu database, thử khôi phục một lần.
-- [ ] Rà dữ liệu danh bạ công ty trước khi công khai: quyền sử dụng nguồn và thông tin cá nhân. Chưa chắc thì tắt lớp này trên bản công khai.
-- [ ] Mở link trên máy khác và điện thoại, đi hết kịch bản demo.
+## 5. P0: Triển khai trực tuyến trên Vercel
 
-## 6. P1: Giao diện
+Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Docker Compose và không có sẵn PostGIS**. Docker Compose vẫn dùng để phát triển trên máy.
 
-- [ ] **Giảm rối khi mở trang:** đã làm chấm nhỏ dần theo mức phóng, mốc tham khảo vẽ nhạt, mặc định chỉ bật lớp quán cà phê; còn thiếu gom cụm PoI và công ty, bấm cụm để phóng to.
+| Phần | Nơi chạy | Ghi chú |
+| --- | --- | --- |
+| `frontend/` | Dự án Vercel thứ nhất | Địa chỉ công khai duy nhất đưa cho người xem |
+| `backend/` | Dự án Vercel thứ hai, cùng repo | Chỉ nhận yêu cầu từ frontend |
+| PostGIS | Neon, vùng Singapore | Gói miễn phí 1 GB; database hiện 115 MB |
+| Tệp trong `data/` mà backend đọc lúc chạy | Kho tệp riêng tư, ví dụ Vercel Blob | Khoảng 15 MB, **chưa tính 5 tệp của các lớp mới**; không đưa lên Git |
+
+### 5.1 Đối chiếu với giới hạn của Vercel
+
+Số đo trên máy ngày 25/12/2026, trước khi có các lớp mới; đo lại sau khi có đủ dữ liệu; giới hạn lấy từ tài liệu Vercel và Neon cùng ngày.
+
+| Hạng mục | Đang có | Giới hạn | Kết luận |
+| --- | --- | --- | --- |
+| Thư viện backend (không gồm dev) | 274 MB | 500 MB cho Python | Đủ |
+| RAM backend | khoảng 200 MB | 2 GB (Hobby) | Đủ khi chạy nhẹ; chưa đo lúc tính vùng phục vụ |
+| `/api/v1/regions` | 3,1 MB | 4,5 MB mỗi phản hồi | Đủ nhưng sát, nên giảm |
+| `/api/v1/pois` (8.000 điểm) | 1,9 MB | 4,5 MB | Đủ |
+| `/api/v1/roads?limit=10000` | 5,0 MB | 4,5 MB | **Vượt** khi gọi thẳng với `limit` tối đa; giao diện chỉ xin 1.500 đường mỗi lần nên không vượt |
+| Truyền dữ liệu từ database | khoảng 5 MB mỗi lần mở bản đồ (ước tính từ hai dòng trên) | 5 GB/tháng (Neon miễn phí) | Khoảng 1.000 lượt mở là hết, phải có bộ nhớ đệm |
+
+### 5.2 Làm trước: thử nhanh để biết có đi tiếp được không
+
+- [ ] **Quyền repo:** repo thuộc tài khoản cá nhân `PhamDucc`. Theo tài liệu Vercel, chỉ chủ repo tạo được dự án từ repo cá nhân, cộng tác viên thì không. Chủ repo tạo dự án, hoặc chuyển repo. Nếu repo để riêng tư, gói Hobby chỉ triển khai commit của chính chủ tài khoản Vercel.
+- [ ] Đọc điều khoản gói Hobby xem có cho dùng với sản phẩm bán gói dịch vụ không; các trang tài liệu đã xem không nêu rõ.
+- [ ] **Thử `rasterio` trên Vercel.** Thư viện này cần `libexpat1`; Dockerfile đang cài riêng, còn Vercel có thể không có. `isochrones.py` nạp `rasterio` ngay lúc khởi động nên thiếu là cả backend không chạy.
+- [ ] Nếu `rasterio` lỗi: chỉ nạp khi tính vùng phục vụ, rồi thay `rasterize`/`shapes` bằng cách khác.
+- [ ] Đặt hạn cho bước thử này. Không qua được thì dùng **phương án dự phòng**: frontend trên Vercel, backend và PostGIS chạy Docker trên một máy chủ có HTTPS.
+
+### 5.3 Database trên Neon
+
+- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 16. Neon dùng PostGIS 3.3, máy đang dùng 3.4: chạy thử toàn bộ truy vấn.
+- [ ] Chạy `alembic upgrade head` bằng **địa chỉ kết nối trực tiếp** (không có `-pooler`). Không chạy migration mỗi lần ứng dụng khởi động như Docker đang làm.
+- [ ] Sao dữ liệu từ máy: `pg_dump --data-only`, bỏ `alembic_version` và `spatial_ref_sys`; nạp xong thì `REFRESH MATERIALIZED VIEW area_stats`.
+- [ ] So số dòng từng bảng với database trên máy, rồi chạy `python -m tests.accept_hanoi` trỏ vào Neon.
+- [ ] Ứng dụng dùng **địa chỉ có `-pooler`**; giảm `DB_POOL_MAX` xuống 1–2, đặt `prepare_threshold=None` trong `session.py` để tránh lỗi câu lệnh chuẩn bị sẵn qua pooler.
+- [ ] Neon miễn phí ngủ sau 5 phút không dùng: kiểm tra pool tự nối lại, và lần mở đầu tiên không báo lỗi.
+- [ ] Dùng tài khoản database riêng cho ứng dụng, chỉ có quyền cần thiết.
+- [ ] Sao lưu trước buổi demo, thử khôi phục một lần.
+
+### 5.4 Backend trên Vercel
+
+- [ ] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
+- [ ] Thêm `backend/vercel.json`: vùng `sin1` (gần Neon và người dùng), `excludeFiles` bỏ `tests/`.
+- [ ] **Tệp dữ liệu:** `data/` nằm trong `.gitignore` nên Vercel không có. Đưa các tệp dưới đây lên kho riêng tư; khi cần thì tải về `/tmp/data` và đặt `DATA_DIR=/tmp/data`. Ngoài `/tmp`, ổ đĩa trên Vercel chỉ đọc.
+  - `processed/`: `market_expansion.sqlite`, `company_coverage.sqlite`, `outlets.sqlite`, `coffee.json`, `alley_audit.json`. Đo dung lượng trước: `/tmp` có trần 500 MB và tải lâu thì lần mở đầu chậm.
+  - `raw/hanoi_network.npz`, `raw/hanoi_osm.json`: vùng phục vụ và chỉ đường.
+  - `exports/hanoi/`: `ten_cu_tham_khao.csv`, `Loi_vao_ngo.geojson`, `ward_crosswalk.json`, `lane_audit.csv`; thêm `registry_delta.json` nếu có.
+- [ ] Đặt `COVERAGE_AUTO_SYNC=0`: tác vụ đồng bộ chạy nền mỗi 120 giây không hợp với Vercel.
+- [ ] Hai tệp `raw/` phải cùng kỳ; thiếu tệp thì báo rõ, không làm sập cả ứng dụng.
+- [ ] **Font PDF:** mã đang tìm DejaVu Sans trong hệ thống. Đưa tệp font kèm giấy phép vào repo và ưu tiên đọc từ đó, nếu không xuất PDF sẽ báo lỗi 503.
+- [ ] Hạ `limit` tối đa của `/roads` để phản hồi dưới 4,5 MB; giảm số chữ số tọa độ hoặc đơn giản hóa ranh giới ở `/regions`.
+- [ ] **Khóa nội bộ:** backend trên Vercel có địa chỉ công khai. Frontend gửi kèm một khóa bí mật trong header; backend từ chối yêu cầu thiếu khóa. Trên production, tắt `/docs` và `/openapi.json`.
+- [ ] Giới hạn tần suất và lượt gọi phải lưu trong database: bộ nhớ của từng phiên bản chạy không dùng chung (`wemap_budget.py` đang đếm trong bộ nhớ).
+
+### 5.5 Frontend trên Vercel
+
+- [ ] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; kiểm tra CSS và JS ở `/static` tải được.
+- [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend; `BackendClient` gửi khóa nội bộ. Tăng `BACKEND_TIMEOUT` nếu lần khởi động đầu vượt 30 giây.
+- [ ] Đổi `Cache-Control` sang `public, s-maxage` cho dữ liệu công khai ít đổi. Hiện là `private, max-age=120`, chỉ trình duyệt nhớ nên mỗi người mở trang vẫn tải từ database. **Không** lưu đệm trang có đăng nhập, dự án, đơn hàng.
+- [ ] Kiểm tra cookie phiên (`Secure`, `HttpOnly`, `SameSite`) và CSRF trên HTTPS khi có tài khoản.
+
+### 5.6 Biến môi trường và bảo mật
+
+Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Git hay `vercel.json`.
+
+| Dự án | Biến |
+| --- | --- |
+| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `DATA_DIR`, `COVERAGE_AUTO_SYNC`, khóa kho tệp, khóa nội bộ (tên biến chốt khi viết mã) |
+| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `WEMAP_ACCESS_TOKEN`, khóa nội bộ |
+| Khi có tài khoản và thanh toán | khóa phiên, mã và khóa bí mật VNPay sandbox |
+
+- [ ] Bản xem thử (Preview) dùng database riêng, ví dụ một nhánh Neon; không ghi vào dữ liệu demo.
+- [ ] Giới hạn token WeMap theo tên miền production. Bản Preview có tên miền khác nên có thể chỉ hiện bản đồ nội bộ.
+- [ ] Địa chỉ trả về và IPN của VNPay dùng tên miền production, vì bản Preview mặc định bị Vercel chặn bằng đăng nhập.
+- [ ] Rà danh bạ công ty trước khi công khai: quyền dùng nguồn và thông tin cá nhân. Chưa chắc thì tắt lớp này và không chép bảng đó lên Neon.
+
+### 5.7 Kiểm tra sau khi triển khai
+
+- [ ] CI trên GitHub đạt rồi mới gộp vào `main`, nhánh triển khai production.
+- [ ] `/health` của backend báo tốt khi có khóa; gọi thẳng API không có khóa thì bị từ chối.
+- [ ] Mở link bằng cửa sổ ẩn danh, trên 4G và trên điện thoại; bản đồ WeMap hiện đủ nền, không lỗi 401/403.
+- [ ] Đi hết kịch bản mục 10: hồ sơ, xếp hạng, gợi ý, vùng phục vụ, chỉ đường, PDF và Excel.
+- [ ] Đo lần mở đầu sau khi để yên hơn 5 phút và lần mở tiếp theo; ghi vào báo cáo.
+- [ ] Xem log Vercel: không có lỗi 500, không lộ token hay mật khẩu.
+- [ ] Theo dõi hạn mức Vercel và Neon; vượt hạn mức có thể bị tạm dừng đúng ngày demo.
+- [ ] Thử quay về bản triển khai trước. Trước buổi bảo vệ 10 phút, mở sẵn trang để đánh thức hệ thống.
+
+**Nguồn:** [giới hạn Vercel Functions](https://vercel.com/docs/functions/limitations), [FastAPI trên Vercel](https://vercel.com/docs/frameworks/backend/fastapi), [quyền Git trên Vercel](https://vercel.com/docs/git), [gói Neon](https://neon.com/docs/introduction/plans), [kết nối qua pooler của Neon](https://neon.com/docs/connect/connection-pooling).
+
+**Xong khi:** người ngoài nhóm mở link bằng điện thoại và tự đi hết kịch bản ở mục 10.
+
+## 6. Giao diện và phân tích
+
+### 6.1 P0: Phần đã cam kết trong báo cáo
+
+Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục có ⭐ là bắt buộc nghiệm thu theo `PLAN.md`. Bỏ mục nào thì ghi lý do vào phần hạn chế của báo cáo.
+
+- [x] ⭐ **Tìm theo tiêu chí:** lưới Cầu Giấy lọc theo số quán tối đa và khoảng cách tới trường; danh sách phường lọc theo số quán. Không có kết quả thì báo rõ.
+- [ ] ⭐ **Lưới 250 m của Cầu Giấy:** đã có điểm số, tô màu, lọc và PDF trong Studio, nhưng vẽ bằng SVG. Còn thiếu lớp lưới **trên bản đồ WeMap**.
+- [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
+- [ ] Đo khoảng cách đường thẳng giữa hai điểm trên bản đồ.
+- [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
+- [ ] Đủ luồng 4 bước Chọn – Khám phá – So sánh – Xác minh: phần chọn nhóm khách và ngân sách đã có nhưng nằm trong Studio; còn thiếu bước Xác minh (việc cần kiểm tra tại chỗ) và sự liền mạch giữa các bước.
+- [ ] Hiện địa chỉ của điểm A, B vừa chấm bằng `weGeoCoderProvider(...).reverse(...)` của WeMap, thay vì chỉ có tọa độ.
+
+**Xong khi:** mỗi mục có ảnh chụp và dòng tương ứng trong `mapping-bao-cao.md` đã cập nhật.
+
+### 6.2 P1: Hoàn thiện
+
+- [ ] **Giảm rối khi mở trang:** lớp thị trường mở rộng đã gom cụm và phóng to khi bấm. Hai lớp PoI và công ty gốc vẫn chưa gom cụm; bật chung với lớp mở rộng sẽ chồng lên nhau.
+- [ ] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung: có 3 tệp CSS riêng, cần xem trên khổ 390px.
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
 - [ ] **Đưa WeMap vào Studio:** trang này không có bản đồ WeMap. Tab Mặt bằng nên chọn điểm trên bản đồ WeMap.
-- [ ] Đường dẫn qua lại: chọn khu vực trong Studio thì mở đúng khu vực đó trên bản đồ.
+- [ ] Đường dẫn qua lại: Thị trường mở rộng đã mở được đúng điểm trên bản đồ; các tab còn lại của Studio thì chưa.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
 - [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.
 - [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.
 - [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [ ] Vẽ vòng 400/800 m quanh điểm A (API `locations/analyze` đã có).
 - [ ] Hiện khoảng trống thị trường trên bản đồ (API `market/gaps` đã có).
-- [ ] Liệt kê 3 điểm hút khách gần nhất, bấm để chỉ đường.
+- [ ] Bấm điểm hút khách gần nhất để chỉ đường: lưới Cầu Giấy đã liệt kê 3 điểm, chưa bấm được.
 - [ ] Nút quay về cấp hành chính cao hơn.
 - [ ] Chú giải ghi năm của số liệu.
 - [ ] Bản đồ toàn quốc: mới có dân số của 1/34 tỉnh. Nạp dân số 33 tỉnh còn lại từ nguồn chính thức, hoặc ẩn chỉ số này ở cấp tỉnh.
-- [ ] Kiểm tra trên điện thoại và máy tính bảng.
-- [ ] Khả năng tiếp cận: dùng bàn phím, độ tương phản, nhãn biểu mẫu.
+- [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
+- [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
 - [ ] Trang 404 và 500 bằng tiếng Việt; trạng thái đang tải và lỗi nhất quán.
-- [ ] Đưa ảnh bản đồ vào báo cáo PDF (hiện chỉ có bảng).
+- [x] PDF có bản đồ: báo cáo cà phê vẽ toàn lưới Cầu Giấy và đánh dấu ô đang chọn. Báo cáo chung của Studio vẫn chỉ có bảng.
 
 ## 7. P1: Mô hình và dữ liệu
 
@@ -153,43 +297,59 @@ Studio hiện chỉ lưu phương án trong trình duyệt, đổi máy là mấ
 Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xuất", 55 "Thiếu dữ liệu", 5 "Đối chiếu nguồn thứ cấp". Người dùng không nhận được đề xuất rõ ràng nào.
 
 - [ ] Xem lại ngưỡng và cách gọi tên nhãn. Không hạ ngưỡng chỉ để có kết quả đẹp; ghi lý do chọn ngưỡng.
+- [ ] Chỉ tiêu nhu cầu trực tiếp luôn trống vì không phát phiếu: bỏ khỏi thanh trọng số, hoặc ghi rõ là không dùng. Không thay bằng số tự đặt.
 - [ ] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận".
-- [ ] Đưa kết quả khảo sát vào chỉ tiêu nhu cầu, hiện đang bị loại vì chưa có dữ liệu.
-- [ ] Hiện lưới 250 m của Cầu Giấy lên bản đồ: tệp 82 ô đã có, nhưng chưa có dân số và điểm số theo ô.
-- [ ] Phân tích độ nhạy: đổi mỗi trọng số ±10 điểm phần trăm, đếm số khu trong top 10 giữ hạng.
-- [ ] Giải thích thống nhất ba loại điểm đang có: Xếp hạng, gợi ý địa điểm và chỉ số nhu cầu của Studio. Giao diện đã đặt tên riêng và ghi chú không so được với nhau; còn thiếu phần giải thích trong báo cáo.
+- [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. Khác `PLAN.md` (±10 điểm phần trăm, top 10) nên cần sửa kế hoạch theo mã.
+- [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 
 ### 7.2 Kiểm chứng
 
-- [ ] Thêm cửa hàng chuỗi. Mẫu hiện có 10 điểm; 9 điểm nằm trong ô có trường, chợ hoặc trạm, nhưng các ô đó đã chiếm khoảng 70% diện tích phường. Kết quả này **chưa** chứng minh mô hình đúng.
-- [ ] Bỏ cửa hàng chuỗi khỏi dữ liệu đầu vào, tính lại điểm, đo tỷ lệ rơi vào top 20% ô rồi so với mức ngẫu nhiên 20%.
-- [ ] Báo cáo kết quả kể cả khi không tốt, kèm cách hiểu.
+- [x] Tách cửa hàng chuỗi khỏi đầu vào rồi tính lại điểm, ở cả hai mức lưới và xã/phường.
+- [x] So với mốc tham chiếu và công bố cả kết quả không tốt.
+
+| Phép thử | Mô hình | Mốc so sánh |
+| --- | --- | --- |
+| Lưới Cầu Giấy, 17 ô đầu | 1/10 điểm chuỗi (10%) | 23,3% diện tích |
+| Hà Nội, 25 địa bàn đầu | 145/251 bản ghi chuỗi (57,8%) | Xếp theo mật độ dân số: 177/251 (70,5%) |
+
+**Cả hai phép thử, mô hình đều thua mốc so sánh.** Đây là câu dễ bị hỏi nhất khi bảo vệ.
+
+- [ ] Viết phần giải thích: chuỗi thường mở ở nơi đông và cạnh tranh cao, còn mô hình trừ điểm cạnh tranh; mẫu ở Cầu Giấy chỉ có 10 điểm; vị trí chuỗi không phải là doanh thu. Nêu đây là cách hiểu của nhóm, chưa được chứng minh.
+- [ ] Không gọi điểm là "dự báo" ở giao diện, slide hay báo cáo; dùng "sàng lọc sơ bộ".
+- [ ] Nếu còn thời gian: thử bỏ trọng số cạnh tranh và ghi lại kết quả. Không chỉnh trọng số cho tới khi đẹp rồi báo như kết quả độc lập.
 
 ### 7.3 Xác minh thực địa
 
 - [ ] Phường Cầu Giấy đang có 0/356 điểm được xác minh. Kiểm tra trước 30–50 quán: còn mở không, đúng vị trí không, tầm giá.
 - [ ] Chụp ảnh mặt tiền, ghi ngày; tránh chụp rõ mặt người.
 - [ ] Tính tỷ lệ OSM đúng, sai, thiếu và ghi vào báo cáo.
-- [ ] Duyệt thêm địa chỉ công ty: hiện mới 2 địa chỉ được duyệt.
+- [ ] Duyệt thêm địa chỉ công ty: tài liệu nhóm ghi 51 hồ sơ đã duyệt trên 8.634 hồ sơ có mốc.
 
-### 7.4 Nguồn và giấy phép
+### 7.4 Thử với người dùng
 
-- [ ] Rà `docs/data-sources.md`: nguồn, ngày lấy, giấy phép, giới hạn của từng lớp.
-- [ ] 17.312/19.007 hồ sơ công ty thiếu ngành: bổ sung được bao nhiêu thì ghi rõ, còn lại hiện "chưa rõ".
+- [ ] Mời khoảng 5 người ngoài nhóm, ưu tiên người đang bán hoặc định mở quán.
+- [ ] Giao 3 nhiệm vụ: tìm phường, chọn một vị trí, giải thích vì sao vị trí đó được gợi ý. Người hướng dẫn không nhắc.
+- [ ] Ghi số người làm được, thời gian, chỗ vướng; sửa lỗi nặng nhất rồi nêu trước và sau trong báo cáo.
+
+### 7.5 Nguồn và giấy phép
+
+- [ ] Cập nhật `docs/data-sources.md`: vẫn là số liệu nạp ngày 12/12, chưa có các nguồn mới (Overture Maps, hai gói thị trường mở rộng, Q&Me, Foody). Ghi giấy phép và giới hạn từng lớp.
+- [ ] Phần lớn hồ sơ công ty thiếu ngành (17.312/19.007 lúc rà 25/12): đếm lại, bổ sung được bao nhiêu thì ghi rõ, còn lại hiện "chưa rõ".
 - [ ] Ghi công WeMap và OpenStreetMap ở mọi bản đồ, PDF, Excel.
 
 ## 8. P1: Chất lượng kỹ thuật
 
-- [ ] Xác nhận CI chạy xanh trên GitHub; lúc rà chưa kiểm tra được.
-- [ ] Sửa đường dẫn huy hiệu CI ở đầu README: đang ghi `VieMarket-Map`, thiếu chữ "t".
+- [ ] **Chia sẻ gói dữ liệu cho cả nhóm:** 5 tệp trong `data/processed/` ở mục 5.4 không có trên Git. Thiếu chúng thì các lớp mới trống và `compose.submit.yml` không khởi động được.
+- [x] CI chạy xanh trên GitHub (commit `b2f0b06`).
+- [x] Sửa đường dẫn huy hiệu CI ở đầu README.
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
-- [ ] Giảm thời gian tải địa giới: phản hồi 3 MB, khoảng 1,2 giây, chưa nén. Bật gzip, đơn giản hóa ranh giới theo mức thu phóng, thêm bộ nhớ đệm.
+- [ ] Giảm thời gian tải địa giới: đã nén gzip và cho trình duyệt nhớ 120 giây; còn thiếu đơn giản hóa ranh giới theo mức thu phóng (3 MB trước khi nén).
 - [ ] Đo và ghi thời gian phản hồi của hồ sơ, tìm kiếm, phân tích vị trí.
 - [ ] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung.
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
 - [ ] Test trên máy đọc phải token thật trong `.env` khi biến môi trường để trống, làm sai vài test. Sửa để test luôn tách khỏi `.env`.
-- [ ] `mypy` trong Docker trên Windows báo "Bus error". Đặt thư mục cache trong container.
-- [ ] Chạy thử README trên một máy sạch; mỗi thành viên tự chạy được một lần.
+- [ ] `mypy` trong Docker trên Windows báo "Bus error": đã có cách tránh (`--cache-dir=/tmp/mypy`), nên đặt sẵn trong cấu hình.
+- [ ] Chạy thử README và [submission.md](submission.md) trên một máy sạch; mỗi thành viên tự chạy được một lần. README còn ghi lưới 250 m và xuất PDF là việc tương lai, cần sửa.
 - [ ] Thêm giấy phép mã nguồn (`LICENSE`), tách với giấy phép dữ liệu.
 - [ ] Viết trang giới thiệu hệ thống. Bản `gioi-thieu-he-thong.md` trước đây không còn trong repo.
 
@@ -203,21 +363,21 @@ Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xu�
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
 - [ ] Rà lại toàn bộ `mapping-bao-cao.md`: nhiều dòng vẫn theo lần rà 13/12, đã cũ so với mã.
-- [ ] Đánh dấu lại `PLAN.md`: còn 130 mục mở, một số đã làm mà chưa tích.
+- [ ] Đánh dấu lại `PLAN.md`: còn 129 mục mở, một số đã làm mà chưa tích.
 - [ ] Mục hạn chế và hướng phát triển viết thẳng thắn.
 
 ### 9.2 Tài liệu và trình bày
 
-- [ ] `docs/user-guide.md` có ảnh từng bước.
+- [ ] Thêm ảnh từng bước vào [user-guide.md](user-guide.md); phần chữ và bảng xử lý lỗi đã có.
 - [ ] Slide: vấn đề → khách hàng → demo → WeMap → mô hình điểm và kiểm chứng → mô hình kinh doanh → hạn chế.
 - [ ] Video 3–5 phút, dùng làm phương án dự phòng khi mất mạng.
 - [ ] Mỗi người trình bày được phần mình làm và hiểu tổng thể.
 
 ### 9.3 Đóng góp của từng người
 
-Một tài khoản đang có 134/145 commit.
+Một tài khoản đang có 251/270 commit (tính cả commit gộp).
 
-- [ ] Ghi bảng đóng góp thật, gồm cả việc ngoài mã: khảo sát, thực địa, báo cáo, thiết kế.
+- [ ] Ghi bảng đóng góp thật, gồm cả việc ngoài mã: thực địa, tổng hợp nguồn, báo cáo, thiết kế.
 - [ ] Từ nay mỗi người commit phần mình làm bằng tài khoản của mình, qua PR.
 - [ ] Không sửa lịch sử Git để làm đẹp số liệu.
 
@@ -227,28 +387,30 @@ Kể theo một nhân vật: *một bạn trẻ muốn mở quán cà phê mang 
 
 1. Vào trang giới thiệu, đăng ký tài khoản miễn phí.
 2. Xem bản đồ Hà Nội, tìm "cau giay" không dấu, mở hồ sơ phường.
-3. Xem khách hàng ở đây cần gì và muốn gì theo khảo sát.
+3. Mở Studio, tab Nhu cầu và giá: khách ở đây cần gì, muốn gì; lọc lưới 250 m tối đa 3 quán, trường trong 400 m.
 4. Bấm tính năng Pro, được mời nâng cấp, thanh toán bằng VNPay sandbox.
 5. Nhận gợi ý địa điểm, mở "Vì sao?".
 6. Chọn một điểm, xem vùng phục vụ 5/10/15 phút.
 7. Chỉ đường bằng WeMap.
 8. So sánh hai vị trí, đổi trọng số để thấy hạng thay đổi.
 9. Lưu dự án, xuất PDF, đăng xuất rồi đăng nhập để mở lại.
-10. Nói rõ hạn chế và việc cần khảo sát tiếp.
+10. Nói rõ hạn chế và việc cần kiểm tra tại chỗ.
 
-Các bước 1, 3, 4 và phần lưu dự án ở bước 9 phụ thuộc các mục P0 chưa làm.
+Các bước 1, 4 và phần lưu dự án ở bước 9 phụ thuộc các mục P0 chưa làm. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
 
 ## 11. Câu hỏi nên chuẩn bị
 
 | Câu hỏi | Cần có để trả lời |
 | --- | --- |
 | Hệ thống này là thương mại điện tử ở chỗ nào? | Luồng gói dịch vụ, thanh toán (mục 3) |
-| Ai trả tiền, vì sao không dùng Google Maps? | Mô hình kinh doanh (3.5) |
-| Làm sao biết điểm số đúng? | Kiểm chứng và độ nhạy (7.1, 7.2) |
-| Khách hàng thật cần gì? | Kết quả khảo sát (mục 4) |
-| Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.4) |
+| Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md), cộng giá gói và bảng so sánh còn thiếu (3.5) |
+| Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Phần giải thích ở 7.2 và độ ổn định ở 7.1 |
+| Khách hàng cần gì, sao không khảo sát? | Bảng nhu cầu – mong muốn có nguồn (mục 4), kèm giới hạn của nguồn thứ cấp |
+| Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |
 | WeMap dùng vào những việc gì? | Bản đồ nền, tìm địa chỉ, chỉ đường ô tô; nêu rõ phần nào dùng OSM |
 | Vì sao chỉ có Hà Nội? | Phạm vi đề bài là một tỉnh; quy trình nạp dữ liệu để mở rộng |
+| Dữ liệu cá nhân của khách được bảo vệ thế nào? | Chính sách bảo mật và quy định áp dụng (3.6) |
+| Đã có ai dùng thử chưa? | Kết quả thử với người dùng (7.4) |
 | Người dùng tự gọi API để bỏ qua trả phí được không? | Kiểm tra quyền ở backend (3.2) |
 
 ## 12. P2: Nếu còn thời gian
@@ -259,23 +421,23 @@ Các bước 1, 3, 4 và phần lưu dự án ở bước 9 phụ thuộc các m
 - [ ] Chia sẻ dự án bằng đường dẫn chỉ xem.
 - [ ] Lớp giá thuê mặt bằng, nếu tìm được nguồn hợp lệ.
 - [ ] Thêm ngành hàng có phân tích riêng, không chỉ đổi bộ lọc.
-- [ ] Tìm theo tiêu chí, ví dụ "ít hơn 5 quán, gần trường học".
 
 ## 13. Thứ tự làm
 
-1. **Song song ngay:** chốt quyết định (mục 2), thu khảo sát, đi thực địa, viết mô hình kinh doanh, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
-2. **Mã:** tài khoản → phân quyền → thanh toán → lưu dự án.
-3. **Triển khai sớm một bản thử,** không đợi đến cuối.
-4. **Giao diện, kiểm chứng, nạp kết quả khảo sát.**
+1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, viết chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
+2. **Mã:** tài khoản → phân quyền → thanh toán → lưu dự án; song song là mục 6.1.
+3. **Triển khai sớm một bản thử lên Vercel** (mục 5.2), không đợi đến cuối.
+4. **Giải thích kết quả kiểm chứng, thử với người dùng,** rồi mục 6.2.
 5. **Đóng băng tính năng,** rồi mới chụp ảnh, quay video, làm slide.
 6. **Tập demo** trên link trực tuyến, có video dự phòng.
 
-**Nếu thiếu thời gian,** cắt theo thứ tự: mục 12, rồi các việc nhỏ ở mục 6, rồi lưới 250 m. Giữ lại tài khoản, thanh toán, khảo sát, triển khai và hồ sơ nộp.
+**Nếu thiếu thời gian,** cắt theo thứ tự: mục 12, rồi mục 6.2, rồi các việc không có ⭐ ở mục 6.1. Lưới 250 m là việc ⭐: chỉ cắt khi cả nhóm đồng ý và ghi lý do vào báo cáo. Giữ lại tài khoản, thanh toán, phần nhu cầu khách hàng, triển khai và hồ sơ nộp.
 
 ## 14. Kiểm tra lần cuối trước khi nộp
 
 - [ ] Link trực tuyến mở được trên máy lạ và điện thoại.
 - [ ] Luồng đăng ký → thanh toán → dùng Pro → lưu → xuất PDF chạy trọn.
+- [ ] Trang điều khoản, bảo mật, hoàn tiền mở được từ chân trang.
 - [ ] Không còn dữ liệu demo hoặc số liệu không có nguồn.
 - [ ] Không có token, mật khẩu, dữ liệu danh bạ nội bộ trong Git, ảnh, slide, video.
 - [ ] CI xanh, README đúng, bảng nghiệm thu đủ.

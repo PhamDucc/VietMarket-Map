@@ -139,4 +139,4 @@ summary = summarize(rows)
 
 Đặt CSV ẩn danh tại `data/private/survey.csv` ở gốc dự án. Gọi `GET /api/v1/survey/summary`. Khi thiếu tệp, trạng thái là `unavailable`. Khi dưới 5 phiếu hợp lệ, API chỉ trả cỡ mẫu và trạng thái `insufficient_sample`. API bỏ các nhóm dưới 5 phiếu khỏi bảng phân tích chi tiết. Đây là ngưỡng trình bày thử nghiệm. Không công bố dữ liệu nhạy cảm ngay cả với nhóm lớn hơn.
 
-Mục tiêu khảo sát thử là 100 phiếu hợp lệ từ hai cụm, dự kiến chia đều sinh viên và nhân viên văn phòng. Ghi riêng cách tuyển mẫu, địa điểm đã xác nhận, ngày và khung giờ thu thập. Chỉ diễn giải kết quả trong mẫu đã hỏi. Chưa có căn cứ ngoại suy từ hai cụm ra 126 xã, phường.
+Nhóm không đặt mục tiêu số phiếu. Nếu có phản hồi hợp lệ từ một đợt khác, ghi riêng cách tuyển mẫu, địa điểm đã xác nhận, ngày và khung giờ thu thập. Chỉ diễn giải kết quả trong mẫu đã hỏi. Chưa có căn cứ ngoại suy từ hai cụm ra 126 xã, phường.
