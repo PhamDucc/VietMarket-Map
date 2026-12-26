@@ -65,6 +65,29 @@
     );
     const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
     coverage(data.coverage,tile);
+    const o = data.outlets;
+    if (o) {
+      byId("outlet-board").hidden = false;
+      byId("outlet-ledger").replaceChildren(tile("Đầu vào",o.inputs),tile("Dòng lặp",o.merged),tile("Sau gộp",o.total),tile("Vị trí",o.positions));
+      byId("outlet-note").textContent = "Bản chụp gồm danh bạ, dịch vụ, bán lẻ và ăn uống. Nhiều cơ sở có thể chung địa chỉ. Không cộng các lớp gốc vào tổng. " + format(o.candidates) + " gợi ý cho danh bạ đang chờ kiểm tra.";
+      const pick = byId("outlet-sector");
+      const render = () => {
+        const k = pick.value;
+        const rows = [...o.wards].sort((a,b)=>b[k]-a[k] || a.name.localeCompare(b.name,"vi"));
+        byId("outlet-top").textContent = format(o.sectors[k] || 0) + " điểm · " + rows.filter(w=>w[k]).slice(0,3).map(w=>w.name+" ("+format(w[k])+")").join(", ");
+        byId("outlet-rows").replaceChildren(...rows.map(w=>{
+          const tr=document.createElement("tr");
+          tr.insertCell().textContent=w[k+"_rank"] || "—";
+          const a=element("a",w.name);
+          a.href="/?map=local&companies=off&layer=outlet_"+k+"&ward="+encodeURIComponent(w.code);
+          tr.insertCell().append(a);
+          for (const n of [w.food,w.retail,w.business,w.food+w.retail+w.business]) tr.insertCell().textContent=format(n);
+          return tr;
+        }));
+      };
+      pick.onchange=render;
+      render();
+    }
     const audit = data.alleys;
     if (data.alley_error) {
       byId("alley-title").textContent = "Chưa đọc được bảng đối chiếu ngõ. Kiểm tra gói dữ liệu trên máy chủ.";
