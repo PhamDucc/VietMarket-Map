@@ -8,6 +8,11 @@ from pipelines.coffee_prices import benchmark
 from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
+from pipelines.customer_balance import compare_supply
+from pipelines.customer_evidence import evidence
+from pipelines.customer_personas import profiles
+from pipelines.customer_reviews import reviews
+from pipelines.customer_validation import validate
 
 router = APIRouter(prefix="/coffee", tags=["coffee"])
 
@@ -22,6 +27,9 @@ def study():
         audit=data["audit"],
         stability=data["stability"],
         comparison=compare(data["stability"]),
+        research=dict(
+            evidence=evidence(), reviews=reviews(), validation=validate(data["wards"], data["points"])
+        ),
     )
 
 
@@ -45,4 +53,11 @@ def detail(code: str):
     row = next((r for r in d["wards"] if r["code"] == code), None)
     if not row:
         raise HTTPException(404, "Không có địa bàn.")
-    return dict(segments=segments(row), prices=benchmark(), gap=gap(row), points=d["points"].get(code, []))
+    return dict(
+        segments=segments(row),
+        prices=benchmark(),
+        gap=gap(row),
+        points=d["points"].get(code, []),
+        personas=profiles(row),
+        balance=compare_supply(row, d["wards"]),
+    )
