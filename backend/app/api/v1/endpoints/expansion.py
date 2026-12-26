@@ -33,7 +33,10 @@ def summary() -> dict[str, Any]:
     if not INDEX.is_file():
         return {"available": False}
     with catalogue() as db:
-        payload = json.loads(db.execute("SELECT payload FROM stats").fetchone()[0])
+        row = db.execute("SELECT payload FROM stats").fetchone()
+        if not row:
+            raise HTTPException(503, "Thiếu thông tin gói dữ liệu.")
+        payload = json.loads(row[0])
         reviews = [
             dict(r)
             for r in db.execute("SELECT batch,site_id,warning FROM reviews ORDER BY warning DESC,site_id")
@@ -60,12 +63,14 @@ def search(
     min_score: float = Query(0, ge=0, le=1),
     batch: int = Query(0, ge=0, le=2),
     bbox: str | None = Query(None, max_length=140),
-    limit: int = Query(25, ge=1, le=100),
+    limit: int | None = Query(None, ge=1, le=300),
     offset: int = Query(0, ge=0, le=200000),
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
     if layer not in LAYERS:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
+    if layer == "economy" and (ward or min_score or bbox):
+        raise HTTPException(422, "Chỉ tiêu thành phố không phân bổ theo phường, tọa độ hay điểm tin cậy.")
     try:
         bounds = parse_bbox(bbox)
     except BadRequest as exc:
@@ -92,8 +97,7 @@ def search(
         if bounds and total > 300:
             result["clusters"] = clusters(db, where, args, bounds)
             return result
-        if bounds:
-            offset, limit = 0, 300
+        limit = limit or (300 if bounds else 25)
         sql = f"SELECT {FIELDS} FROM records WHERE {where} ORDER BY id LIMIT ? OFFSET ?"
         result["items"] = [{**dict(r), "verified": False} for r in db.execute(sql, [*args, limit, offset])]
         result["has_more"] = offset + len(result["items"]) < total

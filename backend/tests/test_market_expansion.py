@@ -46,6 +46,9 @@ def test_partial_and_units() -> None:
     with pytest.raises(ValueError, match="coordinates"):
         imp.record(row, 1, 1)
     assert fold("  ĐỐng   Đa ") == "dong da"
+    assert imp.record(dict(row, ward_name="Địa bàn cũ"), 1, 9)[8] == ""
+    with pytest.raises(ValueError, match="price or area"):
+        imp.record(dict(row, price_vnd=-1), 1, 9)
 
 
 def test_manifest_and_atomic_failure(tmp_path: Path) -> None:

@@ -30,6 +30,7 @@ def test_expansion_api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         db.commit()
     assert client.get(BASE + "/summary").json()["available"]
     assert client.get(BASE, params={"layer": "typo"}).status_code == 422
+    assert client.get(BASE, params={"layer": "economy", "ward": "00166"}).status_code == 422
     assert client.get(BASE, params={"bbox": "4,5,2,1"}).status_code == 422
     page = client.get(
         BASE, params={"q": "Cầu Giấy", "min_score": 0.8, "ward": "00166", "offset": 10, "limit": 10}

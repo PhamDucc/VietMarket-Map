@@ -109,6 +109,11 @@ def record(row: dict[str, Any], batch: int, group: int) -> tuple[Any, ...]:
     usd = unit == "USD/m2/month"
     price = number(row["rent_usd_m2_min"] if usd else row["price_vnd"])
     upper = number(row["rent_usd_m2_max"]) if usd else None
+    area = number(row["area_m2"])
+    if any(x is not None and x <= 0 for x in (price, upper, area)):
+        raise ValueError("Non-positive price or area")
+    if bool(unit) != (price is not None) or (upper is not None and (price is None or upper < price)):
+        raise ValueError("Invalid price range or missing unit")
     score = number(row["confidence_score"])
     if score is not None and not 0 <= score <= 1:
         raise ValueError("Invalid confidence")
@@ -135,7 +140,7 @@ def record(row: dict[str, Any], batch: int, group: int) -> tuple[Any, ...]:
                 address,
                 text(row["brand"]),
                 row["subcategory"].replace("_", " "),
-                row["ward_name"],
+                row["ward_name"] if ward else "",
                 row["category"],
             ]
         )
@@ -149,7 +154,7 @@ def record(row: dict[str, Any], batch: int, group: int) -> tuple[Any, ...]:
         name,
         address,
         ward,
-        row["ward_name"],
+        row["ward_name"] if ward else "",
         lon,
         lat,
         score,
@@ -161,7 +166,7 @@ def record(row: dict[str, Any], batch: int, group: int) -> tuple[Any, ...]:
         unit,
         price,
         upper,
-        number(row["area_m2"]),
+        area,
         search,
         row["source_id"],
         row["coordinate_accuracy"],
@@ -209,7 +214,7 @@ def ingest(db: sqlite3.Connection, folder: Path, batch: int) -> dict[str, int]:
                     continue
                 if status != "NEW_UNIQUE":
                     raise ValueError("Unexpected status")
-                if group == 9 and bool(row["longitude"]) != bool(row["latitude"]):
+                if group == 9 and (row["longitude"] in ("", None)) != (row["latitude"] in ("", None)):
                     counts["partial_coordinate"] += 1
                 data.append(record(row, batch, group))
         if data:

@@ -9,7 +9,8 @@ window.installExpansion = (state) => {
   const svg = document.querySelector("#local-map svg");
   if (local && !svg) return;
   const url = new URLSearchParams(location.search);
-  let setup, timer, controller, focused = url.get("market_id"), start = false;
+  let setup, timer, controller, focused = url.get("market_id"), start = false, revision = 0;
+  const areasReady = new Promise(resolve => document.addEventListener("market-areas-ready", resolve, {once:true}));
   const show = items => {
     detail.lastElementChild.replaceChildren(...items.map(describe));
     detail.hidden = false;
@@ -97,12 +98,18 @@ window.installExpansion = (state) => {
   }
   panel.addEventListener("toggle", () => { if (panel.open) prepare(); });
   enabled.onchange = async () => {
+    const version = ++revision;
     if (enabled.checked && !await prepare()) return;
+    if (version !== revision) return;
     schedule();
     if (!enabled.checked) status.textContent = "Đã tắt lớp.";
   };
   async function refresh(fit) {
+    const version = ++revision;
     if (!await prepare()) return;
+    if (fit) await areasReady;
+    if (version !== revision) return;
+    focused = null;
     enabled.checked = true;
     const code = input("ward").value;
     if (fit) {
@@ -132,16 +139,18 @@ window.installExpansion = (state) => {
     sdk.on("resize", schedule);
   }
   if (url.has("market_id")) document.addEventListener("market-areas-ready", async () => {
+    if (revision) return;
     panel.open = true;
     if (!await prepare()) return;
     try {
       const data = await get("?" + new URLSearchParams({layer:input("layer").value, record_id:focused}));
+      if (revision) return;
       const r = data.items[0];
       if (r?.lon == null) throw Error();
       input("q").value = r.id;
       enabled.checked = true;
       zoom(r, true);
       schedule();
-    } catch { status.textContent = "Không tìm thấy vị trí của bản ghi."; }
+    } catch { if (!revision) status.textContent = "Không tìm thấy vị trí của bản ghi."; }
   }, {once:true});
 };
