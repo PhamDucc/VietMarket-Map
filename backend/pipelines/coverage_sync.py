@@ -88,7 +88,16 @@ def as_registry(rows: Rows) -> tuple[dict[str, Site], dict[str, dict[str, str]]]
 
 
 def fingerprint(rows: Rows, root: Path) -> str:
-    payload = ["coverage-205", rows, [stamp(root / p) for p in INPUTS]]
+    optional = [
+        root / "raw" / name
+        for name in ("extra_osm.jsonl.gz", "extra_places.jsonl.gz", "gadm41_VNM_3.json.zip")
+    ]
+    payload = [
+        "coverage-222",
+        rows,
+        [stamp(root / p) for p in INPUTS],
+        [stamp(p) if p.exists() else None for p in optional],
+    ]
     return hashlib.sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
@@ -119,6 +128,11 @@ def refresh(conn: psycopg.Connection[dict[str, Any]], root: Path, stop: Event | 
     if old.get("sync", {}).get("fingerprint") == key:
         return "unchanged"
     guard(old, len(rows), sum(bool(r["tier"]) for r in rows))
+    if old.get("inputs", {}).get("supplement") and not all(
+        (root / "raw" / f).is_file()
+        for f in ("extra_osm.jsonl.gz", "extra_places.jsonl.gz", "gadm41_VNM_3.json.zip")
+    ):
+        return "missing_evidence"
     src = root / INPUTS[0]
     with closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.execute("BEGIN")

@@ -71,6 +71,16 @@ def summary() -> dict[str, Any]:
                                         points=quality["numbered"],
                                     )
                                 )
+                                if coverage.get("improved"):
+                                    n = coverage["improved"]
+                                    coverage["views"].append(
+                                        dict(
+                                            key="improved",
+                                            label="Mốc đã nâng cấp theo địa chỉ",
+                                            points=n,
+                                            total=n,
+                                        )
+                                    )
                                 count = coverage["verified"]
                                 coverage["views"].append(
                                     dict(
@@ -132,7 +142,7 @@ def search(
     offset: int = Query(0, ge=0, le=200000),
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
-    offline = layer in VIEWS or layer in ("approved", "numbered")
+    offline = layer in VIEWS or layer in ("approved", "numbered", "improved")
     outlets = layer in OUTLETS
     if layer not in LAYERS and not offline and not outlets:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
@@ -146,6 +156,8 @@ def search(
     args: list[Any] = [layer]
     if outlets:
         terms, args = (["1=1"], []) if layer == "outlets" else (["sector=?"], [layer[7:]])
+    elif layer == "improved":
+        terms, args = ["layer IN ('base','additional') AND method='preferred'"], []
     elif layer == "numbered":
         terms, args = [NUMBERED], []
     elif layer == "approved":
@@ -158,7 +170,9 @@ def search(
         terms = ["layer='additional' AND method='consensus'"]
         args = []
     elif layer == "proximity":
-        terms = ["layer='additional' AND method IN ('village','corridor','bracket','nearby','junction')"]
+        terms = [
+            "layer='additional' AND method IN ('village','corridor','bracket','nearby','junction','linear','street_cluster','lane_cluster','sequence','settlement','project','frontage','local_road','parent','adjacent')"
+        ]
         args = []
     if term := fold(q):
         terms.append("instr(search,?)>0")
@@ -193,6 +207,11 @@ def search(
             if offline
             else FIELDS
         )
+        if (
+            offline
+            and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='changes'").fetchone()
+        ):
+            fields += ", (SELECT distance_m FROM changes c WHERE c.id=records.id) AS shift_m, (SELECT old_method FROM changes c WHERE c.id=records.id) AS previous_method"
         order = "score DESC,id" if offline else "id"
         if outlets:
             fields = "id,batch,layer,category,subtype,name,address,ward,ward_name,lon,lat,score,method,source,license,observed,source_id,verified,sector"

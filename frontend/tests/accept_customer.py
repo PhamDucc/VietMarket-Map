@@ -66,10 +66,18 @@ def main():
         assert loc("#cr-root").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         page.set_viewport_size({"width": 1440, "height": 900})
         loc('[data-tab="expansion"]').click()
-        expect(loc("#company-quality")).to_contain_text("10.452")
-        expect(loc("#company-quality")).to_contain_text("786 vị trí")
+        c = page.request.get(args.url + "/api/v1/expansion/summary", max_redirects=0).json()["coverage"]
+
+        def fmt(n):
+            return f"{n:,}".replace(",", ".")
+
+        assert c["display"] > 10000 and c["improved"] > 0
+        expect(loc("#company-quality")).to_contain_text(fmt(c["active"] - c["display"]))
+        expect(loc("#company-quality")).to_contain_text(fmt(c["quality"]["numbered_positions"]) + " vị trí")
         loc("#coverage-actions").get_by_text("Đã duyệt hoặc khớp địa chỉ", exact=True).click()
-        expect(loc("#market-status")).to_contain_text("1.692 kết quả")
+        expect(loc("#market-status")).to_contain_text(fmt(c["quality"]["numbered"]) + " kết quả")
+        loc("#coverage-actions").get_by_text("Đã nâng cấp", exact=True).click()
+        expect(loc("#market-status")).to_contain_text(fmt(c["improved"]) + " kết quả")
         if args.screens:
             loc("#coverage-card").evaluate("el=>el.scrollIntoView({block:'start'})")
             page.wait_for_timeout(500)

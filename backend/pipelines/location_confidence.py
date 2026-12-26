@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app.services.address_parts import fold
 from app.services.company_aliases import brand_match
+from pipelines.enrich_directory import LABELS, enrich
 from pipelines.location_alleys import lane_ref, osm_addresses, routes, slash
 from pipelines.location_buildings import building_keys, buildings
 from pipelines.location_corridors import Corridors, bracket
@@ -22,6 +23,7 @@ from pipelines.location_sources import index_pins
 ADDRESS_TIERS = "VABCIE"
 GUIDES = "FGQNZLT"
 METHODS = {
+    **LABELS,
     "shared": "Cùng số và đường với mốc danh bạ, chưa xác nhận doanh nghiệp",
     "unit": "Khớp địa chỉ sau chuẩn hóa thông tin tầng/phòng, chưa duyệt",
     "nearby": "Số nhà gần cùng chẵn/lẻ, không phải tọa độ trụ sở",
@@ -58,6 +60,10 @@ class Run:
     held: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
     reasons: Counter[str] = field(default_factory=Counter)
     audit: dict[str, Decision] = field(default_factory=dict)
+    preferred: dict[str, Match] = field(default_factory=dict)
+    checks: dict = field(default_factory=dict)
+    original: dict = field(default_factory=dict)
+    before: dict = field(default_factory=dict)
 
 
 def conflict(points: list[Pin]) -> bool:
@@ -270,4 +276,5 @@ def reconcile(
         run.audit[sid] = Decision(reason, action, target, evidence)
         if action != "review":
             del run.held[sid]
+    enrich(run, corridors, raw)
     return run
