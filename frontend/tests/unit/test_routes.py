@@ -305,3 +305,17 @@ def test_directory_dashboard_links_to_local_map(client):
     assert 'id="coverage-card" hidden' in page and 'id="coverage-wards"' in page
     assert "map=local&amp;companies=off&amp;layer=coverage" in page
     assert 'id="coverage-hint"' in client.get("/?map=local").text
+
+
+def test_offline_sdk_check_does_not_leak_credentials_or_attach_scripts(client):
+    opts = Settings(_env_file=None, wemap_access_token="fake-browser-key")
+    app.dependency_overrides[get_settings] = lambda: opts
+    response = client.get("/wemap-check?reason=403&key=ignored-value")
+    assert response.status_code == 200 and "403" in response.text and "testserver" in response.text
+    assert all(v not in response.text for v in ("fake-browser-key", "<script", "ignored-value", "unpkg.com"))
+    assert "no-store" in response.headers["cache-control"]
+    html = client.get("/?layer=coverage&style=osm-liberty&companies=off&ward=00166&key=ignored-value").text
+    assert "companies=off&amp;layer=coverage&amp;ward=00166" in html and "ignored-value" not in html
+    assert '"wemapStyle": "osm-liberty"' in html
+    opts.wemap_access_token = "key=bad value"
+    assert "key=bad value" not in client.get("/").text

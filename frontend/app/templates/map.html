@@ -13,6 +13,9 @@
     {% if fallback_status %}
     <p id="fallback-status" role="status">{{ fallback_status }}</p>
     {% endif %}
+    {% if not has_token %}
+    <p class="hint"><a href="/wemap-check{% if sdk_reason %}?reason={{ sdk_reason }}{% endif %}">Kiểm tra cấu hình nền bản đồ ngoại tuyến</a></p>
+    {% endif %}
 
     <details class="group" open>
       <summary>Tô màu địa bàn</summary>
