@@ -55,6 +55,10 @@ def test_refresh_keeps_verified_ids_and_rechecks_before_publish(tmp_path, monkey
             held={},
             audit={},
             upgrades={},
+            preferred={},
+            original={},
+            checks={},
+            before={},
             inputs={},
             geo=SimpleNamespace(names={"00001": "Test"}),
         )

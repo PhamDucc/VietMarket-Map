@@ -12,6 +12,8 @@ from typing import Any
 
 from app.services.coverage_index import COVERAGE_INDEX, VIEWS
 from app.services.expansion import fold
+from pipelines.coverage_split import partition
+from pipelines.enrich_directory import COARSE
 from pipelines.load.common import DATA_DIR
 from pipelines.location_confidence import METHODS, Run, baseline, reconcile
 from pipelines.market_expansion import text
@@ -28,6 +30,7 @@ CREATE UNIQUE INDEX one_display_per_site ON records(id) WHERE layer!='refinement
 CREATE INDEX by_ward ON records(ward,layer);
 CREATE TABLE held(id TEXT PRIMARY KEY,reason TEXT,evidence TEXT);
 CREATE TABLE decisions(id TEXT PRIMARY KEY,reason TEXT,action TEXT,target TEXT,evidence TEXT);
+CREATE TABLE changes(id TEXT PRIMARY KEY,old_method TEXT,lon REAL,lat REAL,source_id TEXT,distance_m REAL);
 CREATE TABLE stats(payload TEXT);
 """
 
@@ -48,7 +51,11 @@ def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = Non
         for sid in ids:
             site = run.sites[sid]
             old = run.live.get(sid)
-            match = run.new.get(sid) if not old else (run.upgrades[sid] if layer == "refinement" else None)
+            match = (
+                run.new.get(sid)
+                if not old
+                else (run.upgrades[sid] if layer == "refinement" else run.preferred.get(sid))
+            )
             if match:
                 pin = match.pin
                 method = match.method
@@ -100,6 +107,13 @@ def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = Non
         "INSERT INTO held VALUES(?,?,?)",
         [(sid, reason, json.dumps(refs)) for sid, (reason, refs) in run.held.items()],
     )
+    db.executemany(
+        "INSERT INTO changes VALUES(?,?,?,?,?,?)",
+        [
+            (sid, method, *p.xy, p.rid, run.checks[sid]["distance_m"])
+            for sid, (p, method) in run.original.items()
+        ],
+    )
     previous_wards = Counter(v["ma_xa"] for v in run.live.values())
     db.executemany(
         "INSERT INTO decisions VALUES(?,?,?,?,?)",
@@ -111,7 +125,8 @@ def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = Non
     )
     counts["consensus"] = sum(m.method == "consensus" for m in run.new.values())
     counts["proximity"] = sum(
-        m.method in {"village", "corridor", "bracket", "nearby", "junction"} for m in run.new.values()
+        m.method in COARSE | {"village", "corridor", "bracket", "nearby", "junction"}
+        for m in run.new.values()
     )
     positions = db.execute(
         "SELECT count(*) FROM (SELECT DISTINCT lon,lat FROM records WHERE layer!='refinement')"
@@ -119,6 +134,11 @@ def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = Non
     report = dict(
         version=1,
         active=len(run.sites),
+        before=run.before,
+        partition=partition(run),
+        improved=len(run.original),
+        improvement_actions=Counter(r["action"] for r in run.checks.values()),
+        original_methods=Counter(method for _, method in run.original.values()),
         previous=len(run.live),
         display=counts["coverage"],
         positions=positions,
