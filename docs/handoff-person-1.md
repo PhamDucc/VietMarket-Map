@@ -1,6 +1,18 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản hiện hành · Anh/144–155
+## Bản hiện hành · Anh/156–178
+
+Lấy mã trên main và gói nội bộ **VietMarket-Ha-Noi-Anh156-178.zip**. Sao lưu các tệp đang dùng rồi chép năm tệp trong `data/processed/` của ZIP vào dự án. Giữ nguyên PostGIS và cấu hình riêng. Khi chạy Compose, dùng `docker compose up -d --build`. Không đưa dữ liệu hoặc khóa lên Git.
+
+1. [Mở Studio → Nhu cầu và giá](http://127.0.0.1:8080/studio#demand). Tìm không dấu “cau giay”. Lớp thử nghiệm gộp 1.561 quan sát OSM và 6.068 từ lớp ăn uống. Sau khi gộp 28 cặp còn 7.601 bản ghi. Có 2.352 bản ghi được đánh dấu vì nằm gần một điểm đã có. Không coi đây là số quán chắc chắn khác nhau. Chưa đủ dữ liệu ở Minh Châu và Phúc Lộc.
+2. Đọc ba nhóm nhu cầu và mong muốn. Đây là giả thuyết theo tín hiệu địa phương, kèm nguồn thứ cấp. Bảng giá so 14 giá menu với mốc tham khảo dưới 35.000 đồng. Không có khảo sát mới.
+3. Cầu Giấy có 51 điểm OSM và 129 nguồn bổ sung, sau đối chiếu còn 179. Hạng cơ hội thử nghiệm là 9/124. Khi thử 7 kịch bản, Hà Đông, Nghĩa Đô, Bạch Mai và Tương Mai đều ở nhóm 5. Bảng bản đồ OSM cũ giữ nguyên để so sánh.
+4. Trong lưới 250 m riêng cho Cầu Giấy, thử tối đa 3 quán ngoài mẫu chuỗi và trường cách không quá 400 m. Chọn ô, đọc ba điểm hút khách gần nhất, lưu và mở lại trên cùng trình duyệt. Lưu tối đa 20 phương án gồm mã ô và bộ lọc. Mở lại dùng dữ liệu đang cài. PDF hiển thị toàn lưới và đánh dấu ô đang chọn.
+5. **Giới hạn kiểm chứng** có 72/82 ô đủ tín hiệu. Tính cả đồng hạng, nhóm 17 ô đầu chiếm 23,3% diện tích nhưng chỉ chứa 1/10 điểm chuỗi kiểm tra. Kết quả chưa vượt mốc diện tích. Không khuyến nghị đầu tư chỉ dựa trên điểm này.
+
+Các API đọc là `/api/v1/coffee`, `/api/v1/coffee/00166`, `/api/v1/coffee/grid?max_cafes=3&school_m=400` và `/api/v1/coffee/report.pdf`. [Phương pháp, nguồn và cách cập nhật](coffee-study.md). Máy có đủ nguồn tự kiểm tra thay đổi định kỳ, máy chỉ có ZIP dùng bản chụp. Nội dung bên dưới mô tả các đợt cũ.
+
+## Bản trước · Anh/144–155
 
 Lấy mã trên main, giải nén **VietMarket-Ha-Noi-Anh144-155.zip** rồi sao lưu tệp cũ và chép bốn tệp trong `data/processed/` vào dự án. Giữ nguyên PostGIS và cấu hình cục bộ. Không đưa ZIP hoặc dữ liệu lên Git. Dùng `docker compose up -d --build` nếu đang chạy Compose. Không cần khóa khi dùng liên kết bản đồ nội bộ.
 

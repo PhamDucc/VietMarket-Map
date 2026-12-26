@@ -294,7 +294,9 @@ def studio(request: Request) -> Response:
 @router.get("/api/v1/{path:path}")
 def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
-    if path not in READ_ROUTES and not re.fullmatch(r"regions/[a-zA-Z0-9_-]{1,32}/profile", path):
+    if path not in READ_ROUTES and not re.fullmatch(
+        r"regions/[a-zA-Z0-9_-]{1,32}/profile|coffee(?:/(?:[0-9]{5}|grid|report[.]pdf))?", path
+    ):
         raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))

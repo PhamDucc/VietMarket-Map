@@ -2,6 +2,7 @@
 {% block title %}Phân tích thị trường · VietMarket Map{% endblock %}
 {% block vendor %}{% endblock %}
 {% block head %}
+<link rel="stylesheet" href="/static/css/coffee.css">
 <link rel="stylesheet" href="{{ url_for('static', path='css/studio.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
 {% endblock %}
@@ -152,6 +153,8 @@
         </article>
       </section>
       <section id="demand" hidden>
+        {% include "partials/coffee.html" %}
+        {% include "partials/cells.html" %}
         <div class="split">
           <article>
             <h2>Chỉ số nhu cầu theo địa bàn</h2>
@@ -331,6 +334,8 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', path='js/studio.js') }}"></script>
+<script src="/static/js/coffee.js"></script>
+<script src="/static/js/cells.js"></script>
 <script src="{{ url_for('static', path='js/expansion.js') }}"></script>
 <script src="{{ url_for('static', path='js/expansion-studio.js') }}"></script>
 {% endblock %}
