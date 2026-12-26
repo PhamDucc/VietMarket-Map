@@ -1,6 +1,8 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản nộp · Anh/179–182
+## Bản nộp · Anh/179–183
+
+Khi chạy tests.accept_sdk, cho phép GET hồ sơ địa bàn ngay tại localhost để HTMX hiển thị phường đã chọn. SDK và phản hồi nền vẫn được cấp từ tệp hoặc giả lập trong bộ thử. [Hướng dẫn](submission.md) có đường dẫn riêng cho lớp gốc, độ phủ kết hợp và điểm kinh doanh.
 
 Giải nén VietMarket-Hanoi.zip riêng rồi theo [hướng dẫn bản nộp](submission.md). Mở [bản đồ](http://127.0.0.1:18080/?map=local) và [Studio](http://127.0.0.1:18080/studio#demand). Không cần thay cơ sở dữ liệu phát triển. Gói ZIP có HTMX cục bộ đã kiểm tra SRI. API bản đồ nén gzip, trình duyệt được phép nhớ ranh giới, POI và đường trong 120 giây. Sau khi đổi dữ liệu phát triển hãy tải lại bỏ qua bộ nhớ đệm.
 

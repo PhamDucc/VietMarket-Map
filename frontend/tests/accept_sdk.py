@@ -55,7 +55,12 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
                 r.abort()
                 return
             r.fulfill(body=fallback[reason], content_type="text/html; charset=utf-8")
-        elif url.startswith((origin + "/static/", origin + "/api/v1/")):
+        elif url.startswith((origin + "/static/", origin + "/api/v1/")) or (
+            r.request.method == "GET"
+            and url.startswith(origin + "/ui/regions/")
+            and parts.path.endswith("/profile")
+        ):
+            # Local HTMX fetches the selected ward while the SDK redraws its layers.
             r.continue_()
         elif url in assets:
             if failure == "sdk" and url.endswith(".js"):
