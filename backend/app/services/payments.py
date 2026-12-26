@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.db.session import Row
 from app.repositories import accounts as account_repo
 from app.repositories import payments as repo
-from app.services import accounts, plans, vnpay
+from app.services import plans, vnpay
 
 log = logging.getLogger(__name__)
 
@@ -42,11 +42,7 @@ def is_open() -> bool:
 
 
 def _user(token: str) -> Row:
-    user = accounts.user_of(token)
-    if not user:
-        detail = {"code": "login_required", "feature": "payment", "message": "Cần đăng nhập để thanh toán."}
-        raise HTTPException(401, detail)
-    return user
+    return plans.signed_in(token, "payment", "Cần đăng nhập để thanh toán.")
 
 
 def _limit(key: str, limit: int) -> None:

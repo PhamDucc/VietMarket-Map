@@ -16,7 +16,7 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Lưu dự án (3.4), thử nốt VNPay (3.3) | Lưu và mở lại dự án; thử hủy đơn và nhận IPN thật |
+| 1 | Thử nốt VNPay (3.3), trang chính sách (3.6) | Thử hủy đơn và nhận IPN thật; ba trang chính sách mở được từ chân trang |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
 | 3 | Giá gói, so sánh đối thủ và trang chính sách (3.5, 3.6) | Bảng giá đề xuất, bảng so sánh, ba trang chính sách |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
@@ -38,6 +38,7 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 | Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy |
 | Thị trường mở rộng | 67.599 bản ghi điểm kinh doanh, có cụm, bản đồ nhiệt, tra cứu; chưa xác minh |
 | Tài khoản và gói dịch vụ | Đăng ký, đăng nhập, bảng giá, phân quyền Miễn phí/Pro ở backend, mua gói qua VNPay sandbox |
+| Dự án đã lưu | Lưu, mở lại, đổi tên, xóa; dùng được trên máy khác sau khi đăng nhập |
 | Nhu cầu và mong muốn | Ba nhóm khách, mức giá, nguồn và giới hạn trong Studio, tab Nhu cầu và giá |
 | Mô hình kinh doanh | Canvas và 5 giả định cần kiểm chứng: [business-model.md](business-model.md) |
 | Bản nộp ngoại tuyến | [submission.md](submission.md), chạy bằng `compose.submit.yml` |
@@ -59,11 +60,11 @@ Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm đ�
 
 ## 3. P0: Thương mại điện tử
 
-Đã có tài khoản và phân quyền theo gói. Đã mua được gói Pro qua VNPay sandbox trên máy. **Lưu dự án chưa làm.**
+Đã có tài khoản và phân quyền theo gói. Đã mua được gói Pro qua VNPay sandbox trên máy và lưu được dự án vào tài khoản.
 
 ### 3.1 Tài khoản
 
-- [x] Migration `0013`: `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`. Bảng `payments` ở migration `0014`; `projects` thêm cùng 3.4.
+- [x] Migration `0013`: `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`. Bảng `payments` ở migration `0014`; `projects` ở `0015`.
 - [x] Đăng ký, đăng nhập, đăng xuất; mật khẩu băm bằng argon2.
 - [x] Cookie phiên `HttpOnly`, `SameSite=Lax`, thêm `Secure` khi chạy HTTPS; từ chối yêu cầu ghi gửi từ trang khác (chống CSRF).
 - [x] Giới hạn 5 lần thử mỗi email trong 15 phút; lỗi đăng nhập không cho biết email có tài khoản hay không.
@@ -78,7 +79,7 @@ Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm đ�
 | Bản đồ, tìm kiếm, hồ sơ, xếp hạng mặc định | Có, không cần đăng nhập | Có | Có |
 | Gợi ý địa điểm, vùng phục vụ | 5 lượt mỗi ngày, tính chung | Không giới hạn | Không giới hạn |
 | Đổi trọng số, so sánh mặt bằng, xuất PDF/Excel/CSV | Không | Có | Có |
-| Lưu dự án | Chờ mục 3.4 | Chờ mục 3.4 | Chờ mục 3.4 |
+| Lưu và mở lại dự án | 1 dự án | Không giới hạn | Không giới hạn |
 
 - [x] Kiểm tra quyền ở **backend**: 401 khi chưa đăng nhập, 403 khi thiếu quyền hoặc hết lượt; gọi thẳng API cũng bị chặn.
 - [x] Trang bảng giá `/pricing` so sánh ba gói.
@@ -113,14 +114,16 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ### 3.4 Lưu và mở lại dự án
 
-Studio và lưới Cầu Giấy hiện chỉ lưu phương án trong trình duyệt, đổi máy là mất.
+- [x] Lưu tên, điểm A/B, ngành, phường, trọng số, danh sách so sánh từ trang bản đồ. Chỉ lưu lựa chọn, không lưu kết quả: mở lại thì tính trên dữ liệu hiện tại.
+- [x] Lưu cả phương án so sánh mặt bằng và ô lưới Cầu Giấy trong trang Phân tích.
+- [x] Trang danh sách `/projects`: mở lại, đổi tên, xóa có xác nhận.
+- [x] Người dùng không xem, sửa, xóa được dự án của người khác (có test).
+- [x] Chuyển phương án đang lưu trong trình duyệt vào tài khoản; cái nào chưa chuyển được vẫn ở lại trên máy.
+- [x] Khách đặt điểm rồi mới đăng nhập thì không mất lựa chọn.
+- [x] Gói Miễn phí lưu 1 dự án, Pro không giới hạn. Hết hạn Pro vẫn mở, sửa, xóa được dự án cũ.
+- [ ] Vùng khảo sát tự vẽ chưa được lưu cùng dự án.
 
-- [ ] Lưu tên, điểm A/B, ngành, phường, trọng số, danh sách so sánh.
-- [ ] Trang danh sách dự án: mở lại, đổi tên, xóa có xác nhận.
-- [ ] Người dùng không xem được dự án của người khác (có test).
-- [ ] Chuyển phương án đang lưu trong trình duyệt vào tài khoản.
-
-**Xong khi:** lưu trên máy này, đăng nhập ở máy khác mở lại đúng trạng thái.
+**Xong khi:** lưu trên máy này, đăng nhập ở máy khác mở lại đúng trạng thái. *(Đạt, có test trên hai trình duyệt riêng.)*
 
 ### 3.5 Mô hình kinh doanh
 
@@ -403,7 +406,7 @@ Kể theo một nhân vật: *một bạn trẻ muốn mở quán cà phê mang 
 9. Lưu dự án, xuất PDF, đăng xuất rồi đăng nhập để mở lại.
 10. Nói rõ hạn chế và việc cần kiểm tra tại chỗ.
 
-Trang giới thiệu ở bước 1 và phần lưu dự án ở bước 9 chưa làm; bước 4 cần khóa VNPay trong `.env`. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
+Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong `.env`. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
 
 ## 11. Câu hỏi nên chuẩn bị
 
@@ -432,7 +435,7 @@ Trang giới thiệu ở bước 1 và phần lưu dự án ở bước 9 chưa 
 ## 13. Thứ tự làm
 
 1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, viết chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
-2. **Mã:** lưu dự án → trang chính sách; song song là mục 6.1.
+2. **Mã:** trang chính sách; song song là mục 6.1.
 3. **Triển khai sớm một bản thử lên Vercel** (mục 5.2), không đợi đến cuối.
 4. **Giải thích kết quả kiểm chứng, thử với người dùng,** rồi mục 6.2.
 5. **Đóng băng tính năng,** rồi mới chụp ảnh, quay video, làm slide.

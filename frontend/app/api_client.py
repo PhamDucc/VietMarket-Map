@@ -126,6 +126,34 @@ class BackendClient:
         r = self._send("POST", "/payments/vnpay/return", json={"query": query})
         return str(r.json()["ref"]) if r.is_success else ""
 
+    def projects(self) -> dict[str, Any]:
+        return dict(self._json("GET", "/projects"))
+
+    def project(self, project_id: str) -> dict[str, Any] | None:
+        r = self._send("GET", f"/projects/{project_id}")
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return dict(r.json())
+
+    def save_project(
+        self, name: str, content: dict[str, Any] | None, project_id: str = ""
+    ) -> tuple[dict[str, Any] | None, str]:
+        """Tạo mới, hoặc cập nhật khi có project_id; content None là chỉ đổi tên."""
+        body = {"name": name, "content": content} if content is not None else {"name": name}
+        if project_id:
+            r = self._send("PATCH", f"/projects/{project_id}", json=body)
+        else:
+            r = self._send("POST", "/projects", json=body)
+        if r.is_success:
+            return dict(r.json()), ""
+        if r.status_code == 422:
+            return None, "Tên dự án cần 1–80 ký tự; lựa chọn trên bản đồ phải hợp lệ."
+        return None, str(r.json().get("detail", "Không lưu được. Thử lại sau."))
+
+    def delete_project(self, project_id: str) -> bool:
+        return self._send("DELETE", f"/projects/{project_id}").is_success
+
     def meta(self) -> dict[str, Any]:
         return dict(self._json("GET", "/meta"))
 

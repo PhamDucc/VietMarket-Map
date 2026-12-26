@@ -19,6 +19,7 @@ from app import ui
 from app.account import PRIVATE, Api, can, local_date, local_datetime, viewer_of
 from app.api_client import AccessDenied, BackendError
 from app.config import Settings, get_settings
+from app.projects import PROJECT_ID, login_then
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +101,17 @@ def wemap_check(request: Request, settings: SettingsDep) -> Html:
 
 
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request, api: Api, settings: SettingsDep) -> Html:
+def index(request: Request, api: Api, settings: SettingsDep, project: str = "") -> Response:
+    opened, project_error = None, ""
+    if project:
+        try:
+            opened = api.project(project) if PROJECT_ID.fullmatch(project) else None
+        except AccessDenied:
+            return login_then(f"/?project={project}")
+        except BackendError:
+            log.warning("Không đọc được dự án")
+        if not opened or opened["content"]["kind"] != "map":
+            opened, project_error = None, "Không mở được dự án này trên bản đồ."
     meta: dict[str, Any] | None = None
     backend_error = None
     try:
@@ -168,6 +179,8 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             if re.fullmatch(pattern, value):
                 params[key] = value
         local_map_url += "&" + urlencode(params)
+    if opened:
+        local_map_url += "&" + urlencode({"project": project})
     style = request.query_params.get("style", "")
     fallback_status = FALLBACK_REASONS.get(reason, DEFAULT_FALLBACK_STATUS) if force_local else None
     app_config = {
@@ -178,6 +191,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
         "defaultIndicator": ui.DEFAULT_INDICATOR,
+        "project": opened["content"] if opened else None,
     }
     headers = {"Cache-Control": "private, no-store"}
     if offline:
@@ -203,6 +217,8 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             "local_map_url": local_map_url,
             "fallback_status": fallback_status,
             "app_config": app_config,
+            "project": opened,
+            "error": project_error,
             "weights": meta["weights"] if meta else {},
             "weight_labels": meta["weight_labels"] if meta else {},
             "weight_short": meta["weight_short_labels"] if meta else {},
@@ -334,18 +350,22 @@ def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
 
 
 @router.get("/studio", response_class=HTMLResponse)
-def studio(request: Request, api: Api, settings: SettingsDep) -> Response:
+def studio(request: Request, api: Api, settings: SettingsDep, project: str = "") -> Response:
     mode = "offline" if settings.offline_sdk and offline_ready() else "local"
-    return templates.TemplateResponse(
-        request, "studio.html", {"map_mode": mode, "viewer": viewer_of(api)}, headers=PRIVATE
-    )
+    viewer = viewer_of(api)
+    linked = project if PROJECT_ID.fullmatch(project) else ""
+    if linked and viewer and not viewer["user"]:
+        return login_then(f"/studio?project={linked}")
+    ctx = {"map_mode": mode, "viewer": viewer, "project_id": linked}
+    return templates.TemplateResponse(request, "studio.html", ctx, headers=PRIVATE)
 
 
 @router.get("/api/v1/{path:path}")
 def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
     if path not in READ_ROUTES and not re.fullmatch(
-        r"regions/[a-zA-Z0-9_-]{1,32}/profile|coffee(?:/(?:[0-9]{5}|grid|report[.]pdf))?", path
+        r"projects/[0-9a-f-]{36}|regions/[a-zA-Z0-9_-]{1,32}/profile|coffee(?:/(?:[0-9]{5}|grid|report[.]pdf))?",
+        path,
     ):
         raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
@@ -366,6 +386,7 @@ READ_ROUTES = frozenset(
         "studio/verification",
         "meta",
         "pois",
+        "projects",
         "roads",
         "regions",
         "regions/coverage",
@@ -400,6 +421,7 @@ READ_ROUTES = frozenset(
 
 ANALYSIS_ROUTES = frozenset(
     {
+        "projects",
         "studio/dashboard",
         "studio/sites",
         "studio/report",

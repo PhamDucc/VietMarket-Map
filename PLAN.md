@@ -318,9 +318,9 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh; 3 gói (Miễn phí / Pro / Doanh nghiệp) và giá đề xuất; ghi rõ giá chưa kiểm chứng.
 
 ### 5.2 Tài khoản và quyền theo gói (Ánh: backend, Đức: trang) ⭐
-- [x] Migration `0013` cho người dùng, phiên, gói, lượt dùng. *`project` làm ở 5.3.*
+- [x] Migration `0013` cho người dùng, phiên, gói, lượt dùng. 
 - [x] Migration `0014` cho `payments`.
-- [ ] Migration `project` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo).
+- [x] Migration `0015` cho `projects` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo).
 - [x] Argon2; dùng phiên lưu trong database thay cho JWT để đăng xuất có hiệu lực ngay. *Kế hoạch cũ:* `core/security.py`, JWT. Với giao diện render phía server, lưu JWT trong cookie `HttpOnly` (kèm chống CSRF cho form) để HTMX và `map.js` gửi kèm tự động.
 - [x] `POST /api/v1/account/register|login|logout`, `GET /api/v1/account/access`; trang `/register`, `/login`, `/account`.
 - [x] `services/plans.py`: `require(...)` cho chỉnh trọng số, so sánh mặt bằng, xuất tệp; gợi ý địa điểm và vùng phục vụ có hạn mức 5 lượt/ngày → tài khoản miễn phí nhận **403**.
@@ -328,8 +328,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Test 403 với tài khoản miễn phí, 200 với Pro (`backend/tests/integration/test_accounts.py`).
 
 ### 5.3 Lưu và mở lại dự án (Ánh, Đức) ⭐
-- [ ] CRUD `/api/v1/projects`; chỉ chủ dự án truy cập được.
-- [ ] Trang `/projects`; mở lại khôi phục đúng Marker, trọng số, danh sách so sánh.
+- [x] CRUD `/api/v1/projects`; chỉ chủ dự án truy cập được.
+- [x] Trang `/projects`; mở lại khôi phục đúng Marker, trọng số, danh sách so sánh.
 
 ### 5.4 Xuất báo cáo PDF (Ánh, Đức) ⭐
 - [ ] Map khởi tạo với `preserveDrawingBuffer: true`; `map.js` chụp canvas gửi lên khi xuất.

@@ -46,7 +46,7 @@ Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, h
 | Vùng khảo sát | Vẽ đa giác trên bản đồ, đếm điểm theo loại và ước tính dân số trong vùng (PostGIS) |
 | Dữ liệu | Pipeline nạp ranh giới và điểm quan tâm từ OpenStreetMap, dân số ước tính từ WorldPop, số công bố từ CSV |
 
-**Tài khoản và gói:** đăng ký tại `/register`, xem gói tại `/pricing`. Gói Miễn phí có 5 lượt gợi ý địa điểm và vùng phục vụ mỗi ngày; đổi trọng số, so sánh mặt bằng và xuất tệp cần gói Pro. Mua Pro qua VNPay sandbox: điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`, chạy `docker compose up -d`, dùng thẻ thử của VNPay (không trừ tiền thật). Chưa có khóa thì cấp Pro để thử: `docker compose exec backend python -m pipelines.grant_plan <email> --days 30`. Đặt `PLANS_ENFORCED=false` trong `.env` để mở toàn bộ, ví dụ khi chạy script nghiệm thu giao diện.
+**Tài khoản và gói:** đăng ký tại `/register`, xem gói tại `/pricing`. Gói Miễn phí có 5 lượt gợi ý địa điểm và vùng phục vụ mỗi ngày; đổi trọng số, so sánh mặt bằng và xuất tệp cần gói Pro. Dự án lưu ở tab Vị trí, mở lại ở `/projects`; gói Miễn phí lưu 1 dự án. Mua Pro qua VNPay sandbox: điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` trong `.env`, chạy `docker compose up -d`, dùng thẻ thử của VNPay (không trừ tiền thật). Chưa có khóa thì cấp Pro để thử: `docker compose exec backend python -m pipelines.grant_plan <email> --days 30`. Đặt `PLANS_ENFORCED=false` trong `.env` để mở toàn bộ, ví dụ khi chạy script nghiệm thu giao diện.
 
 Việc còn lại: [docs/viec-can-lam.md](docs/viec-can-lam.md), [PLAN.md](PLAN.md).
 

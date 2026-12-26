@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     meta,
     payment,
     pois,
+    project,
     quality,
     recommendations,
     references,
@@ -31,6 +32,7 @@ api_router = APIRouter(prefix="/api/v1")
 for r in (
     account.router,
     payment.router,
+    project.router,
     coffee.router,
     locations.router,
     recommendations.router,

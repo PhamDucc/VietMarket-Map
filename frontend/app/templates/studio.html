@@ -10,7 +10,7 @@
 
 {% block body %}
 {% with page = "studio" %}{% include "partials/topbar.html" %}{% endwith %}
-<div class="studio" data-map-mode="{{ map_mode }}">
+<div class="studio" data-map-mode="{{ map_mode }}" data-project="{{ project_id }}"{% if viewer and viewer.user %} data-signed-in{% endif %}>
   <aside class="rail" aria-label="Phạm vi phân tích">
     <h1>Phân tích thị trường</h1>
     <label class="field">Nhóm ngành<select id="category" class="input">
@@ -234,9 +234,10 @@
                   value="500" /></label
               ><button class="btn primary">So sánh</button
               ><label
-                >Tên phương án<input class="input" id="planName" maxlength="48" placeholder="Tên để lưu trên máy" /></label
+                >Tên phương án<input class="input" id="planName" maxlength="48" placeholder="{{ 'Tên để lưu vào tài khoản' if viewer and viewer.user else 'Tên để lưu trên máy' }}" /></label
               ><button class="btn" type="button" id="savePlan">Lưu phương án</button
-              ><button class="btn" type="button" id="deletePlan">Xóa bản lưu</button>
+              ><button class="btn" type="button" id="deletePlan">Xóa bản lưu</button
+              ><button class="btn" type="button" id="importPlans" hidden></button>
             </div>
           </form>
           <div class="scroll" id="siteResult"></div>

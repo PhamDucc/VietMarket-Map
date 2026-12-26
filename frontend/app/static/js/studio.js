@@ -426,32 +426,68 @@ async function analyze() {
   notify("Đã so sánh " + res.sites.length + " điểm. Báo cáo sẽ kèm phương án này.");
 }
 $("compare").onsubmit = run(analyze);
-function plans() {
-  const saved = get("plans", []);
+// ---------- phương án đã lưu: tài khoản khi đã đăng nhập, trình duyệt khi chưa ----------
+const signedIn = "signedIn" in document.querySelector(".studio").dataset;
+const gridKey = "vietmarket.caugiay.v1";
+async function projectCall(path = "", method = "GET", payload) {
+  const r = await fetch("/api/v1/projects" + path, {
+    method,
+    cache: "no-store",
+    headers: payload ? { "Content-Type": "application/json" } : {},
+    body: payload && JSON.stringify(payload),
+  });
+  if (r.ok) return r.status === 204 ? null : r.json();
+  let detail;
+  try {
+    detail = (await r.json()).detail;
+  } catch {}
+  const err = Error(detail?.message || (typeof detail === "string" ? detail : "Không lưu hoặc mở được phương án (" + r.status + ")."));
+  err.code = detail?.code;
+  throw err;
+}
+const saveProject = (name, content) => projectCall("", "POST", { name, content });
+const accountProjects = async (kind) =>
+  signedIn ? (await projectCall()).items.filter((p) => p.content.kind === kind) : [];
+const gridContent = (p) => ({
+  kind: "grid", cell: p.id, school: Number(p.school) || 0, max_other: p.max === "" ? null : Number(p.max),
+});
+function localGrid() {
+  try {
+    const a = JSON.parse(localStorage.getItem(gridKey));
+    return Array.isArray(a) ? a.filter((p) => p && typeof p.id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+let savedPlans = [];
+async function plans() {
+  const mine = (await accountProjects("sites")).map((p) => ({ id: p.id, name: p.name, plan: p.content.comparison }));
+  const local = get("plans", []).map((p) => ({ ...p, id: "" }));
+  savedPlans = [...mine, ...local];
   $("plans").replaceChildren(
     new Option("Mở phương án đã lưu", ""),
-    ...saved.map((p) => new Option(p.name, p.name)),
+    ...savedPlans.map((p, i) => new Option(p.name + (signedIn && !p.id ? " (trên máy này)" : ""), i)),
   );
+  const waiting = local.length + localGrid().length;
+  $("importPlans").hidden = !signedIn || !waiting;
+  $("importPlans").textContent = "Chuyển " + waiting + " phương án trên máy vào tài khoản";
 }
-plans();
+run(plans)();
 $("savePlan").onclick = run(async () => {
   if (!$("compare").reportValidity()) return;
   const name = $("planName").value.trim();
   if (!name) throw Error("Đặt tên phương án trước khi lưu.");
-  const saved = get("plans", []);
-  if (saved.some((x) => x.name === name)) throw Error("Tên đã dùng. Chọn tên khác hoặc xóa bản cũ.");
+  if (savedPlans.some((x) => x.name === name)) throw Error("Tên đã dùng. Chọn tên khác hoặc xóa bản cũ.");
   await analyze();
   if (!comparison) return;
-  put("plans", [...saved, { name, plan: comparison }]);
-  plans();
-  $("plans").value = name;
-  notify("Đã lưu phương án trên trình duyệt này.");
+  if (signedIn) await saveProject(name, { kind: "sites", comparison });
+  else put("plans", [...get("plans", []), { name, plan: comparison }]);
+  await plans();
+  $("plans").value = savedPlans.findIndex((p) => p.name === name);
+  notify(signedIn ? "Đã lưu phương án vào tài khoản." : "Đã lưu phương án trên trình duyệt này.");
 });
-$("plans").onchange = run(async () => {
-  const entry = get("plans", []).find((p) => p.name === $("plans").value);
-  if (!entry) return;
-  const p = entry.plan;
-  $("planName").value = entry.name;
+async function openPlan(name, p) {
+  $("planName").value = name;
   if (category() !== p.category) {
     $("category").value = p.category;
     await refresh({ category: p.category });
@@ -460,18 +496,63 @@ $("plans").onchange = run(async () => {
   $("points").replaceChildren();
   p.sites.forEach(addPoint);
   await analyze();
+}
+const pickedPlan = () => ($("plans").value === "" ? null : savedPlans[$("plans").value]);
+$("plans").onchange = run(async () => {
+  const entry = pickedPlan();
+  if (entry) await openPlan(entry.name, entry.plan);
 });
-$("deletePlan").onclick = () => {
-  const name = $("plans").value;
-  if (name && confirm("Xóa bản lưu " + name + "?")) {
-    put(
-      "plans",
-      get("plans", []).filter((p) => p.name !== name),
-    );
-    plans();
-    notify("Đã xóa bản lưu.");
+$("deletePlan").onclick = run(async () => {
+  const entry = pickedPlan();
+  if (!entry || !confirm("Xóa bản lưu " + entry.name + "?")) return;
+  if (entry.id) await projectCall("/" + entry.id, "DELETE");
+  else put("plans", get("plans", []).filter((p) => p.name !== entry.name));
+  await plans();
+  notify("Đã xóa bản lưu.");
+});
+/** Chuyển từng phương án; xong cái nào mới bỏ cái đó khỏi trình duyệt nên dừng giữa chừng không mất gì. */
+$("importPlans").onclick = run(async () => {
+  $("importPlans").disabled = true;
+  let moved = 0, problem = "";
+  const queue = [
+    ...get("plans", []).map((p) => ({ name: p.name, content: { kind: "sites", comparison: p.plan },
+      forget: () => put("plans", get("plans", []).filter((x) => x.name !== p.name)) })),
+    ...localGrid().map((p) => ({ name: "Ô " + p.id + ", Cầu Giấy", content: gridContent(p),
+      forget: () => localStorage.setItem(gridKey,
+        JSON.stringify(localGrid().filter((x) => JSON.stringify(x) !== JSON.stringify(p)))) })),
+  ];
+  try {
+    for (const item of queue) {
+      try {
+        await saveProject(item.name, item.content);
+      } catch (err) {
+        problem = err.message;
+        if (err.code) break;  // hết chỗ hoặc hết phiên: các phương án sau cũng sẽ bị từ chối
+        continue;
+      }
+      item.forget();
+      moved++;
+    }
+    await plans();
+    document.dispatchEvent(new Event("projects-changed"));
+  } finally {
+    $("importPlans").disabled = false;
   }
-};
+  notify("Đã chuyển " + moved + "/" + queue.length + " phương án." +
+    (problem ? " Phần còn lại vẫn ở trên máy. " + problem : ""), Boolean(problem));
+});
+/** Mở dự án từ trang Dự án của tôi: /studio?project=<mã>. */
+async function openLinked() {
+  const id = document.querySelector(".studio").dataset.project;
+  if (!id) return;
+  const p = await projectCall("/" + id);
+  if (p.content.kind === "sites") {
+    tab("sites");
+    await openPlan(p.name, p.content.comparison);
+  } else if (p.content.kind === "grid") {
+    document.dispatchEvent(new CustomEvent("open-grid", { detail: p.content }));
+  } else location.replace("/?project=" + id);
+}
 const role = {
   outlet: "Điểm kinh doanh",
   registered_address: "Địa chỉ đăng ký",
@@ -704,4 +785,10 @@ async function download(format) {
 }
 $("exportPdf").onclick = run(() => download("pdf"));
 $("exportXlsx").onclick = run(() => download("xlsx"));
-run(() => refresh())();
+run(async () => {
+  try {
+    await refresh();
+  } finally {
+    await openLinked();  // tổng quan lỗi thì vẫn mở được phương án đã lưu
+  }
+})();

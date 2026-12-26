@@ -1,0 +1,164 @@
+"""Dự án đã lưu: quyền sở hữu, giới hạn theo gói và kiểm tra nội dung."""
+
+import threading
+
+import psycopg
+import pytest
+
+from app.core.config import get_settings
+from app.repositories import accounts as repo
+from tests.integration.test_accounts import auth, new_email
+from tests.seed import TEST_PASSWORD
+
+pytestmark = pytest.mark.db
+URL = "/api/v1/projects"
+WEIGHTS = {"size": 30, "access": 25, "demand": 25, "competition": 20}
+MAP = {
+    "kind": "map",
+    "ward": "00166",
+    "ward_name": "Phường Cầu Giấy",
+    "weights": {**WEIGHTS, "competition": 0},
+    "pins": ["00166", "00004"],
+    "category": "food",
+    "radius_m": 800,
+    "a": [105.79, 21.03],
+    "b": [105.8, 21.04],
+    "zone_mode": "motorbike",
+    "zone_direction": "outbound",
+    "route_mode": "car",
+}
+SITES = {
+    "kind": "sites",
+    "comparison": {
+        "category": "cafe",
+        "radius": 500,
+        "sites": [{"name": "A", "lng": 105.8, "lat": 21.0}, {"name": "B", "lng": 105.81, "lat": 21.0}],
+    },
+}
+GRID = {"kind": "grid", "cell": "CG-12", "school": 400, "max_other": None}
+
+
+@pytest.fixture(autouse=True)
+def enforced(client, db_url, monkeypatch):
+    monkeypatch.setattr(get_settings(), "plans_enforced", True)
+    with psycopg.connect(db_url) as conn:
+        conn.execute("DELETE FROM auth_attempts")
+
+
+def account(client, plan: str | None = None) -> tuple[dict[str, str], int]:
+    email = new_email()
+    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    user = repo.find_user(email)
+    assert user
+    if plan:
+        repo.add_subscription(user["id"], plan, 30, "grant")
+    return auth(client, email), user["id"]
+
+
+def save(client, head, content=MAP, name="Quán thử"):
+    return client.post(URL, json={"name": name, "content": content}, headers=head)
+
+
+@pytest.mark.parametrize("content", [MAP, SITES, GRID])
+def test_saved_state_comes_back_on_another_device(client, content):
+    email = new_email()
+    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    made = save(client, auth(client, email), content, "  Quán <b>đầu</b> tiên ")
+    assert made.status_code == 201, made.text
+    other_device = auth(client, email)
+    got = client.get(f"{URL}/{made.json()['id']}", headers=other_device).json()
+    assert got["content"] == content and got["name"] == "Quán <b>đầu</b> tiên"
+
+
+def test_projects_are_private(client):
+    owner, _ = account(client)
+    stranger, _ = account(client)
+    pid = save(client, owner).json()["id"]
+    for method, body in (("GET", None), ("PATCH", {"name": "x"}), ("DELETE", None)):
+        assert client.request(method, f"{URL}/{pid}", json=body, headers=stranger).status_code == 404
+        anon = client.request(method, f"{URL}/{pid}", json=body)
+        assert anon.status_code == 401 and anon.json()["detail"]["code"] == "login_required"
+    assert client.get(URL, headers=stranger).json()["items"] == []
+    assert client.get(URL).status_code == 401 and save(client, {}).status_code == 401
+    assert client.get(f"{URL}/{pid}", headers=owner).json()["name"] == "Quán thử"
+
+
+def test_rename_replace_and_delete(client):
+    head, _ = account(client)
+    pid = save(client, head).json()["id"]
+    renamed = client.patch(f"{URL}/{pid}", json={"name": "Tên mới"}, headers=head).json()
+    assert renamed["name"] == "Tên mới" and renamed["content"] == MAP
+    moved = client.patch(f"{URL}/{pid}", json={"content": {**MAP, "a": None}}, headers=head).json()
+    assert moved["name"] == "Tên mới" and moved["content"]["a"] is None
+    assert client.delete(f"{URL}/{pid}", headers=head).status_code == 204
+    assert client.get(f"{URL}/{pid}", headers=head).status_code == 404
+    assert client.delete(f"{URL}/{pid}", headers=head).status_code == 404
+
+
+def test_free_keeps_one_and_pro_many(client):
+    free, _ = account(client)
+    pid = save(client, free).json()["id"]
+    full = save(client, free)
+    assert full.status_code == 403 and full.json()["detail"]["code"] == "quota_exceeded"
+    # Đủ số lượng vẫn cập nhật được; xóa rồi thì lưu được cái mới
+    assert client.patch(f"{URL}/{pid}", json={"content": GRID}, headers=free).status_code == 200
+    client.delete(f"{URL}/{pid}", headers=free)
+    assert save(client, free).status_code == 201
+    pro, _ = account(client, "pro")
+    assert [save(client, pro).status_code for _ in range(4)] == [201] * 4
+    assert client.get(URL, headers=pro).json()["limit"] is None
+    assert client.get(URL, headers=free).json()["limit"] == 1
+
+
+def test_expired_pro_keeps_existing_projects(client, db_url):
+    head, user_id = account(client, "pro")
+    ids = [save(client, head).json()["id"] for _ in range(3)]
+    with psycopg.connect(db_url) as conn:
+        conn.execute("DELETE FROM subscriptions WHERE user_id=%s", (user_id,))
+    assert save(client, head).status_code == 403
+    assert all(client.get(f"{URL}/{i}", headers=head).status_code == 200 for i in ids)
+    assert client.patch(f"{URL}/{ids[0]}", json={"name": "Vẫn sửa được"}, headers=head).status_code == 200
+
+
+def test_parallel_saves_respect_the_limit(client):
+    head, _ = account(client)
+    codes: list[int] = []
+    calls = [threading.Thread(target=lambda: codes.append(save(client, head).status_code)) for _ in range(6)]
+    for t in calls:
+        t.start()
+    for t in calls:
+        t.join()
+    assert sorted(codes) == [201] + [403] * 5
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        {**MAP, "kind": "khac"},
+        {**MAP, "la": 1},
+        {**MAP, "a": [200, 21]},
+        {**MAP, "a": [105.8]},
+        {**MAP, "weights": {"size": 30}},
+        {**MAP, "weights": {**WEIGHTS, "size": -1}},
+        {**MAP, "pins": ["00166"] * 40},
+        {**MAP, "ward": "<script>"},
+        {**SITES, "comparison": {**SITES["comparison"], "sites": []}},
+        {**GRID, "school": 123},
+    ],
+)
+def test_bad_content_is_rejected(client, content):
+    head, _ = account(client)
+    assert save(client, head, content).status_code == 422
+    assert client.get(URL, headers=head).json()["items"] == []
+
+
+def test_bad_names_are_rejected(client):
+    head, _ = account(client)
+    assert [save(client, head, name=n).status_code for n in ("", "   ", "x" * 81, "a\nb")] == [422] * 4
+
+
+def test_no_limit_when_plans_are_not_enforced(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "plans_enforced", False)
+    head, _ = account(client)
+    assert [save(client, head).status_code for _ in range(3)] == [201] * 3
+    assert client.get(URL).status_code == 401

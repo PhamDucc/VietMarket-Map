@@ -373,10 +373,28 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .plan li.off { color: var(--muted); }
 .plan li.off::before { left: 2px; top: 17px; width: 11px; height: 0; border-color: var(--line-strong); border-width: 0 0 1.5px; transform: none; }
 .plan li small { display: block; font-size: 12px; color: var(--muted); }
+.project-list { margin: var(--s4) 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.project-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s4) var(--s5); }
+.project-list li + li { border-top: 1px solid var(--line); }
+.project-main { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.project-main h2 a { color: var(--ink); text-decoration: none; }
+.project-main h2 a:hover { color: var(--accent); text-decoration: underline; }
+.project-main .hint { margin: var(--s1) 0 0; }
+.project-tools { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2); }
+.project-tools details[open] > summary { background: var(--selected); border-color: var(--accent); }
+.project-tools form { position: absolute; z-index: 5; top: calc(100% + var(--s1)); right: 0; width: min(340px, calc(100vw - 80px)); padding: var(--s3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: 13px; background: var(--surface); border: 1px solid #b9c4bc; border-radius: var(--radius); }
+.project-tools .input { flex: 1; min-width: 0; }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.project-box { padding-bottom: var(--s4); margin-bottom: var(--s4); border-bottom: 1px solid var(--line); }
+.project-box .field { margin-top: 0; }
+.project-row { display: flex; gap: var(--s2); }
+.project-row .input { flex: 1; min-width: 0; }
+.project-row .btn { flex: none; }
 @media (max-width: 760px) {
   .page { padding-top: var(--s6); }
   .page.narrow { margin: var(--s4); padding: var(--s5); }
   .plans { grid-template-columns: minmax(0, 1fr); }
+  .project-tools form { right: auto; left: 0; }
   .plan + .plan { border-left: 0; border-top: 1px solid var(--line); }
   .plan .summary { min-height: 0; }
 }

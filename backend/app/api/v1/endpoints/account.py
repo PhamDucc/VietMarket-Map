@@ -50,6 +50,7 @@ def plan_table() -> dict[str, Any]:
                 "summary": p.summary,
                 "features": list(p.features),
                 "daily_site_tools": p.daily_site_tools,
+                "max_projects": p.max_projects,
             }
             for k, p in plans.PLANS.items()
         ],

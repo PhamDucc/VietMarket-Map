@@ -72,6 +72,7 @@ class PlanOut(BaseModel):
     summary: str
     features: list[str]
     daily_site_tools: int | None
+    max_projects: int | None
 
 
 class FeatureOut(BaseModel):

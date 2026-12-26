@@ -20,6 +20,7 @@
   <nav class="usernav" aria-label="Tài khoản">
     <a href="/pricing" {% if page == "pricing" %}aria-current="page"{% endif %}>Gói<span class="wide">&nbsp;dịch vụ</span></a>
     {% if viewer and viewer.user %}
+    <a class="wide" href="/projects" {% if page == "projects" %}aria-current="page"{% endif %}>Dự án</a>
     <a href="/account" {% if page == "account" %}aria-current="page"{% endif %} title="{{ viewer.user.email }}">Tài khoản</a>
     {% else %}
     <a class="signin" href="/login" {% if page == "login" %}aria-current="page"{% endif %}>Đăng nhập</a>

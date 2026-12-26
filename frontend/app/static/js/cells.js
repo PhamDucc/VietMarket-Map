@@ -3,11 +3,16 @@
  const by=k=>document.getElementById("cg-"+k);
  const cell=by("cell"), school=by("school"), max=by("max"), svg=by("svg"), saved=by("saved");
  let data,loading=false;
- const key="vietmarket.caugiay.v1";
- const plans=()=>{try{const a=JSON.parse(localStorage.getItem(key));return Array.isArray(a)?a.filter(p=>p&&typeof p.id==="string"):[];}catch{return [];}};
- function list(){
-   saved.replaceChildren(new Option("Mở phương án…",""),...plans().map((p,i)=>new Option(p.id+" · "+p.school+" m · ≤ "+p.max,i)));
+ // Hàm lưu, mở dự án dùng chung nằm ở studio.js (nạp trước)
+ let entries=[],wanted=null;
+ async function list(){
+   let mine=[];
+   try{mine=(await accountProjects("grid")).map(p=>({id:p.content.cell,school:p.content.school,max:p.content.max_other??"",label:p.name}));}
+   catch(err){by("message").textContent=err.message;}
+   entries=[...mine,...localGrid().map(p=>({...p,label:p.id+(signedIn?" (trên máy này)":"")}))];
+   saved.replaceChildren(new Option("Mở phương án…",""),...entries.map((p,i)=>new Option(p.label+" · "+p.school+" m · ≤ "+(p.max===""?100:p.max),i)));
  }
+ function open(p){max.value=p.max;school.value=p.school;draw(p.id);}
  function draw(prefer){
    if(!data)return;
    const rows=data.cells;
@@ -41,12 +46,22 @@
    by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school==null?"chưa rõ":picked.school+" m"):"";
    by("near").replaceChildren(...(picked?.nearest||[]).map(a=>{const li=document.createElement("li");li.textContent=a.name+" · "+a.distance+" m";return li;}));
  }
- by("save").onclick=()=>{if(!cell.value)return;try{
+ by("save").onclick=async()=>{if(!cell.value)return;
    const p={id:cell.value,school:school.value,max:max.value};
-   localStorage.setItem(key,JSON.stringify([p,...plans().filter(v=>JSON.stringify(v)!==JSON.stringify(p))].slice(0,20)));
-   list();by("message").textContent="Đã lưu "+p.id+" trên trình duyệt này.";
- }catch{by("message").textContent="Trình duyệt không cho phép lưu."; }};
- saved.onchange=()=>{const p=plans()[saved.value];if(p){max.value=p.max;school.value=p.school;draw(p.id);}};
+   try{
+     if(signedIn)await saveProject("Ô "+p.id+", Cầu Giấy",gridContent(p));
+     else localStorage.setItem(gridKey,JSON.stringify([p,...localGrid().filter(v=>JSON.stringify(v)!==JSON.stringify(p))].slice(0,20)));
+     await list();
+     by("message").textContent="Đã lưu "+p.id+(signedIn?" vào tài khoản.":" trên trình duyệt này.");
+   }catch(err){by("message").textContent=signedIn?err.message:"Trình duyệt không cho phép lưu.";}
+ };
+ saved.onchange=()=>{const p=entries[saved.value];if(p)open(p);};
+ document.addEventListener("projects-changed",list);
+ document.addEventListener("open-grid",e=>{
+   wanted={id:e.detail.cell,school:e.detail.school,max:e.detail.max_other??""};
+   trigger.click();
+   if(data){open(wanted);wanted=null;}
+ });
  max.oninput=school.onchange=()=>draw(cell.value);
  cell.onchange=()=>draw(cell.value);
  async function load(){
@@ -56,6 +71,7 @@
     const res=await fetch("/api/v1/coffee/grid");
     if(!res.ok)throw Error();
     data=await res.json();list();draw();
+    if(wanted){open(wanted);wanted=null;}
     const h=data.holdout;
     const caution=h.sample && h.hit_pct<=h.area_pct ? "Tỷ lệ điểm quan sát không vượt tỷ trọng diện tích. " : "";
     by("check").textContent=caution+"Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+h.hit_pct+"% so với "+h.area_pct+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";

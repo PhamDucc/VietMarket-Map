@@ -30,7 +30,7 @@
         <li>Bản đồ, tìm kiếm, hồ sơ và xếp hạng xã, phường</li>
         {% for f in table.features %}
         {% if f.id in p.features %}
-        <li>{{ f.name }}{% if f.id == "site_tools" %}<small>{% if p.daily_site_tools is none %}Không giới hạn lượt{% else %}{{ p.daily_site_tools }} lượt mỗi ngày{% endif %}</small>{% endif %}</li>
+        <li>{{ f.name }}{% if f.id == "site_tools" %}<small>{% if p.daily_site_tools is none %}Không giới hạn lượt{% else %}{{ p.daily_site_tools }} lượt mỗi ngày{% endif %}</small>{% elif f.id == "projects" %}<small>{% if p.max_projects is none %}Không giới hạn số dự án{% else %}{{ p.max_projects }} dự án{% endif %}</small>{% endif %}</li>
         {% else %}<li class="off"><span class="sr-only">Không có: </span>{{ f.name }}</li>{% endif %}
         {% endfor %}
       </ul>

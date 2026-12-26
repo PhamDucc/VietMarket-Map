@@ -8,12 +8,15 @@ from typing import Annotated, Any
 from fastapi import Depends, Header, HTTPException
 
 from app.core.config import get_settings
+from app.db.session import Row
 from app.repositories import accounts as repo
 from app.services import accounts
 
 SITE_TOOLS = "site_tools"
+PROJECTS = "projects"
 FEATURES = {
     SITE_TOOLS: "Gợi ý địa điểm và vùng phục vụ",
+    PROJECTS: "Lưu và mở lại dự án",
     "custom_weights": "Đổi trọng số xếp hạng",
     "site_compare": "So sánh mặt bằng trong trang Phân tích",
     "export": "Xuất báo cáo PDF, Excel, CSV",
@@ -29,10 +32,13 @@ class Plan:
     summary: str
     features: tuple[str, ...]
     daily_site_tools: int | None  # None = không giới hạn
+    max_projects: int | None = None  # None = không giới hạn
 
 
 PLANS = {
-    "free": Plan("Miễn phí", 0, "Xem bản đồ, hồ sơ địa bàn và thử công cụ chọn vị trí.", (SITE_TOOLS,), 5),
+    "free": Plan(
+        "Miễn phí", 0, "Xem bản đồ, hồ sơ địa bàn và thử công cụ chọn vị trí.", (SITE_TOOLS, PROJECTS), 5, 1
+    ),
     "pro": Plan("Pro", 149_000, "Dành cho người đang chọn mặt bằng.", tuple(FEATURES), None),
     "business": Plan(
         "Doanh nghiệp", None, "Như Pro, thêm hỗ trợ riêng cho chuỗi cửa hàng.", tuple(FEATURES), None
@@ -77,8 +83,16 @@ def access(token: str) -> dict[str, Any]:
     }
 
 
-def _denied(status: int, code: str, feature: str, message: str) -> HTTPException:
+def denied(status: int, code: str, feature: str, message: str) -> HTTPException:
     return HTTPException(status, {"code": code, "feature": feature, "message": message})
+
+
+def signed_in(token: str, feature: str, message: str) -> Row:
+    """Người đang đăng nhập, dùng cho dữ liệu riêng của tài khoản (kể cả khi không bật giới hạn gói)."""
+    user = accounts.user_of(token)
+    if not user:
+        raise denied(401, "login_required", feature, message)
+    return user
 
 
 def authorize(token: str, feature: str) -> tuple[int, Plan] | None:
@@ -88,10 +102,10 @@ def authorize(token: str, feature: str) -> tuple[int, Plan] | None:
     name = FEATURES[feature]
     user = accounts.user_of(token)
     if not user:
-        raise _denied(401, "login_required", feature, f"{name}: cần đăng nhập để dùng.")
+        raise denied(401, "login_required", feature, f"{name}: cần đăng nhập để dùng.")
     plan = PLANS[current_plan(user["id"])[0]]
     if feature not in plan.features:
-        raise _denied(403, "upgrade_required", feature, f"{name}: có trong gói Pro.")
+        raise denied(403, "upgrade_required", feature, f"{name}: có trong gói Pro.")
     return user["id"], plan
 
 
@@ -115,7 +129,7 @@ def site_tool_use(token: str) -> Iterator[None]:
     limit = plan.daily_site_tools
     assert limit is not None
     if not repo.take_use(user_id, SITE_TOOLS, limit):
-        raise _denied(
+        raise denied(
             403,
             "quota_exceeded",
             SITE_TOOLS,

@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import html
 import os
+import re
 import socket
 import threading
 import time
@@ -19,7 +20,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 import httpx
 import pytest
 import uvicorn
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Browser, Page, Route, expect
 
 from tests.conftest import TEST_PASSWORD
 
@@ -136,6 +137,158 @@ def test_buy_pro_and_use_it(page: Page, live_server: str) -> None:
     page.goto(live_server)
     page.click('label[for="tab-rank"]')
     expect(page.locator('input[name="competition"]')).to_be_enabled()
+
+
+def register(page: Page, server: str, next_url: str = "/") -> str:
+    email = f"e2e-{time.time_ns()}@example.test"
+    page.goto(f"{server}/register?next={next_url}")
+    page.fill("#email", email)
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url(server + next_url)
+    return email
+
+
+def shot(page: Page, name: str) -> None:
+    if shots := os.getenv("SHOTS"):
+        page.screenshot(path=f"{shots}/{name}.png")
+
+
+def test_project_saved_here_opens_on_another_device(page: Page, live_server: str, browser: Browser) -> None:
+    sign_in(page, live_server, "pro@example.test")
+    page.fill("#search", "binh")
+    page.click('#search-results [data-select-area="TEST-B"]')
+    page.click('label[for="tab-rank"]')
+    expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
+    page.eval_on_selector(
+        'input[name="competition"]',
+        "e => { e.value = 0; e.dispatchEvent(new Event('input', {bubbles: true})); }",
+    )
+    expect(page.locator(".weights-now")).to_contain_text(re.compile(r"0\s*$"))
+    for code in ("TEST-A", "TEST-B"):
+        page.check(f'#rank-results input[name="pin"][value="{code}"]')
+        expect(page.locator(f'#rank-results input[value="{code}"]')).to_be_checked()
+    expect(page.locator(".compare")).to_contain_text("So sánh 2 khu vực")
+    page.click('label[for="tab-site"]')
+    page.select_option('#site-recs-form [name="category"]', "food")
+    page.select_option('#site-recs-form [name="radius_m"]', "800")
+    page.select_option('#site-zones-form [name="mode"]', "motorbike")
+    name = f"Dự án {time.time_ns()}"
+    page.fill("#project-name", name)
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    shot(page, "map-saved")
+
+    other = browser.new_context(viewport={"width": 1280, "height": 900})
+    try:
+        device = other.new_page()
+        errors: list[str] = []
+        device.on("pageerror", lambda e: errors.append(str(e)))
+        sign_in(device, live_server, "pro@example.test")
+        device.goto(live_server + "/projects")
+        shot(device, "projects")
+        device.click(f'h2 a:has-text("{name}")')
+        expect(device.locator("#project-state")).to_contain_text("Đang mở")
+        expect(device.locator("#site-ward-name")).to_have_text("Khu mẫu Bình")
+        expect(device.locator('#site-recs-form [name="category"]')).to_have_value("food")
+        expect(device.locator('#site-recs-form [name="radius_m"]')).to_have_value("800")
+        expect(device.locator('#site-zones-form [name="mode"]')).to_have_value("motorbike")
+        shot(device, "map-opened")
+        device.click('label[for="tab-rank"]')
+        expect(device.locator('input[name="competition"]')).to_have_value("0")
+        expect(device.locator(".compare")).to_contain_text("So sánh 2 khu vực")
+
+        device.goto(live_server + "/projects")
+        row = device.locator(".project-list li", has_text=name)
+        row.locator("summary", has_text="Đổi tên").click()
+        row.locator('input[name="name"]').fill(name + " mới")
+        shot(device, "projects-rename")
+        row.locator("text=Lưu tên").click()
+        row = device.locator(".project-list li", has_text=name + " mới")
+        row.locator("summary", has_text="Xóa").click()
+        row.locator("button", has_text="Xóa dự án").click()
+        expect(device.locator("main")).not_to_contain_text(name)
+        assert not errors
+    finally:
+        other.close()
+
+
+def test_points_survive_save_and_sign_in(page: Page, live_server: str) -> None:
+    """Khách đặt điểm rồi mới đăng nhập: không mất lựa chọn. Gói Miễn phí lưu một dự án."""
+    a, b = [105.8, 21.03], [105.81, 21.04]
+    draft = {"kind": "map", "ward": None, "ward_name": "", "a": a, "b": b, "pins": [], "name": "Nháp"}
+    draft |= {"weights": {"size": 30, "access": 25, "demand": 25, "competition": 20}, "radius_m": 200}
+    draft |= {"category": "retail", "zone_mode": "walk", "zone_direction": "outbound", "route_mode": "walk"}
+    page.goto(live_server)
+    page.evaluate("d => sessionStorage.setItem('vmm.draft', JSON.stringify(d))", draft)
+    page.reload()
+    expect(page.locator("#site-a")).to_contain_text("21.03")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Cần đăng nhập")
+    page.click("#project-state >> text=Tạo tài khoản miễn phí")
+    page.fill("#email", f"e2e-{time.time_ns()}@example.test")
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url(live_server + "/")
+    expect(page.locator("#site-b")).to_contain_text("105.81")
+    expect(page.locator("#project-name")).to_have_value("Nháp")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    page.click("text=Lưu thành dự án mới")
+    expect(page.locator("#project-state")).to_contain_text("lưu được 1 dự án")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    page.goto(live_server + "/projects")
+    page.click(".project-list h2 a")
+    expect(page.locator("#site-a")).to_contain_text("105.8")
+    expect(page.locator('#site-zones-form [name="direction"]')).to_have_value("outbound")
+
+
+def test_browser_plans_move_to_account(page: Page, live_server: str) -> None:
+    sites = [{"name": "A", "lng": 105.8, "lat": 21.0}, {"name": "B", "lng": 105.82, "lat": 21.01}]
+    plan = {"category": "cafe", "radius": 700, "sites": sites}
+    plans = [{"name": "Máy 1", "plan": plan}, {"name": "Máy 2", "plan": plan}]
+    register(page, live_server, "/studio")
+    page.evaluate("p => localStorage.setItem('vmm.studio.v1.plans', JSON.stringify(p))", plans)
+    page.reload()
+    page.click('[data-tab="sites"]')
+    page.click("text=Chuyển 2 phương án trên máy vào tài khoản")
+    # Gói Miễn phí nhận một, phần còn lại không bị mất
+    expect(page.locator("#status")).to_contain_text("Đã chuyển 1/2")
+    left = page.evaluate("JSON.parse(localStorage.getItem('vmm.studio.v1.plans')).map(p => p.name)")
+    assert left == ["Máy 2"]
+    shot(page, "studio-import")
+    page.goto(live_server + "/projects")
+    page.click('h2 a:has-text("Máy 1")')
+    expect(page.locator("#sites")).to_be_visible()
+    expect(page.locator("#radius")).to_have_value("700")
+    expect(page.locator('#points input[name="lat"]').nth(1)).to_have_value("21.01")
+
+
+def test_grid_cell_is_saved_to_account(page: Page, live_server: str) -> None:
+    ring = [[105.79, 21.03], [105.792, 21.03], [105.792, 21.032], [105.79, 21.03]]
+    base = {"geometry": {"type": "Polygon", "coordinates": [ring]}, "confidence": "Tham khảo", "near": 3}
+    cells = [
+        {**base, "id": f"00166-{i}-7", "score": 90 - i, "other": i, "school": 100 * i, "nearest": []}
+        for i in range(1, 5)
+    ]
+    holdout = dict.fromkeys(("sample", "hits", "hit_pct", "area_pct", "top", "ranked"), 0)
+    page.route("**/api/v1/coffee/grid", lambda r: r.fulfill(json={"cells": cells, "holdout": holdout}))
+    register(page, live_server, "/studio")
+    page.click('[data-tab="demand"]')
+    page.fill("#cg-max", "3")
+    page.select_option("#cg-school", "400")
+    page.select_option("#cg-cell", "00166-2-7")
+    page.click("#cg-save")
+    expect(page.locator("#cg-message")).to_contain_text("vào tài khoản")
+    assert page.evaluate("localStorage.getItem('vietmarket.caugiay.v1')") is None
+    page.goto(live_server + "/projects")
+    page.click('h2 a:has-text("00166-2-7")')
+    expect(page.locator("#cg-cell")).to_have_value("00166-2-7")
+    expect(page.locator("#cg-max")).to_have_value("3")
+    expect(page.locator("#cg-school")).to_have_value("400")
 
 
 def test_visitor_is_invited_to_sign_in_and_upgrade(page: Page, live_server: str) -> None:

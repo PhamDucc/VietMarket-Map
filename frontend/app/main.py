@@ -17,6 +17,7 @@ from app.account import router as account_router
 from app.api_client import AccessDenied, BackendError, close_api
 from app.config import get_settings
 from app.payment import router as payment_router
+from app.projects import router as project_router
 from app.routes import router, templates
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.add_middleware(SameOriginOnly)
     app.include_router(account_router)
     app.include_router(payment_router)
+    app.include_router(project_router)
     app.include_router(router)
 
     @app.exception_handler(AccessDenied)
