@@ -10,7 +10,7 @@ from shapely.geometry import shape
 
 from pipelines.load.common import RAW_DIR
 
-NUMBERED = "((layer='base' AND method IN ('A','V')) OR (layer='additional' AND method IN ('address','consensus','brand','unit','shared')))"
+NUMBERED = "((layer='base' AND method IN ('A','V','preferred')) OR (layer='additional' AND method IN ('address','consensus','brand','unit','shared','precise','preferred')))"
 BOUNDARIES = RAW_DIR / "hn_126_danso_2025.geojson"
 
 
