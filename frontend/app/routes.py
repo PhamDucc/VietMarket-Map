@@ -227,6 +227,8 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
 
 READ_ROUTES = frozenset(
     {
+        "expansion",
+        "expansion/summary",
         "studio/verification",
         "meta",
         "pois",
