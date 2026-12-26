@@ -109,6 +109,7 @@ def build(root: Path = DATA_DIR):
             ):
                 raise ValueError("Outlet counts do not reconcile")
             report = dict(
+                source_stamps=stamps,
                 total=total,
                 inputs=len(raw),
                 merged=len(aliases),

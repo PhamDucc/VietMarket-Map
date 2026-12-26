@@ -29,6 +29,7 @@
     {{ row("Đã xác minh thực địa", (p.n_verified | fmt) ~ "/" ~ (p.n_poi | fmt), "điểm (" ~ verified ~ "%)") }}
     <div class="dl-row"><dt>Khảo sát nhu cầu</dt>
       <dd>{% if p.demand_index is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.demand_index | fmt(1) }}{% endif %}</dd></div>
+    {% if p.geo_code == "00166" %}<div><dt>Nghiên cứu cà phê</dt><dd><a href="/studio#demand">Nhu cầu, mức giá và lưới 250 m</a></dd></div>{% endif %}
   </dl>
   {% if p.notes %}
   <ul class="notes">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>

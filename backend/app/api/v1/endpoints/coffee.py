@@ -1,0 +1,48 @@
+from fastapi import APIRouter, HTTPException, Query, Response
+
+from app.services.coffee_cache import snapshot
+from app.services.coffee_pdf import pdf
+from pipelines.coffee_anchors import matches
+from pipelines.coffee_gap import gap
+from pipelines.coffee_prices import benchmark
+from pipelines.coffee_segments import segments
+from pipelines.coffee_sources import SOURCES
+from pipelines.coffee_stability import compare
+
+router = APIRouter(prefix="/coffee", tags=["coffee"])
+
+
+@router.get("")
+def study():
+    data = snapshot()
+    return dict(
+        wards=data["wards"],
+        sources=SOURCES,
+        summary=data["summary"],
+        audit=data["audit"],
+        stability=data["stability"],
+        comparison=compare(data["stability"]),
+    )
+
+
+@router.get("/grid")
+def cells(max_cafes: int = Query(100, ge=0, le=1000), school_m: int = Query(0, ge=0, le=5000)):
+    d = snapshot()
+    return dict(cells=matches(d["cells"], max_cafes, school_m), holdout=d["holdout"])
+
+
+@router.get("/report.pdf")
+def report(cell: str = Query("", max_length=40)):
+    d = snapshot()
+    if cell and not any(c["id"] == cell for c in d["cells"]):
+        raise HTTPException(404, "Không có ô này.")
+    return Response(pdf(d, cell), media_type="application/pdf")
+
+
+@router.get("/{code}")
+def detail(code: str):
+    d = snapshot()
+    row = next((r for r in d["wards"] if r["code"] == code), None)
+    if not row:
+        raise HTTPException(404, "Không có địa bàn.")
+    return dict(segments=segments(row), prices=benchmark(), gap=gap(row), points=d["points"].get(code, []))

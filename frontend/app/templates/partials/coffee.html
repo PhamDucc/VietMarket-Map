@@ -1,0 +1,128 @@
+<article id="coffee-root" class="coffee-section" aria-labelledby="coffee-title">
+  <div class="coffee-head">
+    <div>
+      <p class="coffee-eyebrow">Phân tích chuyên đề cà phê · Hà Nội</p>
+      <h2 id="coffee-title">Mật độ quán cà phê, giả thuyết Needs &amp; Wants và giá niêm yết</h2>
+    </div>
+    <button type="button" class="btn small coffee-retry" id="coffee-retry" hidden>Tải lại dữ liệu</button>
+  </div>
+
+  <p id="coffee-status" class="coffee-status" role="status" aria-live="polite">
+    Mở thẻ Nhu cầu và giá để tải dữ liệu cà phê theo xã, phường.
+  </p>
+
+  <dl id="coffee-ledger" class="coffee-ledger" aria-label="Tổng quan dữ liệu cà phê"></dl>
+
+  <div class="coffee-toolbar" role="region" aria-label="Bộ lọc xã, phường cà phê">
+    <label class="coffee-field">
+      <span>Chọn xã, phường phân tích</span>
+      <select id="coffee-ward" class="input coffee-select" disabled>
+        <option value="">Đang tải danh sách…</option>
+      </select>
+    </label>
+    <label class="coffee-field">
+      <span>Tìm xã, phường (không dấu hoặc mã)</span>
+      <input
+        id="coffee-search"
+        class="input coffee-input"
+        type="search"
+        placeholder="Ví dụ: cau giay, dong da, 00166"
+        autocomplete="off"
+      />
+    </label>
+    <label class="coffee-field coffee-field-max">
+      <span>Số quán tối đa (sau gộp)</span>
+      <input
+        id="coffee-max"
+        class="input coffee-input"
+        type="number"
+        min="0"
+        step="1"
+        placeholder="Tất cả"
+      />
+    </label>
+    <button type="button" class="btn small coffee-reset" id="coffee-reset" hidden>Xóa lọc</button>
+  </div>
+
+  <div class="coffee-block">
+    <div class="coffee-block-head">
+      <h3>Hạng cơ hội theo quy mô, tiếp cận và cạnh tranh thấp</h3>
+      <p class="note">Dữ liệu OSM và nguồn bổ sung. Chỉ gộp một ứng viên khác nguồn khi trùng tên trong 20 m hoặc tên đặc trưng trong 15 m. Điểm gần nhau trong 35 m cần kiểm tra. Hạng thử nghiệm khác bảng OSM gốc. Dấu — là chưa đủ dữ liệu.</p>
+      <span id="coffee-table-count" class="coffee-meta"></span>
+    </div>
+    <div class="scroll coffee-scroll">
+      <table class="coffee-table">
+        <thead>
+          <tr>
+            <th>Hạng</th>
+            <th>Xã, phường</th>
+            <th>OSM gốc</th>
+            <th>Nguồn bổ sung</th>
+            <th>Sau gộp</th>
+            <th>So với OSM</th>
+            <th>Cần đối chiếu</th>
+          </tr>
+        </thead>
+        <tbody id="coffee-ward-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="coffee-detail" class="coffee-detail" aria-live="polite">
+    <div class="coffee-detail-head">
+      <div>
+        <h3 id="coffee-detail-heading">Phân tích theo địa bàn đang chọn</h3>
+        <p id="coffee-detail-meta" class="coffee-meta"></p>
+      </div>
+      <span class="coffee-badge">Giả thuyết theo tín hiệu · Chưa khảo sát trực tiếp</span>
+    </div>
+
+    <p id="coffee-detail-status" class="coffee-status" role="status"></p>
+
+    <div id="coffee-gap-box" class="coffee-gap" hidden>
+      <h4>Khoảng trống tương quan thị trường</h4>
+      <p id="coffee-gap"></p>
+    </div>
+
+    <div class="coffee-detail-grid">
+      <div class="coffee-panel" role="region" aria-labelledby="coffee-seg-title">
+        <h4 id="coffee-seg-title">Needs &amp; Wants (giả thuyết theo tín hiệu)</h4>
+        <p class="coffee-subnote">
+          Suy luận sơ bộ từ tín hiệu điểm bổ trợ quanh địa bàn; cần kiểm chứng thực địa và phỏng vấn khách hàng trước khi quyết định.
+        </p>
+        <div id="coffee-segments" class="coffee-segments"></div>
+      </div>
+
+      <div class="coffee-panel" role="region" aria-labelledby="coffee-price-title">
+        <h4 id="coffee-price-title">Mức giá niêm yết tham khảo (VND)</h4>
+        <p class="coffee-subnote">
+          Giá niêm yết công khai theo thực đơn tham khảo (đơn vị đồng), không phản ánh mức sẵn lòng trả hay giá bán sau khuyến mãi.
+        </p>
+        <div class="coffee-price-wrap">
+          <table class="coffee-price-table">
+            <thead>
+              <tr>
+                <th>Nhóm sản phẩm / chuỗi</th>
+                <th>Thấp nhất</th>
+                <th>Trung vị</th>
+                <th>Cao nhất</th>
+              </tr>
+            </thead>
+            <tbody id="coffee-prices"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="coffee-footer">
+    <details class="coffee-details">
+      <summary>Nguồn dữ liệu và ghi chú phương pháp</summary>
+      <ul id="coffee-sources" class="coffee-sources"></ul>
+    </details>
+    <p id="coffee-limitations" class="coffee-limitations">
+      Giới hạn: Số lượng quán phản ánh các nguồn mở và danh mục đối chiếu tại thời điểm chụp, chưa phải tổng điều tra thực tế.
+      Các nhóm Needs &amp; Wants chỉ là giả thuyết từ tín hiệu hiện diện; giá hiển thị là giá niêm yết (VND), không chứng minh doanh thu hay sức mua.
+    </p>
+  </div>
+</article>

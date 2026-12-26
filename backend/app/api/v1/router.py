@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    coffee,
     companies,
     expansion,
     guides,
@@ -26,6 +27,7 @@ from app.api.v1.endpoints import (
 
 api_router = APIRouter(prefix="/api/v1")
 for r in (
+    coffee.router,
     locations.router,
     recommendations.router,
     isochrones.router,

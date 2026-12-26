@@ -1,0 +1,20 @@
+<article id="cg-study">
+  <h2>Chọn vị trí · Phường Cầu Giấy</h2>
+  <p class="note">Lưới 250 m dùng riêng lớp OSM đã tách chuỗi để kiểm chứng. Hạng phường ở trên dùng cả hai nguồn. Không chia đều dân số xuống ô.</p>
+  <div class="flex">
+    <label>Quán ngoài chuỗi tối đa trong ô<input type="number" class="input" id="cg-max" min="0" max="100" value="100"></label>
+    <label>Trường học gần nhất<select id="cg-school" class="input"><option value="0">Không giới hạn</option><option value="200">Trong 200 m</option><option value="400">Trong 400 m</option><option value="800">Trong 800 m</option></select></label>
+    <button id="cg-save" class="btn small">Lưu phương án</button><select class="input" aria-label="Mở phương án đã lưu" id="cg-saved"></select>
+    <a id="cg-pdf" class="btn small" href="/api/v1/coffee/report.pdf" target="_blank" rel="noopener">PDF kèm bản đồ</a>
+  </div>
+  <p id="cg-state" role="status"></p>
+  <div class="split">
+    <div><svg id="cg-svg" viewBox="0 0 500 480" style="width:100%;background:#f1f6f5" aria-label="Bản đồ ô cơ hội Cầu Giấy"></svg>
+    <p class="note">Bắc ở trên · Xanh đậm là điểm cao · Xám là thiếu dữ liệu · Nét đứt là tín hiệu yếu · Cam là ô đã chọn. © OpenStreetMap contributors, ODbL.</p></div>
+    <div><label>Ô phù hợp<select class="input" id="cg-cell"></select></label>
+    <h3 id="cg-score"></h3><p id="cg-detail"></p><ol id="cg-near"></ol>
+    <p class="note">Khoảng cách thẳng tới POI, kể cả bên kia ranh phường. Điểm gồm 60% số điểm hút khách trong 400 m và 40% cạnh tranh thấp trong ô, chuẩn hóa theo mức cao nhất của các ô đạt điều kiện. Bỏ ô dưới 15.625 m² hoặc thiếu điểm hút khách. Chỉ dùng để sàng lọc.</p>
+    <h3>Kiểm chứng trên chuỗi đã tách</h3><p id="cg-check"></p><p id="cg-stability"></p>
+    <small id="cg-message">Lưu tại trình duyệt này. Mở lại sẽ dùng dữ liệu đang cài đặt.</small></div>
+  </div>
+</article>
