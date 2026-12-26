@@ -147,6 +147,23 @@ def test_index_when_backend_down_still_renders(down):
     assert "Không kết nối được backend" in r.text
 
 
+def test_offline_sdk_does_not_expose_online_key(client, monkeypatch):
+    monkeypatch.setattr("app.routes.offline_ready", lambda: True)
+    opts = Settings(_env_file=None, wemap_access_token="online-test-only", offline_sdk=True)
+    app.dependency_overrides[get_settings] = lambda: opts
+    page = client.get("/")
+    assert "online-test-only" not in page.text
+    assert "connect-src 'self'" in page.headers["content-security-policy"]
+    assert "/static/vendor/wemap-gl-js@0.0.4/wemap-gl.js" in page.text
+    assert "local-map.js" not in page.text
+    assert "map=offline&amp;companies=off&amp;layer=coverage" in client.get("/studio").text
+    assert "online-test-only" in client.get("/?map=online").text
+    assert "local-map.js" in client.get("/?map=local").text
+    monkeypatch.setattr("app.routes.offline_ready", lambda: False)
+    assert "online-test-only" not in client.get("/").text
+    assert "online-test-only" not in client.get("/?map=offline").text
+
+
 def test_wemap_configuration_isolated_from_local_mode(client):
     opts = Settings(_env_file=None, wemap_access_token="  offline-test-only  ")
     app.dependency_overrides[get_settings] = lambda: opts
