@@ -1,0 +1,16 @@
+<section class="cr" id="cr-root" hidden aria-label="Phân tích nhu cầu khách hàng">
+  <div class="cr-tools">
+    <h4>Khách hàng mục tiêu</h4>
+    <label>Chọn nhóm khách
+      <select class="input" id="cr-persona"><option value="office">Người làm văn phòng</option><option value="education">Người học</option><option value="transit">Người đi lại</option></select>
+    </label>
+    <label>Ngân sách giả định
+      <input type="range" min="15000" max="100000" step="5000" value="35000" id="cr-budget">
+    </label>
+  </div>
+  <p id="cr-offer" aria-live="polite"></p>
+  <div class="cr-grid" aria-live="polite"><div id="cr-profile"></div><div id="cr-peers"></div></div>
+  <div class="cr-grid"><div id="cr-reviews"></div><div id="cr-test"></div></div>
+  <p class="cr-note" id="cr-quality"></p>
+  <details id="cr-evidence"></details>
+</section>

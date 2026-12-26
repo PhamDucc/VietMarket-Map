@@ -1,0 +1,64 @@
+"""Validate the offline Hanoi release with Chrome and local data only."""
+
+import argparse
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", default="http://127.0.0.1:18080")
+    parser.add_argument("--channel", default="chrome")
+    parser.add_argument("--screens", type=Path)
+    args = parser.parse_args()
+    origin = urlsplit(args.url)
+    assert origin.hostname in ("localhost", "127.0.0.1")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=args.channel)
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, service_workers="block")
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.route(
+            "**/*", lambda r: r.continue_() if urlsplit(r.request.url).netloc == origin.netloc else r.abort()
+        )
+        page.goto(args.url + "/studio#demand")
+        page.set_default_timeout(8000)
+        loc = page.locator
+        loc("#coffee-ward").select_option("00166")
+        expect(loc("#cr-peers")).to_contain_text("20,63")
+        expect(loc("#cr-test")).to_contain_text("145")
+        expect(loc("#cr-test")).to_contain_text("177")
+        expect(loc("#cr-quality")).to_contain_text("124/126")
+        expect(loc("#cr-reviews a")).to_have_count(6)
+        if args.screens:
+            loc("#cr-root").evaluate("el=>el.scrollIntoView({block:'start'})")
+            page.wait_for_timeout(500)
+            page.screenshot(path=args.screens / "research.png")
+        loc("#cr-persona").select_option("education")
+        expect(loc("#cr-profile")).to_contain_text("buổi học")
+        loc("#cr-budget").press("End")
+        expect(loc("#cr-offer")).to_contain_text("100.000")
+        loc("#cr-persona").select_option("transit")
+        expect(loc("#cr-profile")).to_contain_text("đổi tuyến")
+        loc("#coffee-ward").select_option("09661")
+        expect(loc("#cr-peers")).to_contain_text("Chưa đủ quan sát")
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert loc("#cr-root").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        loc('[data-tab="expansion"]').click()
+        expect(loc("#company-quality")).to_contain_text("10.834")
+        if args.screens:
+            loc("#coverage-card").evaluate("el=>el.scrollIntoView({block:'start'})")
+            page.wait_for_timeout(500)
+            page.screenshot(path=args.screens / "quality.png")
+        loc("#coverage-actions").get_by_text("Đã duyệt", exact=True).click()
+        expect(loc("#market-status")).to_have_text("51 kết quả · 51 có tọa độ · Đã duyệt tọa độ")
+        assert not errors, errors
+        browser.close()
+        print("Customer research and approved-only directory passed.")
+
+
+if __name__ == "__main__":
+    main()

@@ -67,18 +67,20 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             page.check("input[name=cat][value=cafe]")
             page.wait_for_function("()=>sdkMap.queryRenderedFeatures({layers:['pois-circle']}).length>0")
             assert page.is_enabled("#draw-start")
-            for key in ("coverage", "proximity", "outlets"):
+            for key in ("coverage", "proximity", "approved", "outlets"):
                 page.goto(origin + "/?companies=off&layer=" + key)
                 page.wait_for_function(
                     "()=>window.sdkMap?.getLayer('areas-fill') && document.querySelector('#market-pins button')"
                 )
                 page.wait_for_timeout(1600)
                 print(key, page.text_content("#market-status"), flush=True)
-                expected = {"coverage": "8.634", "proximity": "249", "outlets": "67.599"}
+                expected = {"coverage": "8.634", "proximity": "249", "approved": "51", "outlets": "67.599"}
                 page.wait_for_function(
                     "n=>document.querySelector('#market-status').textContent.includes(n+' bản ghi')",
                     arg=expected[key],
                 )
+                if key == "approved":
+                    assert page.locator("#coverage-hint").evaluate("el=>el.hidden")
                 capture(key)
             page.select_option("#map-engine", "local")
             page.wait_for_selector("#local-areas path", state="attached")

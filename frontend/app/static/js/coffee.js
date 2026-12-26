@@ -296,6 +296,7 @@
     const signal = detailController.signal;
 
     setStatus(detailStatusEl, "Đang tải phân khúc giả thuyết và giá niêm yết…", false);
+    window.customerResearch?.select(null);
     gapBoxEl.hidden = true;
     gapEl.textContent = "";
     segmentsEl.replaceChildren();
@@ -318,6 +319,7 @@
         gapEl.textContent = data.gap;
         gapBoxEl.hidden = false;
       }
+      window.customerResearch?.select(data,code);
       renderSegments(data?.segments);
       renderPrices(data?.prices);
       setStatus(
@@ -363,6 +365,7 @@
         });
       wardMap = new Map(wards.map((w) => [w.code, w]));
 
+      window.customerResearch?.overview(data.research,data.summary,data.wards);
       renderLedger(data?.summary);
       const stable = document.getElementById("cg-stability");
       if (stable && data.stability && data.comparison?.always?.length) stable.textContent = "Toàn Hà Nội · Luôn trong top 5 qua " + data.comparison.scenarios + " kịch bản trọng số ±20% trên " + data.stability.eligible + " địa bàn đủ dữ liệu gồm " + data.comparison.always.join(", ") + ".";
