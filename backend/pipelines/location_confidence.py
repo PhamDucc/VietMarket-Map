@@ -113,9 +113,20 @@ def building_conflict(site: Site, p: Pin) -> bool:
     return len(street) < 3 or not re.search(rf"\b{re.escape(street)}\b", original)
 
 
-def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
+def reconcile(
+    root: Path,
+    display: Path | None,
+    db: sqlite3.Connection,
+    *,
+    registry: tuple[dict[str, Site], dict[str, dict[str, str]]] | None = None,
+) -> Run:
     raw = root / "raw"
-    sites, live = snapshot(root / "exports/hanoi/danh_ba_tong_hop.csv", display)
+    if registry is not None:
+        sites, live = registry
+    elif display is not None:
+        sites, live = snapshot(root / "exports/hanoi/danh_ba_tong_hop.csv", display)
+    else:
+        raise ValueError("Missing registry")
     geo = Geography(raw, sites)
     records, inputs = catalogue(db)
     run = Run(sites, live, geo, inputs)

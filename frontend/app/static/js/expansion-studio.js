@@ -16,6 +16,10 @@
     byId("coverage-note").textContent = percent + "% hồ sơ có mốc khi bật đề xuất. " +
       format(c.verified) + " hồ sơ đã duyệt. Các mốc mới chưa xác minh. " + format(c.upgrades) +
       " đề xuất thay mốc cũ được tính riêng. Dữ liệu chụp tại thời điểm đối chiếu.";
+    if (c.sync?.updated_at) {
+      const time = new Date(c.sync.updated_at);
+      if (!isNaN(time.getTime())) byId("coverage-note").append(element("span", " Lần đồng bộ PostGIS gần nhất lúc " + time.toLocaleString("vi-VN") + "."));
+    }
     const show = (key, ward = "") => {
       form.reset();
       input("layer").value = key;

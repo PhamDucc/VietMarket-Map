@@ -12,13 +12,17 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db import session
+from pipelines.coverage_sync import automatic_sync
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     session.open_pool()
-    yield
-    session.close_pool()
+    try:
+        with automatic_sync():
+            yield
+    finally:
+        session.close_pool()
 
 
 def create_app() -> FastAPI:
