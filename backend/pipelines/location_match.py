@@ -91,7 +91,8 @@ def meters(a: XY, b: XY) -> float:
 class Geography:
     def __init__(self, raw: Path, sites: dict[str, Site]):
         self.former: dict[str, list[Any]] = defaultdict(list)
-        for w, _, wkt in json.loads((raw / "hanoi_historic_wards.json").read_text("utf8")):
+        # The second field is the OSM identifier, not a district name.
+        for w, _osm_id, wkt in json.loads((raw / "hanoi_historic_wards.json").read_text("utf8")):
             self.former[fold(w)].append(sh.from_wkt(wkt))
         self.districts: dict[str, set[str]] = defaultdict(set)
         for site in sites.values():
@@ -118,12 +119,12 @@ class Geography:
 
     def accepts(self, site: Site, p: Pin) -> bool:
         w, d = site.district
-        if not w or not p.ward:
+        if not w or not p.ward or self.ward(p.xy) != p.ward:
             return False
         if not d:
             return self.current.get(w) == [p.ward]
         polys = self.former.get(w, [])
-        return len(polys) == 1 and len(self.districts[w]) == 1 and bool(polys[0].contains(sh.Point(*p.xy)))
+        return len(polys) == 1 and self.districts.get(w) == {d} and bool(polys[0].contains(sh.Point(*p.xy)))
 
 
 def pins(db: sqlite3.Connection, layer: str) -> list[Pin]:

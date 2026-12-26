@@ -65,6 +65,9 @@ window.installExpansion = (state) => {
     const box = local ? local.bounds() : [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];
     if (!box) return;
     const args = params();
+    const group = args.get("layer");
+    const coverage = ["coverage","additional","refinement"].includes(group);
+    byId("coverage-hint").hidden = !coverage;
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
     status.textContent = "Đang tải điểm trong khung nhìn…";
@@ -76,7 +79,8 @@ window.installExpansion = (state) => {
         if (signal.aborted) return;
         draw(data);
         status.textContent = format(data.points) + " bản ghi trong khung nhìn" +
-          (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") + ".";
+          (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") +
+          (coverage ? " · Tính theo mã hồ sơ." : ".");
       } catch (e) {
         if (!signal.aborted) status.textContent = "Không tải được điểm. Bấm Tìm kiếm để thử lại.";
       }

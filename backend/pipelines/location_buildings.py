@@ -17,7 +17,7 @@ def building_keys(address: str, named: bool = False) -> set[str]:
     result = set()
     for chunk in re.split(r"[,;]", fold(address)):
         chunk = " ".join(re.sub(r"[^a-z0-9 ]", " ", chunk).split())
-        m = re.search(r"\b(?:toa nha|toa thap|chung cu|cao oc|building|toa) (.+)$", chunk)
+        m = re.search(r"\b(?:toa nha|toa thap|chung cu|cao oc|building) (.+)$", chunk)
         if (
             not m
             and not named
@@ -62,6 +62,16 @@ def buildings(records: list[Pin], raw: Path, geo: Geography) -> dict[str, list[P
                     ward = geo.ward((x, y))
                     if ward:
                         index[key].append(
-                            Pin(rid, "building", label, f"{h} {st}".strip(), ward, (x, y), 0.78, OSM, LICENSE)
+                            Pin(
+                                rid,
+                                "building",
+                                label,
+                                f"{h or ''} {st or ''}".strip(),
+                                ward,
+                                (x, y),
+                                0.7,
+                                OSM,
+                                LICENSE,
+                            )
                         )
-    return index
+    return {key: list({p.rid: p for p in group}.values()) for key, group in index.items()}

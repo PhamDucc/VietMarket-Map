@@ -10,7 +10,7 @@ from app.services.address_parts import fold
 from app.services.company_aliases import brand_match
 from pipelines.location_alleys import lane_ref, osm_addresses, routes, slash
 from pipelines.location_buildings import building_keys, buildings
-from pipelines.location_duplicates import siblings
+from pipelines.location_duplicates import representatives, siblings
 from pipelines.location_keys import Address, parse
 from pipelines.location_match import Geography, Pin, Site, meters, snapshot
 from pipelines.location_pois import catalogue
@@ -97,11 +97,13 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
     records, inputs = catalogue(db)
     run = Run(sites, live, geo, inputs)
     repeated = siblings(sites)
+    selected = representatives(sites, set(live), repeated)
     aliases = buildings(records, raw, geo)
     roads = routes(raw)
     addr = osm_addresses(raw, geo)
-    inputs["osm_alley"] = len(addr)
+    inputs.update(Counter(p.layer for p in addr))
     index = index_pins([*records, *addr])
+    anchors = index_pins(p for p in addr if p.layer == "osm_alley")
     old_index: dict[tuple[Address, tuple[str, str]], list[Pin]] = defaultdict(list)
     for sid, r in live.items():
         site = sites[sid]
@@ -121,7 +123,7 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
         if not site.address:
             run.reasons["missing_address"] += 1
             continue
-        if sid in repeated:
+        if sid in repeated and sid not in selected:
             run.held[sid] = ("duplicate", repeated[sid])
             continue
         keys = [site.key] if site.key else slash(site.address)
@@ -131,6 +133,9 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
             continue
         method = "address" if site.key else "slash"
         points = next(iter(hits.values()), [])
+        if method == "slash" and points and not any(p.layer == "osm_alley" for p in points):
+            run.held[sid] = ("slash_without_anchor", [p.rid for p in points])
+            continue
         matched_building = [
             p
             for key in sorted(building_keys(site.address))
@@ -147,7 +152,7 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
             points = matched_building
             method = "building"
         if not points:
-            ref = lane_ref(site, geo, roads, index)
+            ref = lane_ref(site, geo, roads, anchors)
             if ref and (not existing or ref.layer == "interpolation"):
                 points = [ref]
                 method = ref.layer

@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.services.coverage_index import COVERAGE_INDEX, VIEWS
 from app.services.expansion import INDEX, LAYERS, fold
 from app.services.pois import BadRequest, parse_bbox
 
@@ -17,11 +18,12 @@ confidence,method,source,license,observed,unit,price,upper_price,area,accuracy,s
 
 
 @contextmanager
-def catalogue() -> Iterator[sqlite3.Connection]:
-    if not INDEX.is_file():
+def catalogue(coverage: bool = False) -> Iterator[sqlite3.Connection]:
+    path = COVERAGE_INDEX if coverage else INDEX
+    if not path.is_file():
         raise HTTPException(503, "Chưa nạp các gói dữ liệu thị trường.")
     try:
-        with closing(sqlite3.connect(INDEX.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
             yield db
     except sqlite3.Error as exc:
@@ -41,6 +43,16 @@ def summary() -> dict[str, Any]:
             dict(r)
             for r in db.execute("SELECT batch,site_id,warning FROM reviews ORDER BY warning DESC,site_id")
         ]
+        if COVERAGE_INDEX.is_file():
+            try:
+                with catalogue(True) as snapshot:
+                    raw = snapshot.execute("SELECT payload FROM stats").fetchone()
+                    if raw:
+                        coverage = json.loads(raw[0])
+                        if coverage.get("version") == 1:
+                            payload["coverage"] = coverage
+            except (HTTPException, ValueError, AttributeError, TypeError):
+                payload["coverage_error"] = True
         return {**payload, "available": True, "reviews": reviews}
 
 
@@ -67,7 +79,8 @@ def search(
     offset: int = Query(0, ge=0, le=200000),
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
-    if layer not in LAYERS:
+    offline = layer in VIEWS
+    if layer not in LAYERS and not offline:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
     if layer == "economy" and (ward or min_score or bbox):
         raise HTTPException(422, "Chỉ tiêu thành phố không phân bổ theo phường, tọa độ hay điểm tin cậy.")
@@ -77,6 +90,9 @@ def search(
         raise HTTPException(422, str(exc)) from exc
     terms = ["layer=?"]
     args: list[Any] = [layer]
+    if layer == "coverage":
+        terms = ["layer IN ('base','additional')"]
+        args = []
     if term := fold(q):
         terms.append("instr(search,?)>0")
         args.append(term)
@@ -89,7 +105,7 @@ def search(
         terms.append("lon BETWEEN ? AND ? AND lat BETWEEN ? AND ?")
         args.extend([w, e, s, n])
     where = " AND ".join(terms)
-    with catalogue() as db:
+    with catalogue(offline) as db:
         total, points = db.execute(f"SELECT count(*),count(lon) FROM records WHERE {where}", args).fetchone()
         result: dict[str, Any] = dict(
             total=total, points=points, layer=layer, clusters=[], items=[], has_more=False
@@ -98,7 +114,23 @@ def search(
             result["clusters"] = clusters(db, where, args, bounds)
             return result
         limit = limit or (300 if bounds else 25)
-        sql = f"SELECT {FIELDS} FROM records WHERE {where} ORDER BY id LIMIT ? OFFSET ?"
-        result["items"] = [{**dict(r), "verified": False} for r in db.execute(sql, [*args, limit, offset])]
+        fields = (
+            (
+                "id,batch,layer,category,subtype,name,address,ward,ward_name,lon,lat,score,method,source,license,"
+                "observed,source_id,verified,reference_name,reference_address"
+            )
+            if offline
+            else FIELDS
+        )
+        order = "score DESC,id" if offline else "id"
+        sql = f"SELECT {fields} FROM records WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?"
+        for row in db.execute(sql, [*args, limit, offset]):
+            item = dict(row)
+            item["verified"] = bool(
+                offline and row["layer"] == "base" and row["method"] == "V" and row["verified"] == 1
+            )
+            if offline:
+                item.update(layer=layer, group=row["layer"], site_id=row["id"])
+            result["items"].append(item)
         result["has_more"] = offset + len(result["items"]) < total
         return result
