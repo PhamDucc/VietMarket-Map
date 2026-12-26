@@ -8,7 +8,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 
 1. Đảm bảo đã nạp dữ liệu Hà Nội trong PostGIS và chép đủ các tệp bản chụp vào `data/processed/` theo gói bàn giao hiện hành (`market_expansion.sqlite`, `company_coverage.sqlite`, `outlets.sqlite`, `alley_audit.json` và tệp dữ liệu chuyên đề cà phê).
 2. [Khởi chạy bản nộp](submission.md) tại `http://127.0.0.1:18080`. Bản phát triển dùng cổng 8080. Không đưa dữ liệu nội bộ, `.env` hay khóa API lên Git.
-3. Khi demo không cần nền WeMap (hoặc chưa được cấp quyền Web SDK/Vector Tiles), luôn mở bằng tham số `map=local` để tắt hoàn toàn SDK và không phát sinh yêu cầu WeMap. Giữ `companies=off` khi xem các lớp tổng hợp trong **Thị trường mở rộng** để tránh vẽ chồng lớp danh bạ gốc.
+3. Khi demo không cần nền WeMap (hoặc chưa được cấp quyền Web SDK/Vector Tiles), luôn mở bằng tham số `map=offline` để dùng SDK với nền tại máy và không phát sinh yêu cầu WeMap. Giữ `companies=off` khi xem các lớp tổng hợp trong **Thị trường mở rộng** để tránh vẽ chồng lớp danh bạ gốc.
 
 ---
 
@@ -16,8 +16,8 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 
 ### Bước 1 · Mở lớp điểm kinh doanh gộp trên bản đồ nội bộ
 
-- Truy cập: `/?map=local&companies=off&layer=outlets`
-- Quan sát khung bản đồ SVG nội bộ cùng bảng bên trái (**Thị trường mở rộng** đã mở sẵn ở lớp `Tất cả điểm kinh doanh`):
+- Truy cập: `/?map=offline&companies=off&layer=outlets`
+- Quan sát khung bản đồ WeMap SDK nền nội bộ cùng bảng bên trái (**Thị trường mở rộng** đã mở sẵn ở lớp `Tất cả điểm kinh doanh`):
   - Quy mô toàn thành phố: **67.599 bản ghi** tại **61.452 cặp tọa độ phân biệt** (tổng hợp danh bạ có mốc, dịch vụ, bán lẻ và ăn uống; đã gom 690 dòng lặp hiển thị).
   - Con số trên mỗi vòng tròn là **số bản ghi trong cụm**. Bấm vào cụm (hoặc dùng nút `+`, `−`, `Toàn cảnh`) để phóng to; bấm vào từng điểm để xem bảng chi tiết nguồn, địa bàn, trạng thái xác minh và các cơ sở cùng tọa độ.
 - **Lọc ngành và bật Bản đồ nhiệt:**
@@ -31,15 +31,15 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
    - Chọn nhóm ngành ở **So sánh theo ngành** (`Ăn uống`, `Bán lẻ và tiện ích`, `Danh bạ và dịch vụ`), mở mục **Áp lực cạnh tranh theo xã, phường** để xem bảng xếp hạng 126 địa bàn (hạng 1 là nhiều điểm quan sát nhất, đồng hạng khi bằng nhau, dấu `—` là chưa ghi nhận điểm).
    - Bấm tên một xã/phường trong bảng để mở nhanh lớp ngành đó trên bản đồ nội bộ.
 2. **Độ phủ doanh nghiệp Hà Nội (`coverage` / `additional` / `consensus` / `refinement`):**
-   - Xem tổng **8.385 hồ sơ** tại **4.155 vị trí** (gồm 8.081 mốc ban đầu và 304 mốc đề xuất bổ sung, trong đó có 55 mốc đồng thuận OSM + Overture; chỉ **51 hồ sơ** mang cờ đã duyệt).
+   - Xem tổng **8.634 hồ sơ** tại **4.345 vị trí** (gồm 8.081 mốc ban đầu và 553 mốc đề xuất bổ sung, trong đó có 55 mốc đồng thuận OSM + Overture; chỉ **51 hồ sơ** mang cờ đã duyệt).
    - Dùng các nút **Xem mốc mới**, **Đối chiếu mốc cũ** (180 đề xuất thay mốc cũ, tính riêng, không cộng vào tổng), **OSM và Overture**, **Xem chung** hoặc chọn từng xã/phường trong bảng **So sánh theo xã, phường**.
 3. **Tra cứu và mở lại điểm trên bản đồ:**
-   - Lọc theo lớp dữ liệu, xã/phường, đợt thu thập, điểm tin cậy hoặc từ khóa; bấm **Xem bản đồ** trên một dòng kết quả để mở `/?map=local&companies=off` khoanh đúng điểm đó.
+   - Lọc theo lớp dữ liệu, xã/phường, đợt thu thập, điểm tin cậy hoặc từ khóa; bấm **Xem bản đồ** trên một dòng kết quả để mở `/?map=offline&companies=off` khoanh đúng điểm đó.
    - Mở mục **Kiểm tra dữ liệu** để xem thống kê các dòng đã tách riêng (`NEW_LAYER`, `ENRICHMENT`, `POSSIBLE_DUPLICATE`, `REJECTED`), danh sách đề xuất chờ duyệt từ `company_address_matches.csv`, danh mục nguồn/giấy phép và bảng **Đối chiếu ngõ ngách**.
 
 ### Bước 3 · Đọc hồ sơ địa bàn, xếp hạng và đường ngõ trên bản đồ
 
-- Quay về bản đồ nội bộ (`/?map=local` hoặc bấm **Bản đồ** trên thanh điều hướng):
+- Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
   - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 4 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Bằng chứng nhu cầu`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**.
@@ -92,7 +92,7 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
 | Nhóm lớp | Mục đích | Quy mô tham khảo (Hà Nội) | Nguyên tắc đọc |
 |---|---|---|---|
 | **Danh bạ doanh nghiệp gốc** (`V A B C I E`, `F G Q`, `N Z L T`, `D`) | Tra cứu hồ sơ đăng ký và bằng chứng vị trí | 19.468 hồ sơ hoạt động; 8.081 có mốc (3.340 điểm địa chỉ, 1.584 chỉ dẫn, 3.157 mốc); **chỉ 51 mức `V` đã duyệt** | Chỉ dẫn `F/G/Q` và mốc `N/Z/T/L` không phải vị trí trụ sở; `D` chưa có tọa độ. |
-| **Độ phủ doanh nghiệp** (`coverage`, `additional`, `consensus`, `refinement`) | Đối chiếu thêm mốc offline cho hồ sơ chưa có điểm | `coverage`: 8.385 hồ sơ / 4.155 vị trí (gồm `additional`: 304, trong đó `consensus`: 55); `refinement`: 180 riêng | Mỗi `site_id` tính 1 lần. Không cộng `coverage` với danh bạ gốc; không cộng `refinement` vào độ phủ. |
+| **Độ phủ doanh nghiệp** (`coverage`, `additional`, `consensus`, `refinement`) | Đối chiếu thêm mốc offline cho hồ sơ chưa có điểm | `coverage`: 8.634 hồ sơ / 4.345 vị trí (gồm `additional`: 553, trong đó `consensus`: 55); `refinement`: 180 riêng | Mỗi `site_id` tính 1 lần. Không cộng `coverage` với danh bạ gốc; không cộng `refinement` vào độ phủ. |
 | **Thị trường mở rộng** (`business`, `food`, `retail`, `rent`, `sale`, `economy`…) | Tra cứu 2 đợt dữ liệu mở rộng 26/12/2026 | 115.448 bản ghi `NEW_UNIQUE` (chưa xác minh) | Tách biệt giá **chào thuê** với **giá rao bán**, giữ nguyên đơn vị; không cộng vào số POI OSM hay danh bạ. |
 | **Điểm kinh doanh gộp** (`outlets`, `outlet_food`, `outlet_retail`, `outlet_business`) | Nhìn bức tranh mật độ cơ sở theo ngành | 67.599 bản ghi / 61.452 vị trí (18.310 ăn uống, 28.345 bán lẻ, 20.944 danh bạ & dịch vụ) | Nhiều cơ sở có thể chung địa chỉ. Không cộng các lớp gốc vào tổng này; giữ `companies=off` trên bản đồ. |
 | **Chuyên đề cà phê & Lưới 250 m Cầu Giấy** (`/studio#demand`) | Sàng lọc sâu ngành cà phê và thí điểm lưới 250 m | 7.601 điểm cà phê sau gộp; lưới Cầu Giấy 82 ô (72 ô đủ tín hiệu) | Lưới 250 m dùng riêng OSM đã tách mẫu chuỗi để kiểm chứng; không chia đều dân số xuống ô. |
@@ -110,8 +110,8 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
 
 | Hiện tượng | Nguyên nhân phổ biến | Cách xử lý |
 |---|---|---|
-| Chuyển sang nền nội bộ kèm thông báo lỗi `401` / `403` / `429` / `network` | Khóa WeMap thiếu quyền Web SDK / Vector Styles / Vector Tiles, sai tên miền được phép hoặc hết hạn mức | Tiếp tục làm việc trên `/?map=local` (không tốn quota). Mở `/wemap-check` để kiểm tra cấu hình cục bộ; với `403` cần liên hệ quản trị khóa WeMap, với `429` dừng gọi trực tuyến. |
-| Nút **Vẽ vùng** bị mờ, không vẽ được vùng khảo sát | Đang dùng bản đồ nội bộ SVG | Chức năng vẽ đa giác tự do chỉ hỗ trợ trên nền WeMap; dùng chế độ chọn xã/phường hoặc tab **Mặt bằng** trong Studio để thay thế. |
+| Chuyển sang nền nội bộ kèm thông báo lỗi `401` / `403` / `429` / `network` | Khóa WeMap thiếu quyền Web SDK / Vector Styles / Vector Tiles, sai tên miền được phép hoặc hết hạn mức | Tiếp tục làm việc trên `/?map=offline` (không tốn quota). Mở `/wemap-check` để kiểm tra cấu hình cục bộ; với `403` cần liên hệ quản trị khóa WeMap, với `429` dừng gọi trực tuyến. |
+| Nút **Vẽ vùng** bị mờ, không vẽ được vùng khảo sát | Đang dùng bản đồ nội bộ SVG | Chức năng vẽ đa giác tự do hỗ trợ trên WeMap SDK cả khi dùng nền nội bộ; dùng chế độ chọn xã/phường hoặc tab **Mặt bằng** trong Studio để thay thế. |
 | Bật **Hiện đường trong vùng nhìn** nhưng bản đồ báo yêu cầu phóng gần | Khung nhìn lớn hơn `0,13°` mỗi trục (hoặc chạm ngưỡng 6.000 đoạn đường) | Phóng to vào khu vực cấp phường/tuyến phố hoặc thu hẹp bằng bộ lọc tên đường. |
 | Thấy banner `DỮ LIỆU DEMO` hoặc `Chưa có dữ liệu địa bàn` | PostGIS chưa nạp bộ dữ liệu Hà Nội | Nạp dữ liệu Hà Nội theo hướng dẫn cài đặt và tải lại trang. |
 | Không tải được **Thị trường mở rộng**, **Độ phủ**, **Điểm kinh doanh** hoặc **Chuyên đề cà phê** | Thiếu tệp trong `data/processed/` hoặc backend chưa sẵn sàng | Kiểm tra các tệp `.sqlite`/`.json` trong `data/processed/`, kiểm tra `docker compose logs backend` rồi bấm nút tải lại trên giao diện. |

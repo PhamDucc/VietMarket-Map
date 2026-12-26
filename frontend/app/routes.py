@@ -53,6 +53,13 @@ FALLBACK_REASONS: dict[str, str] = {
 STYLES = ("osm-bright", "osm-liberty", "mapbox-bright")
 
 
+def offline_ready() -> bool:
+    return bool(templates.env.globals["local_htmx"]) and all(
+        (Path(__file__).parent / "static/vendor/wemap-gl-js@0.0.4" / name).is_file()
+        for name in ("wemap-gl.js", "wemap-gl.css")
+    )
+
+
 def sdk_state(settings: Settings) -> str:
     token = settings.wemap_access_token.strip()
     if not token:
@@ -98,8 +105,22 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         log.warning("Không đọc được dữ liệu tổng quát: %s", e)
         backend_error = str(e).splitlines()[0]
     raw_token = settings.wemap_access_token.strip()
-    force_local = request.query_params.get("map") == "local"
-    has_token = sdk_state(settings) == "configured" and not force_local
+    mode = request.query_params.get("map", "")
+    force_local = mode == "local"
+    available = offline_ready()
+    online = sdk_state(settings) == "configured"
+    offline = (
+        available
+        and not force_local
+        and (mode == "offline" or (settings.offline_sdk and (mode != "online" or not online)))
+    )
+    has_token = (
+        online
+        and not force_local
+        and not offline
+        and mode != "offline"
+        and (not settings.offline_sdk or mode == "online")
+    )
     token = raw_token if has_token else ""
     companies_mode = request.query_params.get("companies")
     local_map_url = (
@@ -115,6 +136,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "outlet_retail",
         "outlet_business",
         "consensus",
+        "proximity",
         "refinement",
         "business",
         "address",
@@ -144,11 +166,19 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     app_config = {
         "wemapStyle": style if style in STYLES else STYLES[0],
         "wemapToken": token,
+        "offlineSdk": offline,
         "apiBase": "/api/v1",  # proxy của frontend, xem api_proxy()
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
         "defaultIndicator": ui.DEFAULT_INDICATOR,
     }
+    headers = {"Cache-Control": "private, no-store"}
+    if offline:
+        headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; "
+            "style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; "
+            "img-src 'self' data: blob:; connect-src 'self' blob: data:; object-src 'none'"
+        )
     return templates.TemplateResponse(
         request,
         "map.html",
@@ -156,6 +186,10 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             "meta": meta,
             "backend_error": backend_error,
             "has_token": has_token,
+            "render_sdk": offline or has_token,
+            "offline_sdk": offline,
+            "offline_available": available,
+            "online_available": online,
             "force_local": force_local,
             "sdk_reason": reason if force_local and reason in FALLBACK_REASONS else "",
             "local_map_url": local_map_url,
@@ -165,7 +199,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             "weight_labels": meta["weight_labels"] if meta else {},
             "weight_short": meta["weight_short_labels"] if meta else {},
         },
-        headers={"Cache-Control": "private, no-store"},
+        headers=headers,
     )
 
 
@@ -288,8 +322,9 @@ def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
 
 
 @router.get("/studio", response_class=HTMLResponse)
-def studio(request: Request) -> Response:
-    return templates.TemplateResponse(request, "studio.html", {})
+def studio(request: Request, settings: SettingsDep) -> Response:
+    mode = "offline" if settings.offline_sdk and offline_ready() else "local"
+    return templates.TemplateResponse(request, "studio.html", {"map_mode": mode})
 
 
 @router.get("/api/v1/{path:path}")

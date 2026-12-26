@@ -1,0 +1,102 @@
+"""Exercise the actual submission at localhost without external map traffic."""
+
+import argparse
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+
+def verify(origin: str, channel: str | None, shots: Path | None) -> None:
+    if urlsplit(origin).hostname not in {"127.0.0.1", "localhost"}:
+        raise ValueError("Local deployment only")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            channel=channel, args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        )
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, service_workers="block")
+            page.set_default_timeout(60000)
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+            def guard(route):
+                if route.request.url.startswith(origin + "/"):
+                    route.continue_()
+                else:
+                    errors.append("External: " + str(urlsplit(route.request.url).hostname))
+                    route.abort()
+
+            page.route("**/*", guard)
+            page.add_init_script("""let lib;
+            Object.defineProperty(window,'wemapgl',{configurable:true,get(){return lib},set(obj){
+              lib=obj; const Real=obj.Map;obj.Map=class extends Real{
+                constructor(opts){super(opts);window.sdkMap=this;}
+              }
+            }});""")
+
+            def capture(name):
+                if shots:
+                    shots.mkdir(exist_ok=True, parents=True)
+                    page.wait_for_timeout(550)
+                    page.screenshot(path=shots / (name + ".png"))
+
+            page.goto(origin + "/")
+            assert page.evaluate("APP_CONFIG.offlineSdk && !APP_CONFIG.wemapToken")
+            assert page.input_value("#map-engine") == "offline"
+            assert page.locator("#map-engine option[value=online]").is_disabled()
+            assert page.locator("script[src*='wemap-gl.js']").get_attribute("src").startswith("/static/")
+            page.wait_for_function(
+                "()=>window.sdkMap?.getLayer('company-points') && sdkMap.queryRenderedFeatures({layers:['company-points']}).length===4214"
+            )
+            print("SDK: 4214 positions", flush=True)
+            capture("firms")
+            assert page.locator("#area-level option").count() == 3
+            page.select_option("#area-level", "quoc_gia")
+            page.select_option("#area-level", "tinh")
+            page.evaluate("document.querySelectorAll('details.group').forEach(d=>d.open=true)")
+            page.check("#roads-enabled")
+            page.select_option("#roads-mode", "alley")
+            page.select_option("#company-ward", "00166")
+            assert page.input_value("#area-level") == "xa_phuong"
+            page.wait_for_function(
+                "()=>sdkMap.getLayer('hanoi-streets') && sdkMap.queryRenderedFeatures({layers:['hanoi-streets']}).some(f=>f.properties.alley)"
+            )
+            print("SDK:", page.inner_text("#roads-status"), flush=True)
+            capture("streets")
+            page.check("input[name=cat][value=cafe]")
+            page.wait_for_function("()=>sdkMap.queryRenderedFeatures({layers:['pois-circle']}).length>0")
+            assert page.is_enabled("#draw-start")
+            for key in ("coverage", "proximity", "outlets"):
+                page.goto(origin + "/?companies=off&layer=" + key)
+                page.wait_for_function(
+                    "()=>window.sdkMap?.getLayer('areas-fill') && document.querySelector('#market-pins button')"
+                )
+                page.wait_for_timeout(1600)
+                print(key, page.text_content("#market-status"), flush=True)
+                expected = {"coverage": "8.634", "proximity": "249", "outlets": "67.599"}
+                page.wait_for_function(
+                    "n=>document.querySelector('#market-status').textContent.includes(n+' bản ghi')",
+                    arg=expected[key],
+                )
+                capture(key)
+            page.select_option("#map-engine", "local")
+            page.wait_for_selector("#local-areas path", state="attached")
+            assert "layer=outlets" in page.url
+            page.select_option("#map-engine", "offline")
+            page.wait_for_function(
+                "()=>window.sdkMap?.getLayer('areas-fill') && document.querySelector('#market-pins button')"
+            )
+            assert not errors, errors
+            print("Offline SDK, SVG, POI, roads, controls and expanded layers OK; no external requests.")
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--origin", default="http://127.0.0.1:18080")
+    parser.add_argument("--channel")
+    parser.add_argument("--shots", type=Path)
+    args = parser.parse_args()
+    verify(args.origin.rstrip("/"), args.channel, args.shots)

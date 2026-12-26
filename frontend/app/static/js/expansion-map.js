@@ -78,7 +78,7 @@ window.installExpansion = (state) => {
     const args = params();
     const group = args.get("layer");
     if (heat) heat.parentElement.hidden = !outlets(group);
-    const coverage = ["coverage","additional","refinement","consensus"].includes(group);
+    const coverage = ["coverage","additional","refinement","consensus","proximity"].includes(group);
     byId("coverage-hint").hidden = !coverage;
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
@@ -155,7 +155,7 @@ window.installExpansion = (state) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus"].includes(url.get("layer"));
+  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus","proximity"].includes(url.get("layer"));
   if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;

@@ -110,6 +110,7 @@ def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = Non
         coverage=len(run.live) + len(run.new), additional=len(run.new), refinement=len(run.upgrades)
     )
     counts["consensus"] = sum(m.method == "consensus" for m in run.new.values())
+    counts["proximity"] = sum(m.method in {"village", "corridor", "bracket"} for m in run.new.values())
     positions = db.execute(
         "SELECT count(*) FROM (SELECT DISTINCT lon,lat FROM records WHERE layer!='refinement')"
     ).fetchone()[0]

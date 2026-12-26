@@ -7,6 +7,12 @@
   "use strict";
 
   const CFG = window.APP_CONFIG || {};
+  document.getElementById("map-engine")?.addEventListener("change", event => {
+    const url = new URL(location.href);
+    url.searchParams.set("map", event.target.value);
+    url.searchParams.delete("reason");
+    location.assign(url.href);
+  });
   const API = CFG.apiBase || "/api/v1";
   const CATS = CFG.cats || [];
   const INDICATORS = CFG.indicators || [];
@@ -559,7 +565,7 @@
         return;
       }
       const mode = $("#site-route-mode").value;
-      if (mode === "car") { wemapRoute(b, a); return; }
+      if (mode === "car") { if (CFG.wemapToken) wemapRoute(b, a); return; }
       // Mỗi lượt một khung riêng: phản hồi cũ về muộn sẽ rơi vào khung đã bị gỡ khỏi trang.
       const slot = document.createElement("div");
       slot.className = "site-route-slot";
@@ -644,7 +650,7 @@
       return;
     }
     if (!$("#map")) return;
-    if (!CFG.wemapToken || !window.wemapgl) {
+    if ((!CFG.offlineSdk && !CFG.wemapToken) || !window.wemapgl) {
       useLocalMap("sdk");
       return;
     }
@@ -652,8 +658,14 @@
     let map;
     try {
       map = new gl.Map({
-        accessToken: CFG.wemapToken,
-        style: "wemap://" + CFG.wemapStyle + "/style.json",
+        ...(CFG.offlineSdk ? {
+          style: {version: 8, sources: {}, layers: [
+            {id: "paper", type: "background", paint: {"background-color": "#edf2ee"}}
+          ]}
+        } : {
+          accessToken: CFG.wemapToken,
+          style: "wemap://" + CFG.wemapStyle + "/style.json"
+        }),
         container: "map",
         center: [105.8, 21.0],
         zoom: 11,
@@ -670,8 +682,8 @@
       map.addControl(new gl.NavigationControl(), "bottom-right");
       map.addControl(new gl.ScaleControl(), "bottom-left");
       // Use a text selector instead of preloading signed thumbnails for every style.
-      $("#wemap-style").value = CFG.wemapStyle;
-      $("#wemap-style").addEventListener("change", (event) => {
+      if (!CFG.offlineSdk) $("#wemap-style").value = CFG.wemapStyle;
+      $("#wemap-style")?.addEventListener("change", (event) => {
         const id = event.target.value;
         if (!["osm-bright", "osm-liberty", "mapbox-bright"].includes(id)) return;
         state.ready = false;
@@ -709,8 +721,8 @@
     map.on("style.load", () => {
       if (leavingSdk) return;
       clearTimeout(styleTimer);
-      $("#sdk-status").textContent = "Đã nạp nền WeMap";
-      if (!geocoderAdded) {
+      $("#sdk-status").textContent = CFG.offlineSdk ? "WeMap SDK · nền nội bộ" : "Đã nạp nền WeMap";
+      if (!CFG.offlineSdk && !geocoderAdded) {
         try {
           const geocoder = new gl.WeGeocoder({
             provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),

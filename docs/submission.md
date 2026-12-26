@@ -1,23 +1,29 @@
-# VietMarket Map • Hướng dẫn chạy bản Hà Nội
+# Bản nộp Hà Nội • WeMap SDK ngoại tuyến
 
-Giải nén **VietMarket-Hanoi.zip** vào thư mục riêng. Dùng Docker Desktop ở chế độ Linux containers với Compose v2 hỗ trợ `--wait`. Lần dựng đầu cần Internet để lấy image và các gói phụ thuộc nếu máy chưa có sẵn. Mở terminal tại thư mục chứa compose.submit.yml, chạy
+Giải nén VietMarket-Hanoi.zip vào thư mục riêng. Mở Docker Desktop (Linux containers), dùng Compose v2 có --wait. Tại thư mục chứa compose.submit.yml chạy
 
 ```sh
 docker compose -f compose.submit.yml up -d --build --wait
 ```
 
-Đợi cả ba dịch vụ báo Healthy. Lần đầu hệ thống tự tạo PostGIS riêng và chạy 9 bước. Không cần chép khóa, tạo .env hoặc nhập dữ liệu bằng tay. Bản Git chỉ chứa mã. Gói riêng có thêm data và HTMX 2.0.4 kèm giấy phép Zero-Clause BSD. Giữ riêng gói dữ liệu, kiểm tra quyền từng nguồn trước khi chia sẻ hoặc công bố.
+Lần dựng đầu cần Internet để tải image, gói Python và WeMap GL JS 0.0.4 từ npm. Trình cài đối chiếu SHA-256 của gói và trình duyệt kiểm tra SHA-384 của JS/CSS. Thư viện gốc được cài vào image trên máy, không đưa vào Git hay đóng gói lại trong ZIP. Bản nộp kèm HTMX 2.0.4 và giấy phép Zero-Clause BSD. Không cần API key. Dự án dùng PostGIS riêng, nạp 9 bước, giữ volume qua lần chạy và mở cổng 18080 chỉ trên máy này. Nếu đã chạy bản cũ cùng bộ dữ liệu, dùng đúng lệnh trên để cập nhật image và lớp mốc.
 
-## Demo trong 3 phút
+Sau khi cả ba dịch vụ Healthy, có thể ngắt Internet, giữ Docker chạy. Khởi động lại ngoại tuyến với `docker compose -f compose.submit.yml up -d --no-build --pull never --wait`. Dừng bằng `docker compose -f compose.submit.yml stop`. Nếu thiếu dữ liệu, xem `docker compose -f compose.submit.yml logs --tail 40 backend`. Không thay bộ nguồn PostGIS giữa chừng. Mỗi bộ nguồn khác cần tên dự án Compose mới. Giữ dữ liệu nội bộ và kiểm tra quyền từng nguồn trước khi chia sẻ.
 
-1. [Bản đồ](http://127.0.0.1:18080/?map=local). Chọn cấp tỉnh để xem 34 đơn vị, chuyển về 126 xã/phường Hà Nội. Tìm Cầu Giấy, mở hồ sơ và đối chiếu dân số. Phóng to, chọn đường ngõ và POI. Các đoạn cắt qua biên có thể thuộc nhiều khung nhìn.
-2. Danh bạ gốc có 8.081 hồ sơ biểu diễn tại 4.214 vị trí. Thử lọc 51 hồ sơ đã duyệt. [Độ phủ kết hợp](http://127.0.0.1:18080/?map=local&companies=off&layer=coverage) chọn một mốc mỗi hồ sơ, gồm 304 đề xuất bổ sung, tổng 8.385 hồ sơ tại 4.155 cặp tọa độ. [Điểm kinh doanh](http://127.0.0.1:18080/?map=local&companies=off&layer=outlets) có 67.599 quan sát ở 61.452 cặp tọa độ. Không cộng các lớp.
-3. [Nhu cầu và giá](http://127.0.0.1:18080/studio#demand). Đọc nguồn, giả thuyết nhóm khách, giá niêm yết và cảnh báo trùng. Chọn Cầu Giấy. Lọc tối đa 3 quán ngoài mẫu chuỗi mỗi ô và trường trong 400 m, xem điểm hút khách, lưu phương án và mở PDF. Vùng bán kính khác với vùng theo mạng đường.
-4. [Studio](http://127.0.0.1:18080/studio). Chọn hai địa bàn để so sánh cạnh tranh. Mở Mặt bằng, đặt tên và lưu trước khi xem kết quả. Xuất PDF hoặc Excel. Phương án và theo dõi chỉ lưu trên trình duyệt hiện tại.
+## Demo và kiểm chứng
 
-## Giới hạn và khắc phục
+1. Mở [trang chính](http://127.0.0.1:18080/). Kiểm tra dòng **WeMap SDK · nền nội bộ**. Trang dùng đối tượng wemapgl.Map thật, kiểu nền JSON tại máy, dữ liệu GeoJSON và WebGL. Chuyển cấp Việt Nam, 34 tỉnh thành và 126 xã/phường Hà Nội. Tìm Cầu Giấy, chọn hiển thị ngõ, POI, vẽ vùng. Lớp đường chỉ tải theo vùng nhìn khi đủ mức thu phóng.
+2. Mở DevTools, kiểm tra Network khi tải lại trang. JS và CSS WeMap lấy từ /static/vendor/ trên localhost. Xem `window.APP_CONFIG.offlineSdk`, `typeof window.wemapgl.Map` và `document.querySelector('#map canvas')`. Chế độ SVG dự phòng vẫn tra cứu được khi WebGL không hoạt động. Chế độ Online chỉ dùng trong bản phát triển có khóa riêng. Quyền nền trực tuyến chưa được xác nhận sau HTTP 403. Tìm địa chỉ và chỉ đường ô tô trực tuyến tắt ở chế độ offline.
+3. Danh bạ gốc có 8.081 hồ sơ biểu diễn tại 4.214 vị trí. Chỉ 51 hồ sơ có cờ đã duyệt. [Lớp kết hợp](http://127.0.0.1:18080/?map=offline&companies=off&layer=coverage) lấy một mốc mỗi mã, gồm 553 đề xuất, tổng cộng 8.634 hồ sơ tại 4.345 cặp tọa độ. Không cộng hai lớp. [Xem riêng 249 mốc mới](http://127.0.0.1:18080/?map=offline&companies=off&layer=proximity). [Lớp kinh doanh](http://127.0.0.1:18080/?map=offline&companies=off&layer=outlets) có 67.599 quan sát tại 61.452 cặp tọa độ.
+4. Mở [Nhu cầu và giá](http://127.0.0.1:18080/studio#demand), đọc ba giả thuyết khách hàng, giá và nguồn. Chọn Cầu Giấy, lọc tối đa 3 quán và trường trong 400 m. Mở PDF. Trong Studio, chọn hai địa bàn, lưu phương án trong Mặt bằng và xuất báo cáo. Không phát phiếu. Điểm sàng lọc chưa dự báo được lợi nhuận.
 
-- Bản chấm dùng bản đồ nội bộ, không gọi WeMap. Mã tích hợp SDK ở bản phát triển. Kiểm thử SDK với nền nội bộ không xác nhận quyền đọc nền trực tuyến. Lần thử trước gặp HTTP 403, cần chủ khóa xác nhận quyền và nguồn truy cập. Vẽ đa giác tự do cần SDK. Không nhúng khóa vào tài liệu.
-- Không phát phiếu, không có dữ liệu doanh thu thực. Không suy rộng kết quả Hà Nội cho cả nước. [Phương pháp và nguồn](coffee-study.md) · [Thao tác chi tiết](user-guide.md) · [Mô hình kinh doanh](business-model.md).
-- Nếu lỗi, chạy `docker compose -f compose.submit.yml logs --tail 40 backend` và `docker compose -f compose.submit.yml ps`. Đảm bảo không có dịch vụ khác dùng 18080. Nếu thiếu tệp, giải nén lại đúng bản rồi chạy lại. Dừng bằng `docker compose -f compose.submit.yml stop`. Dữ liệu vẫn giữ trong volume riêng. Không thay bộ nguồn giữa chừng. Khi thử một bộ khác, dừng bản hiện hành và dùng tên dự án Compose mới với -p.
-- Kiểm chứng trong container bằng `docker compose -f compose.submit.yml exec backend python -m tests.accept_hanoi`. Thay accept_hanoi bằng accept_coverage, accept_outlets, accept_expansion hoặc accept_coffee để kiểm tra từng lớp.
+## Nguồn và độ tin cậy
+
+- 65 mốc nội suy cần hai địa chỉ cùng tên đường, cùng ngõ nếu có, cùng chẵn lẻ, cùng địa bàn, chênh tối đa 12 số và cách nhau 5–90 m. Nếu có nguồn ngoài địa chỉ OSM, cả hai đầu và điểm nội suy phải cách hình học đường cùng tên tối đa 0,00035 độ. Phép nội suy thẳng có sai số, không xác nhận số nhà.
+- 173 mốc đoạn đường dùng tên khớp trong địa giới, loại đoạn rời xa và giới hạn khoảng cách từ mốc đến các đỉnh đường còn lại trong phạm vi 400 m. Đây là giới hạn hình học, không đảm bảo khoảng cách từ mốc đến trụ sở.
+- 11 mốc thôn/làng yêu cầu trùng nguyên tên có dấu, duy nhất trong địa bàn, tối đa 5 hồ sơ mới mỗi xã. Tất cả 249 mốc trên thuộc lớp đề xuất chưa xác minh. 180 đề xuất thay vị trí cũ tính riêng. Còn 10.834 hồ sơ chưa gán điểm trong 19.468 hồ sơ.
+- © OpenStreetMap contributors, ODbL. Nguồn khác đi kèm từng bản ghi. Xem [phương pháp cà phê](coffee-study.md), [hướng dẫn](user-guide.md) và [mô hình kinh doanh](business-model.md).
+
+## Kiểm thử
+
+Với Chrome và môi trường Python có Playwright, chạy tại thư mục frontend `python -m tests.accept_offline_sdk --channel chrome`. Bài thử chặn kết nối ngoài localhost, kiểm tra đối tượng SDK, lớp doanh nghiệp, đường, POI, chuyển sang SVG và quay lại. Đối chiếu dữ liệu qua `docker compose -f compose.submit.yml exec backend python -m tests.accept_coverage`. Thay accept_coverage bằng accept_hanoi, accept_outlets, accept_expansion hoặc accept_coffee để kiểm tra các lớp còn lại.

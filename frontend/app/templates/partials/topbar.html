@@ -13,7 +13,7 @@
            hx-get="/ui/search" hx-trigger="input changed delay:200ms, search" hx-target="#search-results">
     <div id="search-results" aria-live="polite"></div>
   </div>
-  <p class="map-source" id="sdk-status" role="status">{% if has_token %}Đang tải nền WeMap…{% else %}Bản đồ nội bộ, nguồn OpenStreetMap{% endif %}</p>
+  <p class="map-source" id="sdk-status" role="status">{% if render_sdk %}Đang tải nền WeMap…{% else %}Bản đồ nội bộ, nguồn OpenStreetMap{% endif %}</p>
   {% else %}
   <p class="map-source">Hà Nội, địa giới 2025</p>
   {% endif %}

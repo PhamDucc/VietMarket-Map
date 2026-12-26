@@ -10,6 +10,7 @@ from app.services.address_parts import fold
 from app.services.company_aliases import brand_match
 from pipelines.location_alleys import lane_ref, osm_addresses, routes, slash
 from pipelines.location_buildings import building_keys, buildings
+from pipelines.location_corridors import Corridors, bracket
 from pipelines.location_duplicates import representatives, siblings
 from pipelines.location_keys import Address, parse
 from pipelines.location_match import Geography, Pin, Site, meters, snapshot
@@ -20,6 +21,9 @@ from pipelines.location_sources import index_pins
 ADDRESS_TIERS = "VABCIE"
 GUIDES = "FGQNZLT"
 METHODS = {
+    "village": "Mốc thôn/làng trùng tên và địa giới, không phải trụ sở",
+    "corridor": "Mốc đoạn đường trong địa bàn, không phải số nhà",
+    "bracket": "Nội suy giữa hai số cùng bên cách nhau tối đa 90 m, chưa xác minh",
     "consensus": "Mốc số nhà OSM có điểm Overture gần, chưa xác minh",
     "address": "Cùng địa chỉ, chưa xác nhận pháp nhân",
     "brand": "Địa chỉ và tên phù hợp",
@@ -142,6 +146,8 @@ def reconcile(
     selected = representatives(sites, set(live), repeated)
     aliases = buildings(records, raw, geo)
     roads = routes(raw)
+    corridors = Corridors(raw, geo, roads)
+    locality_counts: Counter[str] = Counter()
     addr = osm_addresses(raw, geo)
     inputs.update(Counter(p.layer for p in addr))
     index = index_pins([*records, *addr])
@@ -158,7 +164,7 @@ def reconcile(
             raise ValueError(f"Invalid display point {sid}")
         if site.key and r["lop"] in ADDRESS_TIERS:
             old_index[site.key, site.district].append(pin)
-    for sid, site in sites.items():
+    for sid, site in sorted(sites.items()):
         existing = sid in live
         if existing and live[sid]["lop"] in ADDRESS_TIERS:
             continue
@@ -199,6 +205,17 @@ def reconcile(
                 points = [ref]
                 method = ref.layer
         if not points:
+            if not existing and site.key and not old_index.get((site.key, site.district)):
+                marker = bracket(site, geo, index, corridors) or corridors.match(site)
+                if marker:
+                    run.new[sid] = Match(marker, marker.layer, marker.score, (marker.rid,))
+                    continue
+            if not existing and not site.key:
+                place = corridors.village(site)
+                if place and locality_counts[place.ward] < 5:
+                    locality_counts[place.ward] += 1
+                    run.new[sid] = Match(place, place.layer, place.score, (place.rid,))
+                    continue
             run.reasons["no_match"] += 1
             continue
         if conflict(points):
