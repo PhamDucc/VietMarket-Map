@@ -74,7 +74,7 @@ async function send(path, payload) {
       msg = (await r.json()).detail;
     } catch {}
     throw Error(
-      typeof msg === "string" ? msg : "Kiểm tra dữ liệu đầu vào và kết nối máy chủ (" + r.status + ").",
+      msg?.message ? msg.message : typeof msg === "string" ? msg : "Kiểm tra dữ liệu đầu vào và kết nối máy chủ (" + r.status + ").",
     );
   }
   return path === "report" ? r.blob() : r.json();

@@ -1,4 +1,4 @@
-{# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" #}
+{# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" | "pricing" | "account" | "login" #}
 <header class="topbar">
   <a class="brand" href="/">VietMarket Map</a>
   <nav class="topnav" aria-label="Trang">
@@ -14,7 +14,15 @@
     <div id="search-results" aria-live="polite"></div>
   </div>
   <p class="map-source" id="sdk-status" role="status">{% if render_sdk %}Đang tải nền WeMap…{% else %}Bản đồ nội bộ, nguồn OpenStreetMap{% endif %}</p>
-  {% else %}
+  {% elif page == "studio" %}
   <p class="map-source">Hà Nội, địa giới 2025</p>
   {% endif %}
+  <nav class="usernav" aria-label="Tài khoản">
+    <a href="/pricing" {% if page == "pricing" %}aria-current="page"{% endif %}>Gói<span class="wide">&nbsp;dịch vụ</span></a>
+    {% if viewer and viewer.user %}
+    <a href="/account" {% if page == "account" %}aria-current="page"{% endif %} title="{{ viewer.user.email }}">Tài khoản</a>
+    {% else %}
+    <a class="signin" href="/login" {% if page == "login" %}aria-current="page"{% endif %}>Đăng nhập</a>
+    {% endif %}
+  </nav>
 </header>

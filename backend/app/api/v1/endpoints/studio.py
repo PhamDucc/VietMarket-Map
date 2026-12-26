@@ -2,9 +2,10 @@
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.services.company_review import directory
+from app.services.plans import require
 from app.services.studio import Comparison, Study, compare, dashboard
 from app.services.studio_reports import Report, pdf, tables, workbook
 
@@ -16,7 +17,7 @@ def indicators(payload: Study) -> dict[str, Any]:
     return dashboard(payload)
 
 
-@router.post("/sites")
+@router.post("/sites", dependencies=[Depends(require("site_compare"))])
 def locations(payload: Comparison) -> dict[str, Any]:
     return {"sites": compare(payload), "radius": payload.radius, "category": payload.category}
 
@@ -42,7 +43,7 @@ def verification(
     return directory(q, budget, limit, offset, basis, accuracy)
 
 
-@router.post("/report")
+@router.post("/report", dependencies=[Depends(require("export"))])
 def download(payload: Report) -> Response:
     tabs = tables(payload)
     fmt = payload.format

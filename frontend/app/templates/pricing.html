@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Gói dịch vụ · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% set user = viewer and viewer.user %}
+{% with page = "pricing" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page">
+  <h1>Gói dịch vụ</h1>
+  <p class="intro">Xem bản đồ và xếp hạng miễn phí. Nâng cấp khi cần so sánh mặt bằng và xuất báo cáo.</p>
+  {% if wanted %}<p class="caution" role="status">{{ wanted }} có trong gói Pro.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if not table.enforced %}<p class="caution">Bản cài này đang mở toàn bộ tính năng, không cần đăng nhập.</p>{% endif %}
+  <div class="plans">
+    {% for p in table.plans %}
+    <section class="plan{% if p.id == 'pro' %} featured{% endif %}" aria-labelledby="plan-{{ p.id }}">
+      <h2 id="plan-{{ p.id }}">{{ p.name }}</h2>
+      <p class="price">{% if p.price_vnd is none %}Liên hệ{% else %}{{ p.price_vnd | fmt }} đ{% if p.price_vnd %}<small>/tháng</small>{% endif %}{% endif %}</p>
+      <p class="summary">{{ p.summary }}</p>
+      <div class="plan-action">
+        {% if p.id == "pro" and table.payment_open and not (user and viewer.plan == "business") %}
+        <form method="post" action="/checkout"><input type="hidden" name="plan" value="pro">
+          <button class="btn primary">{{ "Gia hạn thêm " ~ table.period_days ~ " ngày" if user and viewer.plan == "pro" else "Mua gói Pro" }}</button></form>
+        {% elif user and viewer.plan == p.id %}<p class="current">Gói hiện tại của bạn</p>
+        {% elif p.id == "free" and not user %}<a class="btn" href="/register">Tạo tài khoản miễn phí</a>
+        {% elif p.id == "pro" %}<p>Chưa mở thanh toán. Nhóm đang cấp Pro để dùng thử.</p>
+        {% elif p.id == "business" %}<p>Chưa mở đăng ký.</p>{% endif %}
+      </div>
+      <ul>
+        <li>Bản đồ, tìm kiếm, hồ sơ và xếp hạng xã, phường</li>
+        {% for f in table.features %}
+        {% if f.id in p.features %}
+        <li>{{ f.name }}{% if f.id == "site_tools" %}<small>{% if p.daily_site_tools is none %}Không giới hạn lượt{% else %}{{ p.daily_site_tools }} lượt mỗi ngày{% endif %}</small>{% endif %}</li>
+        {% else %}<li class="off"><span class="sr-only">Không có: </span>{{ f.name }}</li>{% endif %}
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  {% if table.payment_open %}<p class="hint">Mỗi lần mua dùng {{ table.period_days }} ngày, không tự gia hạn. Thanh toán qua VNPay ở môi trường thử nghiệm: chỉ dùng thẻ thử của VNPay, không trừ tiền thật.</p>{% endif %}
+  <p class="hint">{{ table.price_note }}</p>
+</main>
+{% endblock %}

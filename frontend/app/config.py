@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Token WeMap được chèn vào trang qua window.APP_CONFIG. Token chạy trong trình duyệt nên
     # không giấu được hoàn toàn: phải giới hạn theo tên miền ở phía WeMap.
     wemap_access_token: str = ""
+    # Header chứa địa chỉ thật của người dùng khi chạy sau proxy, ví dụ x-real-ip. Để trống khi không có
+    # proxy, vì người dùng tự đặt được header này.
+    client_ip_header: str = ""
     offline_sdk: bool = False
     log_level: str = "INFO"
 

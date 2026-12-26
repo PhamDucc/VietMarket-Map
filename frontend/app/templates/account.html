@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "account" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow wide">
+  <h1>Tài khoản</h1>
+  <dl class="stats">
+    <div class="dl-row"><dt>Email</dt><dd>{{ viewer.user.email }}</dd></div>
+    <div class="dl-row"><dt>Gói hiện tại</dt><dd>{{ viewer.plan_name }}</dd></div>
+    <div class="dl-row"><dt>Hết hạn</dt><dd>{% if viewer.ends_at %}{{ viewer.ends_at | date }}{% else %}Không thời hạn{% endif %}</dd></div>
+    <div class="dl-row"><dt>Gợi ý địa điểm và vùng phục vụ hôm nay</dt>
+      <dd>{% if viewer.site_tools.limit is none %}Không giới hạn{% else %}{{ viewer.site_tools.used }}/{{ viewer.site_tools.limit }} lượt{% endif %}</dd></div>
+    <div class="dl-row"><dt>Ngày tạo</dt><dd>{{ viewer.user.created_at | date }}</dd></div>
+  </dl>
+  {% if viewer.plan == "free" %}<p class="btn-row"><a class="btn primary" href="/pricing">Xem gói Pro</a></p>{% endif %}
+
+  <h2>Lịch sử gói</h2>
+  {% if viewer.periods %}
+  <div class="table-scroll"><table class="plan-table">
+    <thead><tr><th>Gói</th><th>Từ</th><th>Đến</th><th>Nguồn</th></tr></thead>
+    <tbody>{% for p in viewer.periods %}
+      <tr><td>{{ p.plan_name }}</td><td>{{ p.starts_at | date }}</td><td>{{ p.ends_at | date }}</td>
+        <td>{{ "Thanh toán" if p.source == "payment" else "Nhóm cấp" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="hint">Chưa có gói trả phí nào.</p>{% endif %}
+
+  {% if orders %}
+  <h2>Đơn thanh toán</h2>
+  <div class="table-scroll"><table class="plan-table">
+    <thead><tr><th>Mã đơn</th><th>Ngày</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+    <tbody>{% for o in orders %}
+      <tr><td><a href="/orders/{{ o.ref }}">{{ o.ref }}</a></td><td>{{ o.created_at | date }}</td><td>{{ o.amount_vnd | fmt }} đ</td>
+        <td>{{ {"paid": "Thành công", "failed": "Thất bại", "expired": "Hết hạn"}.get(o.status, "Chờ thanh toán") }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  <form method="post" action="/logout" class="btn-row"><button class="btn">Đăng xuất</button></form>
+</main>
+{% endblock %}

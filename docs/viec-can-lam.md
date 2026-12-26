@@ -16,7 +16,7 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Tài khoản, gói, VNPay sandbox (3.1–3.4) | Hai gói Miễn phí và Pro, một luồng mua chạy trọn, lưu và mở lại dự án |
+| 1 | Lưu dự án (3.4), thử nốt VNPay (3.3) | Lưu và mở lại dự án; thử hủy đơn và nhận IPN thật |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
 | 3 | Giá gói, so sánh đối thủ và trang chính sách (3.5, 3.6) | Bảng giá đề xuất, bảng so sánh, ba trang chính sách |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
@@ -37,6 +37,7 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 | Hỗ trợ quyết định | Xếp hạng kèm độ ổn định, so sánh, gợi ý địa điểm, vùng phục vụ 5/10/15 phút, lưới 250 m Cầu Giấy |
 | Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy |
 | Thị trường mở rộng | 67.599 bản ghi điểm kinh doanh, có cụm, bản đồ nhiệt, tra cứu; chưa xác minh |
+| Tài khoản và gói dịch vụ | Đăng ký, đăng nhập, bảng giá, phân quyền Miễn phí/Pro ở backend, mua gói qua VNPay sandbox |
 | Nhu cầu và mong muốn | Ba nhóm khách, mức giá, nguồn và giới hạn trong Studio, tab Nhu cầu và giá |
 | Mô hình kinh doanh | Canvas và 5 giả định cần kiểm chứng: [business-model.md](business-model.md) |
 | Bản nộp ngoại tuyến | [submission.md](submission.md), chạy bằng `compose.submit.yml` |
@@ -58,51 +59,57 @@ Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm đ�
 
 ## 3. P0: Thương mại điện tử
 
-Hiện **chưa có** tài khoản, gói dịch vụ hay thanh toán. Đây là khoảng trống lớn nhất so với tên môn học.
+Đã có tài khoản và phân quyền theo gói. Đã mua được gói Pro qua VNPay sandbox trên máy. **Lưu dự án chưa làm.**
 
 ### 3.1 Tài khoản
 
-- [ ] Migration mới cho `users`, `subscriptions`, `projects`, `payments`.
-- [ ] Đăng ký, đăng nhập, đăng xuất; mật khẩu băm bằng argon2 hoặc bcrypt.
-- [ ] Phiên lưu trong cookie `HttpOnly`, `Secure`, `SameSite`; biểu mẫu có chống CSRF.
-- [ ] Giới hạn số lần đăng nhập sai; thông báo lỗi không tiết lộ email đã tồn tại hay chưa.
-- [ ] Trang tài khoản: gói hiện tại, ngày hết hạn, lịch sử thanh toán.
-
-**Xong khi:** đăng ký → đăng nhập → đăng xuất chạy trọn trên trình duyệt và có test tự động.
+- [x] Migration `0013`: `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`. Bảng `payments` ở migration `0014`; `projects` thêm cùng 3.4.
+- [x] Đăng ký, đăng nhập, đăng xuất; mật khẩu băm bằng argon2.
+- [x] Cookie phiên `HttpOnly`, `SameSite=Lax`, thêm `Secure` khi chạy HTTPS; từ chối yêu cầu ghi gửi từ trang khác (chống CSRF).
+- [x] Giới hạn 5 lần thử mỗi email trong 15 phút; lỗi đăng nhập không cho biết email có tài khoản hay không.
+- [x] Trang tài khoản: gói, ngày hết hạn, lượt dùng hôm nay, lịch sử gói.
+- [ ] Trang đăng ký vẫn báo khác khi email đã có tài khoản. Muốn giấu hẳn thì cần xác minh email (mục 12).
+- [ ] Đổi mật khẩu và xóa tài khoản: cần có trước khi viết chính sách bảo mật (3.6).
 
 ### 3.2 Gói dịch vụ và phân quyền
 
-Khung đề xuất để nhóm bàn, chưa kiểm chứng với khách hàng:
-
 | Tính năng | Miễn phí | Pro | Doanh nghiệp |
 | --- | --- | --- | --- |
-| Bản đồ, tìm kiếm, hồ sơ xã/phường | Có | Có | Có |
-| Gợi ý địa điểm, vùng phục vụ | Giới hạn lượt | Có | Có |
-| Lưu dự án | Giới hạn số lượng | Có | Có |
-| Chỉnh trọng số, so sánh, xuất PDF/Excel | Không | Có | Có |
-| Nhiều người dùng chung, truy cập API | Không | Không | Có (có thể chỉ mô tả) |
+| Bản đồ, tìm kiếm, hồ sơ, xếp hạng mặc định | Có, không cần đăng nhập | Có | Có |
+| Gợi ý địa điểm, vùng phục vụ | 5 lượt mỗi ngày, tính chung | Không giới hạn | Không giới hạn |
+| Đổi trọng số, so sánh mặt bằng, xuất PDF/Excel/CSV | Không | Có | Có |
+| Lưu dự án | Chờ mục 3.4 | Chờ mục 3.4 | Chờ mục 3.4 |
 
-- [ ] Chốt bảng quyền và giá; ghi rõ giá là đề xuất.
-- [ ] Trang bảng giá, so sánh ba gói.
-- [ ] Kiểm tra quyền ở **backend**, trả 403 khi thiếu quyền; không chỉ ẩn nút trên giao diện. Phải khóa cả đường proxy `/api/v1/*` của frontend.
-- [ ] Khi bị chặn, hiện lời mời nâng cấp nêu rõ tính năng mở khóa.
-- [ ] Test: tài khoản miễn phí nhận 403, tài khoản Pro nhận 200.
+- [x] Kiểm tra quyền ở **backend**: 401 khi chưa đăng nhập, 403 khi thiếu quyền hoặc hết lượt; gọi thẳng API cũng bị chặn.
+- [x] Trang bảng giá `/pricing` so sánh ba gói.
+- [x] Khi bị chặn, hiện lời mời đăng nhập hoặc xem gói Pro.
+- [x] Test: khách nhận 401, miễn phí nhận 403, Pro dùng được.
+- [ ] **Nhóm chốt giá.** Đang để tạm Pro 149.000đ/tháng, gắn nhãn "giá đề xuất". Sửa ở `backend/app/services/plans.py`.
+- [ ] Gói Doanh nghiệp mới khác Pro ở phần mô tả "hỗ trợ riêng": thêm quyền lợi thật hoặc nói rõ là gói tương lai.
 
-**Xong khi:** gọi thẳng API Pro bằng tài khoản miễn phí bị từ chối, và trang hiện lời mời nâng cấp.
+Trên máy chưa có khóa VNPay, cấp Pro để demo bằng lệnh: `docker compose exec backend python -m pipelines.grant_plan <email> --days 30`.
+
+Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính năng bằng `PLANS_ENFORCED=false`, để hướng dẫn chấm của nhóm vẫn chạy.
+
+- [ ] Quyết định bản nộp có bật giới hạn gói không. Nếu không bật, người chấm sẽ không thấy phần phân quyền.
 
 ### 3.3 Thanh toán VNPay sandbox
 
-Kế hoạch ghi là tùy chọn, nhưng nên làm vì nó tạo thành luồng mua hàng trọn vẹn để demo.
+Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. **Chưa thử hủy đơn và chưa nhận IPN thật.**
 
-- [ ] Nhóm tự đăng ký tài khoản sandbox; khóa bí mật chỉ nằm trong `.env`.
-- [ ] Trạng thái đơn: chờ thanh toán, thành công, thất bại, hết hạn.
-- [ ] Tạo URL thanh toán có chữ ký; giá lấy từ máy chủ, không nhận từ trình duyệt.
-- [ ] Xử lý IPN: kiểm tra chữ ký, số tiền, mã đơn; gọi lặp lại không cộng gói hai lần.
-- [ ] Chỉ nâng gói theo IPN đã xác thực, không theo trang quay về.
-- [ ] Trang kết quả và hóa đơn đơn giản; ghi rõ "môi trường thử nghiệm".
-- [ ] Test: sai chữ ký, sai số tiền, IPN lặp, người dùng hủy.
+- [x] Đăng ký tài khoản sandbox theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` vào `.env`, rồi chạy `docker compose up -d`. Khóa bí mật chỉ nằm trong `.env`.
+- [x] Thanh toán thử thành công một lần.
+- [ ] Thử hủy một đơn bằng [thẻ thử của VNPay](https://sandbox.vnpayment.vn/apis/vnpay-demo/); chụp ảnh cho báo cáo.
+- [ ] Khi có tên miền HTTPS: đăng ký IPN URL là `https://<tên miền>/payment/ipn`, đặt `PUBLIC_URL`, thử lại.
+- [x] Trạng thái đơn: chờ thanh toán, thành công, thất bại, hết hạn.
+- [x] Tạo URL thanh toán có chữ ký; giá lấy từ máy chủ, không nhận từ trình duyệt.
+- [x] Xử lý IPN: kiểm tra chữ ký, số tiền, mã đơn; gọi lặp hoặc gọi song song không cộng gói hai lần.
+- [x] Chỉ nâng gói theo dữ liệu có chữ ký của VNPay. VNPay không gọi được IPN vào `localhost`, nên khi người dùng quay về, máy chủ hỏi VNPay bằng API tra cứu. Tra cứu không trả lời được thì dùng kết quả có chữ ký trên địa chỉ quay về.
+- [ ] API tra cứu của sandbox trả "99 Unexpected error" cho mọi yêu cầu (thử ngày 27/12/2026): thử lại sau hoặc hỏi VNPay.
+- [x] Trang kết quả kiêm biên nhận, ghi rõ "môi trường thử nghiệm"; danh sách đơn ở trang tài khoản.
+- [x] Test: sai chữ ký, sai số tiền, IPN lặp, người dùng hủy, xem đơn của người khác; e2e mua gói trên trình duyệt với trang VNPay giả.
 
-**Xong khi:** một tài khoản miễn phí thanh toán thử, lên Pro và dùng được ngay tính năng vừa bị chặn.
+**Xong khi:** một tài khoản miễn phí thanh toán thử trên VNPay sandbox thật, lên Pro và dùng được ngay tính năng vừa bị chặn.
 
 ### 3.4 Lưu và mở lại dự án
 
@@ -119,7 +126,7 @@ Studio và lưới Cầu Giấy hiện chỉ lưu phương án trong trình duy�
 
 - [x] [business-model.md](business-model.md): khách hàng mục tiêu, giá trị, kênh, nguồn thu, cơ cấu chi phí, giả định cần kiểm chứng.
 - [x] Business Model Canvas đủ 9 khối.
-- [ ] Chốt giá đề xuất cho từng gói: tài liệu đang để "chưa ấn định mức giá", trong khi trang bảng giá và VNPay cần con số.
+- [ ] Đưa giá đã chốt (3.2) vào tài liệu: Canvas đang để "chưa ấn định mức giá", còn trang bảng giá đã hiện giá đề xuất.
 - [ ] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
 - [ ] Chi phí vận hành bằng số: máy chủ, lượt gọi WeMap, cập nhật dữ liệu. Canvas mới liệt kê hạng mục.
 - [ ] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
@@ -213,14 +220,14 @@ Số đo trên máy ngày 25/12/2026, trước khi có các lớp mới; đo l�
 - [ ] **Font PDF:** mã đang tìm DejaVu Sans trong hệ thống. Đưa tệp font kèm giấy phép vào repo và ưu tiên đọc từ đó, nếu không xuất PDF sẽ báo lỗi 503.
 - [ ] Hạ `limit` tối đa của `/roads` để phản hồi dưới 4,5 MB; giảm số chữ số tọa độ hoặc đơn giản hóa ranh giới ở `/regions`.
 - [ ] **Khóa nội bộ:** backend trên Vercel có địa chỉ công khai. Frontend gửi kèm một khóa bí mật trong header; backend từ chối yêu cầu thiếu khóa. Trên production, tắt `/docs` và `/openapi.json`.
-- [ ] Giới hạn tần suất và lượt gọi phải lưu trong database: bộ nhớ của từng phiên bản chạy không dùng chung (`wemap_budget.py` đang đếm trong bộ nhớ).
+- [ ] Giới hạn đăng nhập và lượt dùng đã lưu trong database. Phần lượt gọi WeMap thì chưa: bộ nhớ của từng phiên bản chạy không dùng chung (`wemap_budget.py` đang đếm trong bộ nhớ).
 
 ### 5.5 Frontend trên Vercel
 
 - [ ] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; kiểm tra CSS và JS ở `/static` tải được.
 - [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend; `BackendClient` gửi khóa nội bộ. Tăng `BACKEND_TIMEOUT` nếu lần khởi động đầu vượt 30 giây.
 - [ ] Đổi `Cache-Control` sang `public, s-maxage` cho dữ liệu công khai ít đổi. Hiện là `private, max-age=120`, chỉ trình duyệt nhớ nên mỗi người mở trang vẫn tải từ database. **Không** lưu đệm trang có đăng nhập, dự án, đơn hàng.
-- [ ] Kiểm tra cookie phiên (`Secure`, `HttpOnly`, `SameSite`) và CSRF trên HTTPS khi có tài khoản.
+- [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Đặt `CLIENT_IP_HEADER` theo header địa chỉ thật của Vercel, nếu không mọi người dùng chung một hạn mức đăng nhập.
 
 ### 5.6 Biến môi trường và bảo mật
 
@@ -228,9 +235,9 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 
 | Dự án | Biến |
 | --- | --- |
-| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `DATA_DIR`, `COVERAGE_AUTO_SYNC`, khóa kho tệp, khóa nội bộ (tên biến chốt khi viết mã) |
-| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `WEMAP_ACCESS_TOKEN`, khóa nội bộ |
-| Khi có tài khoản và thanh toán | khóa phiên, mã và khóa bí mật VNPay sandbox |
+| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `DATA_DIR`, `COVERAGE_AUTO_SYNC`, `PLANS_ENFORCED`, khóa kho tệp, khóa nội bộ (tên biến chốt khi viết mã) |
+| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `WEMAP_ACCESS_TOKEN`, `CLIENT_IP_HEADER`, khóa nội bộ |
+| Khi có thanh toán | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `PUBLIC_URL` (đặt ở backend) |
 
 - [ ] Bản xem thử (Preview) dùng database riêng, ví dụ một nhánh Neon; không ghi vào dữ liệu demo.
 - [ ] Giới hạn token WeMap theo tên miền production. Bản Preview có tên miền khác nên có thể chỉ hiện bản đồ nội bộ.
@@ -396,7 +403,7 @@ Kể theo một nhân vật: *một bạn trẻ muốn mở quán cà phê mang 
 9. Lưu dự án, xuất PDF, đăng xuất rồi đăng nhập để mở lại.
 10. Nói rõ hạn chế và việc cần kiểm tra tại chỗ.
 
-Các bước 1, 4 và phần lưu dự án ở bước 9 phụ thuộc các mục P0 chưa làm. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
+Trang giới thiệu ở bước 1 và phần lưu dự án ở bước 9 chưa làm; bước 4 cần khóa VNPay trong `.env`. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
 
 ## 11. Câu hỏi nên chuẩn bị
 
@@ -425,7 +432,7 @@ Các bước 1, 4 và phần lưu dự án ở bước 9 phụ thuộc các mụ
 ## 13. Thứ tự làm
 
 1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, viết chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
-2. **Mã:** tài khoản → phân quyền → thanh toán → lưu dự án; song song là mục 6.1.
+2. **Mã:** lưu dự án → trang chính sách; song song là mục 6.1.
 3. **Triển khai sớm một bản thử lên Vercel** (mục 5.2), không đợi đến cuối.
 4. **Giải thích kết quả kiểm chứng, thử với người dùng,** rồi mục 6.2.
 5. **Đóng băng tính năng,** rồi mới chụp ảnh, quay video, làm slide.

@@ -318,12 +318,14 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh; 3 gói (Miễn phí / Pro / Doanh nghiệp) và giá đề xuất; ghi rõ giá chưa kiểm chứng.
 
 ### 5.2 Tài khoản và quyền theo gói (Ánh: backend, Đức: trang) ⭐
-- [ ] Migration `user`, `subscription` (gói, ngày hết hạn), `project` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo), `payment`.
-- [ ] `core/security.py`: argon2/bcrypt, JWT. Với giao diện render phía server, lưu JWT trong cookie `HttpOnly` (kèm chống CSRF cho form) để HTMX và `map.js` gửi kèm tự động.
-- [ ] `POST /api/v1/auth/register|login`, `GET /api/v1/auth/me`; trang `templates/auth/`.
-- [ ] Dependency `require_plan("pro")` trong `api/deps.py` cho phân tích vị trí, chỉnh trọng số, so sánh, lưu dự án, xuất PDF → tài khoản miễn phí nhận **403**.
-- [ ] Trang `templates/billing/` (gói dịch vụ, `/pricing`).
-- [ ] Test 403 với tài khoản miễn phí, 200 với Pro.
+- [x] Migration `0013` cho người dùng, phiên, gói, lượt dùng. *`project` làm ở 5.3.*
+- [x] Migration `0014` cho `payments`.
+- [ ] Migration `project` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo).
+- [x] Argon2; dùng phiên lưu trong database thay cho JWT để đăng xuất có hiệu lực ngay. *Kế hoạch cũ:* `core/security.py`, JWT. Với giao diện render phía server, lưu JWT trong cookie `HttpOnly` (kèm chống CSRF cho form) để HTMX và `map.js` gửi kèm tự động.
+- [x] `POST /api/v1/account/register|login|logout`, `GET /api/v1/account/access`; trang `/register`, `/login`, `/account`.
+- [x] `services/plans.py`: `require(...)` cho chỉnh trọng số, so sánh mặt bằng, xuất tệp; gợi ý địa điểm và vùng phục vụ có hạn mức 5 lượt/ngày → tài khoản miễn phí nhận **403**.
+- [x] Trang gói dịch vụ `/pricing`.
+- [x] Test 403 với tài khoản miễn phí, 200 với Pro (`backend/tests/integration/test_accounts.py`).
 
 ### 5.3 Lưu và mở lại dự án (Ánh, Đức) ⭐
 - [ ] CRUD `/api/v1/projects`; chỉ chủ dự án truy cập được.
@@ -335,7 +337,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư".
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
-- [ ] URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`. Không làm thì ghi "Không làm do thời gian".
+- [ ] Mã xong, đã mua thử thành công trên sandbox (27/12/2026); **còn thử IPN thật khi có tên miền**. URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`. Không làm thì ghi "Không làm do thời gian".
 
 ### 5.6 Triển khai và CI (Tùng) ⭐
 - [ ] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.

@@ -1,6 +1,7 @@
 """Route của frontend với backend giả (httpx.MockTransport): không cần mạng hay database."""
 
 import json
+import re
 from collections.abc import Iterator
 
 import httpx
@@ -346,3 +347,13 @@ def test_offline_sdk_check_does_not_leak_credentials_or_attach_scripts(client):
     assert "market_id=place%2F1.2&amp;min_score=0.75" in filtered and "ignored-value" not in filtered
     opts.wemap_access_token = "key=bad value"
     assert "key=bad value" not in client.get("/").text
+
+
+def test_static_urls_change_with_the_file(client):
+    # Không có phiên bản, trình duyệt có thể giữ CSS cũ sau khi cập nhật và trang mất định dạng
+    for page in ("/", "/studio", "/login"):
+        html = client.get(page).text
+        own = re.findall(r'(?:href|src)="(/static/(?:css|js)/[^"]+)"', html)
+        assert own and all(re.search(r"\?v=\d+$", url) for url in own), page
+        assert all(client.get(url).status_code == 200 for url in own)
+        assert not re.search(r"http://testserver/static/(?:css|js)/", html)

@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://vmm:vmm@localhost:5433/vmm"
     log_level: str = "INFO"
     db_pool_max: int = 5
+    # False: mở mọi tính năng, không cần đăng nhập (bản chấm ngoại tuyến, script nghiệm thu)
+    plans_enforced: bool = True
+    # Địa chỉ trang web mà trình duyệt mở được; VNPay đưa người dùng về đây sau khi thanh toán
+    public_url: str = "http://localhost:8080"
+    # Khóa VNPay sandbox. Thiếu một trong hai thì không mở thanh toán
+    vnpay_tmn_code: str = ""
+    vnpay_hash_secret: SecretStr | None = None
     wemap_backend_enabled: bool = False
     wemap_backend_budget: int = Field(default=0, ge=0)
     wemap_backend_key: SecretStr | None = None

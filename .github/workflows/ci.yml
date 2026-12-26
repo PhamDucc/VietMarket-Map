@@ -81,6 +81,8 @@ jobs:
         run: |
           uv sync --frozen
           uv run python -m tests.seed
+          # Khóa giả, trùng với frontend/tests/e2e/test_browser.py; trang VNPay được thay trong trình duyệt
+          export VNPAY_TMN_CODE=TESTTMN1 VNPAY_HASH_SECRET=khoa-gia-cho-test
           DATABASE_URL=$TEST_DATABASE_URL nohup uv run uvicorn app.main:app --port 8001 > backend.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/health && break; sleep 1; done
       - name: Cài trình duyệt cho Playwright

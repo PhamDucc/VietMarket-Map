@@ -12,19 +12,24 @@ from typing import Annotated, Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app import ui
-from app.api_client import BackendClient, BackendError, get_api
+from app.account import PRIVATE, Api, can, local_date, local_datetime, viewer_of
+from app.api_client import AccessDenied, BackendError
 from app.config import Settings, get_settings
 
 log = logging.getLogger(__name__)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["fmt"] = ui.fmt
+templates.env.filters["date"] = local_date
+templates.env.filters["datetime"] = local_datetime
 templates.env.globals.update(
     local_htmx=(Path(__file__).parent / "static/vendor/htmx.org@2.0.4/htmx.min.js").is_file(),
+    can=can,
+    asset=ui.asset,
     status_label=ui.status_label,
     confidence_tone=ui.confidence_tone,
     CATS=ui.CATS,
@@ -35,7 +40,6 @@ templates.env.globals.update(
 )
 
 router = APIRouter(include_in_schema=False)
-Api = Annotated[BackendClient, Depends(get_api)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 Html = HTMLResponse
 
@@ -187,6 +191,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "map.html",
         {
             "meta": meta,
+            "viewer": viewer_of(api) if meta else None,
             "backend_error": backend_error,
             "has_token": has_token,
             "render_sdk": offline or has_token,
@@ -234,7 +239,11 @@ def ui_ranking(
 ) -> Html:
     # Trọng số không gửi lên thì để backend dùng mặc định
     sent = {"size": size, "access": access, "demand": demand, "competition": competition}
-    out = api.rank({k: v for k, v in sent.items() if v is not None})
+    denied = None
+    try:
+        out = api.rank({k: v for k, v in sent.items() if v is not None})
+    except AccessDenied as e:  # vẫn hiện bảng với trọng số mặc định, kèm lời mời nâng cấp
+        denied, out = e.detail, api.rank({})
     max_compare = int(out["max_compare"])
     pins = list(dict.fromkeys(pin or []))
     too_many = len(pins) > max_compare
@@ -243,7 +252,7 @@ def ui_ranking(
     return templates.TemplateResponse(
         request,
         "partials/ranking.html",
-        {**out, "pins": pins, "pinned": pinned, "too_many": too_many, "selected": selected},
+        {**out, "pins": pins, "pinned": pinned, "too_many": too_many, "selected": selected, "denied": denied},
     )
 
 
@@ -325,9 +334,11 @@ def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
 
 
 @router.get("/studio", response_class=HTMLResponse)
-def studio(request: Request, settings: SettingsDep) -> Response:
+def studio(request: Request, api: Api, settings: SettingsDep) -> Response:
     mode = "offline" if settings.offline_sdk and offline_ready() else "local"
-    return templates.TemplateResponse(request, "studio.html", {"map_mode": mode})
+    return templates.TemplateResponse(
+        request, "studio.html", {"map_mode": mode, "viewer": viewer_of(api)}, headers=PRIVATE
+    )
 
 
 @router.get("/api/v1/{path:path}")
@@ -338,6 +349,8 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     ):
         raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
+    if r.status_code in (401, 403) and "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/pricing?feature=export", 303)  # bấm link tải tệp khi chưa có quyền
     headers = {}
     if r.status_code == 200 and path in {"regions", "pois", "roads"}:
         headers["Cache-Control"] = "private, max-age=120"

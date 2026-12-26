@@ -40,7 +40,7 @@ backend/                    JSON API + dữ liệu. pyproject.toml, uv.lock, Doc
     api/v1/endpoints/       JSON API /api/v1/*
   pipelines/                nạp dữ liệu Hà Nội: admin, hanoi_import, companies, company_map… (mỗi tệp một CLI);
                             run.py + extract/ transform/ load/ là luồng OSM/WorldPop/demo cũ
-  alembic/versions/         migration viết tay (SQL), 0001 → 0012
+  alembic/versions/         migration viết tay (SQL), 0001 → 0014
   tests/                    unit/ (không DB) · integration/ (DB test) · fixtures/test_areas.geojson
                             (dữ liệu TỔNG HỢP) · seed.py (python -m tests.seed: tạo lại DB test)
 frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile riêng
@@ -65,7 +65,9 @@ Tab **Vị trí** (`partials/site_panel.html`): `/ui/recommendations`, `/ui/isoc
 
 Không có token, hoặc WeMap lỗi 401/403/429/mạng: trang chuyển sang `/?map=local` dùng `local-map.js`. Lớp bản đồ mới phải chạy được ở cả hai chế độ hoặc báo rõ là không có.
 
-Schema (migration 0001–0012): `sources`, `admin_units`, `pois`, `indicator_values`, `road_segments`, `companies`, `company_locations`, `location_reviews`, `market_measurements`, `address_candidates`, `company_map_evidence`, `company_map_extension`, `company_guides`, `company_references`; materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (hồ sơ, xếp hạng xã/phường đọc từ đây). Vùng phục vụ và chỉ đường đọc `data/raw/hanoi_network.npz`, không đọc database.
+Schema (migration 0001–0014; 0014 là `payments`; 0013 là `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`): `sources`, `admin_units`, `pois`, `indicator_values`, `road_segments`, `companies`, `company_locations`, `location_reviews`, `market_measurements`, `address_candidates`, `company_map_evidence`, `company_map_extension`, `company_guides`, `company_references`; materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (hồ sơ, xếp hạng xã/phường đọc từ đây). Vùng phục vụ và chỉ đường đọc `data/raw/hanoi_network.npz`, không đọc database.
+
+**Tài khoản và gói:** quyền kiểm tra ở backend, trong `services/plans.py` (`require`, `authorize`, `site_tool_use`); endpoint trả phí mới phải gắn vào đây. Frontend giữ cookie phiên, gửi `Authorization: Bearer` qua `BackendClient.for_token`; `account.py` có các trang và lớp chống CSRF. Lỗi quyền có dạng `detail: {code, feature, message}`. Thanh toán: `services/vnpay.py` (chữ ký, tra cứu), `services/payments.py` (đơn, IPN); gói chỉ mở theo dữ liệu có chữ ký của VNPay: IPN, tra cứu, hoặc kết quả trên trang quay về khi tra cứu không trả lời được (sandbox đang lỗi 99). Chỉ dùng máy chủ sandbox; thiếu `VNPAY_TMN_CODE` hoặc `VNPAY_HASH_SECRET` thì không mở thanh toán. `PLANS_ENFORCED=false` mở hết; `backend/tests/__init__.py` đặt sẵn giá trị này.
 
 Có ba loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
 

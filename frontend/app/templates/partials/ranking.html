@@ -1,3 +1,4 @@
+{% if denied %}{% include "partials/upgrade.html" %}{% endif %}
 <p class="weights-now">Trọng số đang dùng:
   {% for k, v in weights.items() %}{{ short_labels[k] }} <b>{{ v | int }}</b>{% if not loop.last %} · {% endif %}{% endfor %}
 </p>

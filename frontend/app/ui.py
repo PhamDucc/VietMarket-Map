@@ -1,6 +1,9 @@
 """Hằng số giao diện và bộ lọc Jinja2 (định dạng số kiểu Việt Nam, nhãn trạng thái dữ liệu)."""
 
+from pathlib import Path
 from typing import Any
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 INDICATORS: list[dict[str, str]] = [
     {
@@ -62,6 +65,11 @@ _STATUS = {
     "demo": ("Demo", "bad"),
     "reference": ("Tham chiếu", "warn"),
 }
+
+
+def asset(path: str) -> str:
+    """Đường dẫn tệp tĩnh kèm thời điểm sửa, để trình duyệt không dùng lại CSS và JS cũ."""
+    return f"/static/{path}?v={(STATIC_DIR / path).stat().st_mtime_ns // 1_000_000_000}"
 
 
 def fmt(v: Any, digits: int = 0) -> str:

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Đơn thanh toán · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "account" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow wide">
+  {% if not order %}
+  <h1>Không mở được đơn</h1>
+  <p>{{ error or "Không xác minh được kết quả thanh toán. Chưa có gói nào được mở từ yêu cầu này." }}</p>
+  <p class="btn-row"><a class="btn" href="/account">Về trang tài khoản</a></p>
+  {% else %}
+  <h1>{{ {"paid": "Thanh toán thành công", "failed": "Thanh toán không thành công", "expired": "Đơn đã hết hạn"}.get(order.status, "Đang chờ VNPay xác nhận") }}</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p class="caution">Môi trường thử nghiệm của VNPay, không trừ tiền thật. Trang này không phải hóa đơn thuế.</p>
+  {% if order.status == "paid" %}<p role="status">Gói {{ order.plan_name }} đã mở{% if order.ends_at %}, dùng đến {{ order.ends_at | date }}{% endif %}.</p>
+  {% elif order.status == "failed" %}<p role="status">{{ order.message }} Gói của bạn chưa thay đổi.</p>
+  {% elif order.status == "expired" %}<p role="status">Đơn quá thời gian thanh toán và chưa được xác nhận. Nếu bạn đã trả tiền, bấm Kiểm tra lại.</p>
+  {% else %}<p role="status">Gói sẽ mở ngay khi VNPay xác nhận. Nếu bạn vừa thanh toán xong, bấm Kiểm tra lại.</p>{% endif %}
+
+  <dl class="stats order-lines">
+    <div class="dl-row"><dt>Mã đơn</dt><dd>{{ order.ref }}</dd></div>
+    <div class="dl-row"><dt>Tài khoản</dt><dd>{{ viewer.user.email }}</dd></div>
+    <div class="dl-row"><dt>Nội dung</dt><dd>Gói {{ order.plan_name }}, {{ order.days }} ngày</dd></div>
+    <div class="dl-row"><dt>Số tiền</dt><dd>{{ order.amount_vnd | fmt }} đ</dd></div>
+    <div class="dl-row"><dt>Tạo lúc</dt><dd>{{ order.created_at | datetime }}</dd></div>
+    {% if order.status == "paid" %}
+    <div class="dl-row"><dt>Xác nhận lúc</dt><dd>{{ order.paid_at | datetime }}</dd></div>
+    <div class="dl-row"><dt>Mã giao dịch VNPay</dt><dd>{{ order.transaction_no or "chưa có dữ liệu" }}</dd></div>
+    <div class="dl-row"><dt>Ngân hàng</dt><dd>{{ order.bank_code or "chưa có dữ liệu" }}</dd></div>
+    {% if order.starts_at %}<div class="dl-row"><dt>Kỳ sử dụng</dt><dd>{{ order.starts_at | date }} đến {{ order.ends_at | date }}</dd></div>{% endif %}
+    {% endif %}
+  </dl>
+
+  <div class="btn-row order-actions">
+    {% if order.status == "paid" %}<a class="btn primary" href="/">Mở bản đồ</a>
+    {% elif order.status == "failed" %}<a class="btn primary" href="/pricing">Thử lại</a>
+    {% else %}<form method="post" action="/orders/{{ order.ref }}"><button class="btn primary">Kiểm tra lại</button></form>{% endif %}
+    <a class="btn" href="/account">Về trang tài khoản</a>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

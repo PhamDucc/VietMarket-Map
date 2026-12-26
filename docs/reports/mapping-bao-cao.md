@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, thêm tài khoản, phân quyền theo gói và thanh toán VNPay sandbox. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -133,13 +133,13 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
 | 1 | Tiến trình 5 tuần | 📝 | báo cáo | — |
-| 2 | Mô hình kinh doanh, 3 gói dịch vụ | ❌ 📝 | (dự kiến `docs/business-model.md`) | — |
-| 2 | Đăng ký, đăng nhập (argon2/bcrypt, JWT) | ❌ | — | — |
-| 2 | Bảng `user`, `subscription`, `project`, `payment` | ❌ | — | — |
+| 2 | Mô hình kinh doanh, 3 gói dịch vụ | 🟡 có Canvas và trang giá; giá đang là đề xuất, chờ nhóm chốt | `docs/business-model.md`, `backend/app/services/plans.py`, `/pricing` | Ảnh trang giá |
+| 2 | Đăng ký, đăng nhập (argon2; phiên trong database thay JWT) | ✅ | `backend/app/services/accounts.py`, `frontend/app/account.py`, migration 0013 | Ảnh trang đăng ký, tài khoản |
+| 2 | Bảng `user`, `subscription`, `project`, `payment` | 🟡 có `users`, `subscriptions`, `payments`; chưa có `project` | migration 0013, 0014 | — |
 | 2 | Lưu và mở lại dự án đúng trạng thái | ❌ | — | — |
-| 2 | Quyền theo gói kiểm tra ở backend (403) | ❌ | — | — |
+| 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
 | 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
-| 2 | Thanh toán VNPay sandbox (tùy chọn) | ❌ | — | — |
+| 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã mua thử thành công trên sandbox ngày 27/12/2026; chưa nhận IPN thật vì cần tên miền công khai | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
 | 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |
 | 3 | Mã nguồn, CI, README cài đặt từ đầu | 🟡 README ✅, CI chưa chạy trên GitHub | `README.md`, `.github/workflows/ci.yml` | — |
 | 3 | Hướng dẫn sử dụng | ❌ | (dự kiến `docs/user-guide.md`) | — |

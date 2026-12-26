@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
+<link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
 <script>window.APP_CONFIG = {{ app_config | tojson }};</script>
 {% endblock %}
 
@@ -223,18 +223,19 @@
     </div>
 
     <div class="tab-panel rank" id="panel-rank">
-      <form id="rank-form" hx-post="/ui/ranking" hx-target="#rank-results"
+      <form id="rank-form" hx-post="/ui/ranking" hx-target="#rank-results" hx-sync="this:replace"
             hx-trigger="load, input delay:250ms, reset delay:50ms">
         <h2>Điểm cơ hội theo xã, phường</h2>
         <p class="hint">Thang 0–100, đang thử nghiệm. Kéo thanh trượt để đổi trọng số. Không so được với điểm ở tab Vị trí hay chỉ số nhu cầu ở trang Phân tích.</p>
+        {% if not can(viewer, "custom_weights") %}<p class="hint">Đang dùng trọng số mặc định. Đổi trọng số có trong <a href="/pricing?feature=custom_weights">gói Pro</a>.</p>{% endif %}
         <div class="weights">
           {% for k, v in weights.items() %}
           <label title="{{ weight_labels[k] }}">
             <span>{{ weight_short[k] }}</span>
-            <input type="range" name="{{ k }}" min="0" max="60" step="5" value="{{ v | int }}">
+            <input type="range" name="{{ k }}" min="0" max="60" step="5" value="{{ v | int }}" {% if not can(viewer, "custom_weights") %}disabled{% endif %}>
           </label>
           {% endfor %}
-          <button type="reset" class="btn small">Về trọng số mặc định</button>
+          <button type="reset" class="btn small" {% if not can(viewer, "custom_weights") %}hidden{% endif %}>Về trọng số mặc định</button>
         </div>
         <input type="hidden" name="selected" id="selected-code" value="">
         <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm…</p></div>
@@ -253,10 +254,10 @@
 <script src="{{ '/static/vendor/wemap-gl-js@0.0.4/wemap-gl.js' if offline_sdk else 'https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js' }}"
         integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
 {% endif %}
-<script src="{{ url_for('static', path='js/road-layer.js') }}"></script>
-<script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
-{% if not render_sdk %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
-<script src="{{ url_for('static', path='js/expansion.js') }}"></script>
-<script src="{{ url_for('static', path='js/expansion-map.js') }}"></script>
-<script src="{{ url_for('static', path='js/map.js') }}"></script>
+<script src="{{ asset('js/road-layer.js') }}"></script>
+<script src="{{ asset('js/company-layers.js') }}"></script>
+{% if not render_sdk %}<script src="{{ asset('js/local-map.js') }}"></script>{% endif %}
+<script src="{{ asset('js/expansion.js') }}"></script>
+<script src="{{ asset('js/expansion-map.js') }}"></script>
+<script src="{{ asset('js/map.js') }}"></script>
 {% endblock %}

@@ -38,8 +38,8 @@ def test_ui_profile_partial(client):
     assert client.get("/ui/regions/KHONG-CO/profile").status_code == 404
 
 
-def test_ui_ranking_partial_with_compare(client):
-    html = client.post(
+def test_ui_ranking_partial_with_compare(pro_client):
+    html = pro_client.post(
         "/ui/ranking",
         data={
             "size": 30,

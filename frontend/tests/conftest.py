@@ -15,6 +15,8 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+# Tài khoản do backend/tests/seed.py tạo, chỉ có trong database test
+TEST_PASSWORD = "mat-khau-thu-nghiem"
 TEST_BACKEND = os.getenv("TEST_BACKEND_URL")
 
 # Đặt trước khi import app. Không dùng token thật khi test: trang ở chế độ "chưa có token".
@@ -40,3 +42,12 @@ def client(backend_url: str) -> Iterator[TestClient]:
     close_api()
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def pro_client(client: TestClient) -> Iterator[TestClient]:
+    r = client.post("/login", data={"email": "pro@example.test", "password": TEST_PASSWORD})
+    assert r.status_code == 200 and "Pro" in r.text
+    yield client
+    client.post("/logout")
+    client.cookies.clear()

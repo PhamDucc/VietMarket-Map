@@ -2,10 +2,10 @@
 {% block title %}Phân tích thị trường · VietMarket Map{% endblock %}
 {% block vendor %}{% endblock %}
 {% block head %}
-<link rel="stylesheet" href="/static/css/customer.css">
-<link rel="stylesheet" href="/static/css/coffee.css">
-<link rel="stylesheet" href="{{ url_for('static', path='css/studio.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
+<link rel="stylesheet" href="{{ asset('css/customer.css') }}">
+<link rel="stylesheet" href="{{ asset('css/coffee.css') }}">
+<link rel="stylesheet" href="{{ asset('css/studio.css') }}">
+<link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -39,6 +39,7 @@
         <button class="btn primary" id="exportPdf">Tải PDF</button>
         <button class="btn" id="exportXlsx">Tải Excel</button>
       </div>
+      {% if not can(viewer, "export") %}<p class="hint">Xuất báo cáo có trong <a href="/pricing?feature=export">gói Pro</a>.</p>{% endif %}
     </div>
   </aside>
   <main>
@@ -217,6 +218,7 @@
               <option value="">Mở phương án đã lưu</option>
             </select>
           </div>
+          {% if not can(viewer, "site_compare") %}<p class="caution">So sánh mặt bằng có trong <a href="/pricing?feature=site_compare">gói Pro</a>.</p>{% endif %}
           <p>Đánh giá 2–8 địa điểm tại Hà Nội theo cùng bán kính. Hai tọa độ ban đầu là ví dụ.</p>
           <form id="compare">
             <div id="points"></div>
@@ -335,10 +337,10 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', path='js/studio.js') }}"></script>
-<script src="/static/js/customer.js"></script>
-<script src="/static/js/coffee.js"></script>
-<script src="/static/js/cells.js"></script>
-<script src="{{ url_for('static', path='js/expansion.js') }}"></script>
-<script src="{{ url_for('static', path='js/expansion-studio.js') }}"></script>
+<script src="{{ asset('js/studio.js') }}"></script>
+<script src="{{ asset('js/customer.js') }}"></script>
+<script src="{{ asset('js/coffee.js') }}"></script>
+<script src="{{ asset('js/cells.js') }}"></script>
+<script src="{{ asset('js/expansion.js') }}"></script>
+<script src="{{ asset('js/expansion-studio.js') }}"></script>
 {% endblock %}
