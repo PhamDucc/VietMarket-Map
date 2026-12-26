@@ -5,6 +5,7 @@ from typing import Any
 
 from app.repositories import regions as regions_repo
 from app.services.scoring import DEFAULT_WEIGHTS, LABELS, SHORT_LABELS, clean_weights, rank_with_sensitivity
+from app.services.weight_stability import weight_stability
 
 DISCLAIMER = "Công thức thử nghiệm. Cạnh tranh càng cao, điểm đóng góp càng giảm. Đối chiếu thêm nguồn thứ cấp khi độ tin cậy thấp."
 MAX_COMPARE = 5
@@ -22,9 +23,11 @@ def rank(weights: Mapping[str, float] | None, codes: Sequence[str] | None = None
             for row in rows:
                 row[field] = None
     results = rank_with_sensitivity(rows, w)
+    stability = weight_stability(rows, w)
     if codes is not None:
         selected = set(codes)
         results = [row for row in results if row["geo_code"] in selected]
+        stability["rows"] = [r for r in stability["rows"] if r["geo_code"] in selected]
     return {
         "weights": {**DEFAULT_WEIGHTS, **w},
         "labels": LABELS,
@@ -32,4 +35,5 @@ def rank(weights: Mapping[str, float] | None, codes: Sequence[str] | None = None
         "max_compare": MAX_COMPARE,
         "disclaimer": DISCLAIMER,
         "results": results,
+        "stability": stability,
     }

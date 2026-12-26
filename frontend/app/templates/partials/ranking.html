@@ -2,6 +2,20 @@
   {% for k, v in weights.items() %}{{ short_labels[k] }} <b>{{ v | int }}</b>{% if not loop.last %} · {% endif %}{% endfor %}
 </p>
 
+{% if stability and stability.eligible %}
+<details class="group" id="rank-stability">
+  <summary>Độ ổn định · {{ stability.stable_count }}/{{ stability.top_k }} địa bàn giữ nhóm đầu</summary>
+  <p class="hint">Trong {{ stability.eligible }} địa bàn đủ dữ liệu, thử {{ stability.scenarios|length }} kịch bản gồm mức gốc và thay đổi từng trọng số đang dùng ±20%. Điểm bằng nhau xếp theo tên rồi mã.</p>
+  {% if 'demand' not in stability.scenarios[0].weights %}<p class="hint">Không tính chỉ tiêu nhu cầu trực tiếp trong các kịch bản này.</p>{% endif %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>Địa bàn</th><th>Hạng gốc</th><th>Khoảng hạng</th><th>Số lần vào nhóm {{ stability.top_k }}</th></tr></thead>
+    <tbody>{% for item in stability.rows if item.top_hits > 0 or item.geo_code == selected %}
+    <tr><td>{{ item.name }}</td><td>{{ item.rank }}</td><td>{{ item.best }}–{{ item.worst }}</td><td>{{ item.top_hits }}/{{ stability.scenarios|length }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="hint">Độ ổn định cho biết thứ hạng thay đổi thế nào khi chỉnh trọng số. Chưa kiểm định bằng doanh số thực tế.</p>
+</details>
+{% endif %}
 {% if not results %}
 <p class="empty">Chưa có địa bàn nào để xếp hạng. Nạp dữ liệu (README bước 5) rồi tải lại trang.</p>
 {% endif %}
