@@ -53,6 +53,14 @@ def summary() -> dict[str, Any]:
                             payload["coverage"] = coverage
             except (HTTPException, ValueError, AttributeError, TypeError):
                 payload["coverage_error"] = True
+        audit = INDEX.with_name("alley_audit.json")
+        if audit.is_file():
+            try:
+                lanes = json.loads(audit.read_text("utf8"))
+                if lanes.get("version") == 1 and isinstance(lanes.get("rows"), list):
+                    payload["alleys"] = lanes
+            except (OSError, ValueError, AttributeError):
+                payload["alley_error"] = True
         return {**payload, "available": True, "reviews": reviews}
 
 
