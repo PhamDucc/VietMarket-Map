@@ -16,6 +16,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project
 
 COPY . .
+ARG INSTALL_OFFLINE_SDK=0
+RUN if [ "$INSTALL_OFFLINE_SDK" = "1" ]; then python install_sdk.py; fi
 
 EXPOSE 8080
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
