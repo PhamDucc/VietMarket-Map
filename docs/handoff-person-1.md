@@ -1,6 +1,14 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản nộp · Anh/179–183
+## Bản hiện hành · Anh/184–189
+
+Dùng gói VietMarket-Hanoi.zip mới và [chạy bản chấm](submission.md). Mở [trang chính](http://127.0.0.1:18080/) sau khi Docker báo Healthy. Mặc định là WeMap GL JS 0.0.4 chạy với nền nội bộ. Không dùng liên kết map=local khi cần trình diễn SDK vì liên kết đó ép SVG. Khi mở Studio, các liên kết về bản đồ sử dụng SDK nội bộ của bản chấm. Không cần đưa khóa vào ZIP.
+
+- [Lớp kết hợp](http://127.0.0.1:18080/?map=offline&companies=off&layer=coverage) có 8.634 hồ sơ tại 4.345 cặp tọa độ. Chỉ 51 hồ sơ có cờ đã duyệt. Danh bạ gốc giữ 8.081 hồ sơ và 4.214 vị trí.
+- [Lớp gần đúng](http://127.0.0.1:18080/?map=offline&companies=off&layer=proximity) gồm 249 trong 553 đề xuất. Đọc method, subtype, source_id và verified. Không cộng riêng với coverage. Các phương pháp bracket, corridor và village mang điểm quy ước, không phải xác suất. Đối chiếu theo hướng dẫn trước khi công bố.
+- ZIP kèm company_coverage.sqlite mới. Git chỉ có mã và tài liệu. Nếu chạy bản phát triển, sao lưu dữ liệu cũ rồi dùng bản chụp mới tương ứng ở data/processed. Chạy bài thử SDK ngoài trình duyệt theo hướng dẫn. Các số liệu bên dưới thuộc phiên bản cũ.
+
+## Bản trước · Anh/179–183
 
 Khi chạy tests.accept_sdk, cho phép GET hồ sơ địa bàn ngay tại localhost để HTMX hiển thị phường đã chọn. SDK và phản hồi nền vẫn được cấp từ tệp hoặc giả lập trong bộ thử. [Hướng dẫn](submission.md) có đường dẫn riêng cho lớp gốc, độ phủ kết hợp và điểm kinh doanh.
 
