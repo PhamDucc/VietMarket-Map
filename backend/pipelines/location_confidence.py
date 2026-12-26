@@ -14,6 +14,7 @@ from pipelines.location_corridors import Corridors, bracket
 from pipelines.location_duplicates import representatives, siblings
 from pipelines.location_keys import Address, parse
 from pipelines.location_match import Geography, Pin, Site, meters, snapshot
+from pipelines.location_nearby import fallback
 from pipelines.location_pois import catalogue
 from pipelines.location_review import Decision, canonical, corroborated
 from pipelines.location_sources import index_pins
@@ -21,6 +22,10 @@ from pipelines.location_sources import index_pins
 ADDRESS_TIERS = "VABCIE"
 GUIDES = "FGQNZLT"
 METHODS = {
+    "shared": "Cùng số và đường với mốc danh bạ, chưa xác nhận doanh nghiệp",
+    "unit": "Khớp địa chỉ sau chuẩn hóa thông tin tầng/phòng, chưa duyệt",
+    "nearby": "Số nhà gần cùng chẵn/lẻ, không phải tọa độ trụ sở",
+    "junction": "Điểm giao ngõ và đường chính OSM, không phải số nhà",
     "village": "Mốc thôn/làng trùng tên và địa giới, không phải trụ sở",
     "corridor": "Mốc đoạn đường trong địa bàn, không phải số nhà",
     "bracket": "Nội suy giữa hai số cùng bên cách nhau tối đa 90 m, chưa xác minh",
@@ -215,6 +220,11 @@ def reconcile(
                 if place and locality_counts[place.ward] < 5:
                     locality_counts[place.ward] += 1
                     run.new[sid] = Match(place, place.layer, place.score, (place.rid,))
+                    continue
+            if not existing and site.district[0].startswith("phuong "):
+                hint = fallback(site, index, corridors, old_index, live)
+                if hint:
+                    run.new[sid] = Match(hint, hint.layer, hint.score, (hint.rid,))
                     continue
             run.reasons["no_match"] += 1
             continue

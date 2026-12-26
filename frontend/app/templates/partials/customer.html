@@ -30,6 +30,15 @@
       <p>Đây là ưu tiên giả định cho từng nhóm khách, khác hạng chung. Dữ liệu thiếu quán có thể làm địa bàn trông ít cạnh tranh. Kiểm tra số bản ghi cần đối chiếu trước khi dùng.</p>
     </details>
   </div>
+  <section class="cr-choice" id="cr-transactions" aria-label="Hành vi mua hàng quan sát được" hidden>
+    <h4>Khách thực sự mua gì?</h4>
+    <div id="cr-receipts"></div>
+    <label>So sánh loại đơn
+      <select id="cr-basket" class="input"></select>
+    </label>
+    <p id="cr-basket-result" aria-live="polite"></p>
+    <div id="cr-delivery"></div>
+  </section>
   <div class="cr-grid"><div id="cr-reviews"></div><div id="cr-test"></div></div>
   <details id="cr-chains"></details>
   <p class="cr-note" id="cr-quality"></p>

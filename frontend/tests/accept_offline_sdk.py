@@ -81,10 +81,10 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
                 page.wait_for_timeout(1600)
                 print(key, page.text_content("#market-status"), flush=True)
                 expected = {
-                    "coverage": "8.634",
-                    "proximity": "249",
+                    "coverage": "9.016",
+                    "proximity": "615",
                     "approved": "51",
-                    "numbered": "1.676",
+                    "numbered": "1.692",
                     "outlets": "67.599",
                 }
                 page.wait_for_function(
@@ -103,7 +103,7 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             )
             page.goto(origin + "/?map=offline&companies=off&layer=coverage&ward=00166")
             page.wait_for_function(
-                "()=>document.querySelector('#market-status').textContent.includes('506 bản ghi')"
+                "()=>document.querySelector('#market-status').textContent.includes('524 bản ghi')"
             )
             page.wait_for_function("()=>window.sdkMap?.getZoom()>11")
             assert not errors, errors

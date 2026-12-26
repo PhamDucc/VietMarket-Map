@@ -47,8 +47,13 @@ def main() -> None:
     extra = results["additional"]
     if "proximity" in results:
         assert results["proximity"].keys() == {
-            k for k, v in extra.items() if v["method"] in {"village", "corridor", "bracket"}
+            k
+            for k, v in extra.items()
+            if v["method"] in {"village", "corridor", "bracket", "nearby", "junction"}
         }
+    assert all(not r["verified"] for r in extra.values())
+    assert not results["numbered"].keys() & results.get("proximity", {}).keys()
+    assert all(k in results["numbered"] for k, v in extra.items() if v["method"] in {"unit", "shared"})
     refs = results["refinement"]
     if "consensus" in results:
         assert results["consensus"].keys() <= extra.keys()
