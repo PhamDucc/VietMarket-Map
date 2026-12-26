@@ -11,7 +11,7 @@ docker compose -f compose.submit.yml up -d --build --wait
 ## Demo trong 3 phút
 
 1. [Bản đồ](http://127.0.0.1:18080/?map=local). Chọn cấp tỉnh để xem 34 đơn vị, chuyển về 126 xã/phường Hà Nội. Tìm Cầu Giấy, mở hồ sơ và đối chiếu dân số. Phóng to, chọn đường ngõ và POI. Các đoạn cắt qua biên có thể thuộc nhiều khung nhìn.
-2. Bật lớp doanh nghiệp, lọc địa bàn và thử chỉ hiện đã duyệt. 8.385 hồ sơ có thể biểu diễn gồm cả tọa độ tham khảo. Chỉ 51 hồ sơ được duyệt. Tắt lớp này trước khi bật Thị trường mở rộng để tránh đếm lại. 67.599 quan sát kinh doanh nằm ở 61.452 cặp tọa độ.
+2. Danh bạ gốc có 8.081 hồ sơ biểu diễn tại 4.214 vị trí. Thử lọc 51 hồ sơ đã duyệt. [Độ phủ kết hợp](http://127.0.0.1:18080/?map=local&companies=off&layer=coverage) chọn một mốc mỗi hồ sơ, gồm 304 đề xuất bổ sung, tổng 8.385 hồ sơ tại 4.155 cặp tọa độ. [Điểm kinh doanh](http://127.0.0.1:18080/?map=local&companies=off&layer=outlets) có 67.599 quan sát ở 61.452 cặp tọa độ. Không cộng các lớp.
 3. [Nhu cầu và giá](http://127.0.0.1:18080/studio#demand). Đọc nguồn, giả thuyết nhóm khách, giá niêm yết và cảnh báo trùng. Chọn Cầu Giấy. Lọc tối đa 3 quán ngoài mẫu chuỗi mỗi ô và trường trong 400 m, xem điểm hút khách, lưu phương án và mở PDF. Vùng bán kính khác với vùng theo mạng đường.
 4. [Studio](http://127.0.0.1:18080/studio). Chọn hai địa bàn để so sánh cạnh tranh. Mở Mặt bằng, đặt tên và lưu trước khi xem kết quả. Xuất PDF hoặc Excel. Phương án và theo dõi chỉ lưu trên trình duyệt hiện tại.
 
