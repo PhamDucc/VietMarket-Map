@@ -88,7 +88,7 @@ def as_registry(rows: Rows) -> tuple[dict[str, Site], dict[str, dict[str, str]]]
 
 
 def fingerprint(rows: Rows, root: Path) -> str:
-    payload = ["coverage-142", rows, [stamp(root / p) for p in INPUTS]]
+    payload = ["coverage-186", rows, [stamp(root / p) for p in INPUTS]]
     return hashlib.sha256(json.dumps(payload, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 

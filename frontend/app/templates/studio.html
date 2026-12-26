@@ -9,7 +9,7 @@
 
 {% block body %}
 {% with page = "studio" %}{% include "partials/topbar.html" %}{% endwith %}
-<div class="studio">
+<div class="studio" data-map-mode="{{ map_mode }}">
   <aside class="rail" aria-label="Phạm vi phân tích">
     <h1>Phân tích thị trường</h1>
     <label class="field">Nhóm ngành<select id="category" class="input">
@@ -54,7 +54,7 @@
           <dl id="outlet-ledger" class="ledger"></dl>
           <p class="note" id="outlet-note"></p>
           <div class="flex">
-            <a class="btn small" href="/?map=local&amp;companies=off&amp;layer=outlets">Xem tất cả trên bản đồ</a>
+            <a class="btn small" href="/?map={{ map_mode }}&amp;companies=off&amp;layer=outlets">Xem tất cả trên bản đồ</a>
             <label>So sánh theo ngành
               <select class="input" id="outlet-sector"><option value="food">Ăn uống</option><option value="retail">Bán lẻ và tiện ích</option><option value="business">Danh bạ và dịch vụ</option></select>
             </label>
@@ -78,7 +78,7 @@
         <article id="coverage-card" hidden>
           <div class="flex">
             <h2>Độ phủ doanh nghiệp Hà Nội</h2>
-            <a class="btn small" id="coverage-open" href="/?map=local&amp;companies=off&amp;layer=coverage">Xem toàn thành phố</a>
+            <a class="btn small" id="coverage-open" href="/?map={{ map_mode }}&amp;companies=off&amp;layer=coverage">Xem toàn thành phố</a>
           </div>
           <dl class="ledger" id="coverage-ledger"></dl>
           <p id="coverage-note" class="note"></p>

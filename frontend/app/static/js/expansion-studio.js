@@ -6,6 +6,7 @@
   const results = byId("market-results"), page = byId("market-page");
   const trigger = document.querySelector('[data-tab="expansion"]');
   const limit = 25;
+  const engine = document.querySelector(".studio").dataset.mapMode === "offline" ? "offline" : "local";
   let loading = false, ready = false, offset = 0, active;
   function coverage(c, tile) {
     if (!c) return;
@@ -19,6 +20,12 @@
     if (c.sync?.updated_at) {
       const time = new Date(c.sync.updated_at);
       if (!isNaN(time.getTime())) byId("coverage-note").append(element("span", " Lần đồng bộ PostGIS gần nhất lúc " + time.toLocaleString("vi-VN") + "."));
+    }
+    if (c.methods) {
+      const counts = c.methods;
+      byId("coverage-note").append(" Trong số mốc mới có " + format(counts.bracket || 0) +
+        " nội suy cùng bên, " + format(counts.corridor || 0) + " mốc đoạn đường và " +
+        format(counts.village || 0) + " mốc thôn/làng. Các mốc này không xác định số nhà.");
     }
     const show = (key, ward = "") => {
       form.reset();
@@ -36,6 +43,7 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.views.some(v=>v.key==="proximity")) byId("coverage-actions").append(choose("Mốc gần đúng","proximity"));
     if (c.review) {
       const a = c.review.actions;
       if (a.proposed) byId("coverage-actions").append(choose("OSM và Overture","consensus"));
@@ -83,7 +91,7 @@
           const tr=document.createElement("tr");
           tr.insertCell().textContent=w[k+"_rank"] || "—";
           const a=element("a",w.name);
-          a.href="/?map=local&companies=off&layer=outlet_"+k+"&ward="+encodeURIComponent(w.code);
+          a.href="/?map="+engine+"&companies=off&layer=outlet_"+k+"&ward="+encodeURIComponent(w.code);
           tr.insertCell().append(a);
           for (const n of [w.food,w.retail,w.business,w.food+w.retail+w.business]) tr.insertCell().textContent=format(n);
           return tr;
@@ -142,7 +150,7 @@
       else {
         const link = element("a","Xem bản đồ","btn small");
         // The internal view never starts an SDK session on navigation.
-        link.href = "/?" + new URLSearchParams({map:"local",companies:"off",layer:r.layer,market_id:r.id});
+        link.href = "/?" + new URLSearchParams({map:engine,companies:"off",layer:r.layer,market_id:r.id});
         cell.append(link);
       }
     }

@@ -130,6 +130,9 @@ def search(
     elif layer == "consensus":
         terms = ["layer='additional' AND method='consensus'"]
         args = []
+    elif layer == "proximity":
+        terms = ["layer='additional' AND method IN ('village','corridor','bracket')"]
+        args = []
     if term := fold(q):
         terms.append("instr(search,?)>0")
         args.append(term)
