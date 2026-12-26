@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["fmt"] = ui.fmt
 templates.env.globals.update(
+    local_htmx=(Path(__file__).parent / "static/vendor/htmx.org@2.0.4/htmx.min.js").is_file(),
     status_label=ui.status_label,
     confidence_tone=ui.confidence_tone,
     CATS=ui.CATS,
@@ -299,7 +300,12 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     ):
         raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
-    return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type"))
+    headers = {}
+    if r.status_code == 200 and path in {"regions", "pois", "roads"}:
+        headers["Cache-Control"] = "private, max-age=120"
+    return Response(
+        r.content, status_code=r.status_code, media_type=r.headers.get("content-type"), headers=headers
+    )
 
 
 READ_ROUTES = frozenset(
