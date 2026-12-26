@@ -48,6 +48,18 @@
         element("p","Kiểm tra ranh giới · "+format(q.records-q.unchecked-q.outside)+" hồ sơ trong hoặc trên ranh giới xã/phường đã gán · "+
         format(q.outside)+" ngoài ranh giới · "+format(q.unchecked)+" chưa kiểm tra. Đây là phép kiểm tra hình học, không xác minh số nhà.","cr-note"));
     }
+    if(c.partition && c.before && c.improved!=null){
+      const details=element("details","");
+      details.append(element("summary","Kiểm tra độ phủ và mốc được thay thế"));
+      const p=c.partition,m=c.methods;
+      details.append(element("p","Đợt đối chiếu bổ sung thêm "+format(p.mapped-c.before.mapped)+" hồ sơ. "+
+        format(c.improved)+" hồ sơ cũ được ưu tiên mốc khớp địa chỉ trong bán kính 100 m, vẫn chưa duyệt. "+
+        "Mốc dịch chuyển không chứng minh khoảng cách đến trụ sở thật."),
+        element("p","Còn "+format(p.searchable)+" hồ sơ có địa chỉ chưa gắn mốc, "+format(p.missing)+
+        " thiếu địa chỉ, "+format(p.review)+" cần duyệt và "+format(p.repeat)+" bản ghi lặp."),
+        element("p","Mốc ngõ, đoạn đường chính, cụm địa chỉ, dự án và thôn xóm chỉ dùng xem phân bố. Một số mốc dùng vị trí của địa điểm tham chiếu khác, không dùng để dẫn đường."));
+      byId("company-quality").append(details);
+    }
     if (c.methods) {
       const counts = c.methods;
       byId("coverage-note").append(" Trong số mốc mới có " + format(counts.bracket || 0) +
@@ -72,6 +84,7 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.improved) byId("coverage-actions").append(choose("Đã nâng cấp","improved"));
     if (c.quality) byId("coverage-actions").append(choose("Đã duyệt hoặc khớp địa chỉ","numbered"));
     if (c.views.some(v=>v.key==="approved")) byId("coverage-actions").append(choose("Đã duyệt","approved"));
     if (c.views.some(v=>v.key==="proximity")) byId("coverage-actions").append(choose("Mốc gần đúng","proximity"));
@@ -190,7 +203,7 @@
     results.replaceChildren(...(data.total ? [table] : []));
     results.scrollTop = 0;
     status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ" +
-      (data.layer === "approved" ? " · Đã duyệt tọa độ" :
+      (data.layer === "improved" ? " · Nâng cấp theo địa chỉ, chưa duyệt" : data.layer === "approved" ? " · Đã duyệt tọa độ" :
        data.layer === "numbered" ? " · Gồm địa chỉ khớp chưa duyệt" :
        data.layer === "coverage" || data.layer.startsWith("outlet") ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
     page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";

@@ -78,8 +78,8 @@ window.installExpansion = (state,bboxOf) => {
     const args = params();
     const group = args.get("layer");
     if (heat) heat.parentElement.hidden = !outlets(group);
-    const coverage = ["coverage","additional","refinement","consensus","proximity","approved","numbered"].includes(group);
-    byId("coverage-hint").hidden = !coverage || group === "approved";
+    const coverage = ["coverage","additional","refinement","consensus","proximity","approved","numbered","improved"].includes(group);
+    byId("coverage-hint").hidden = !coverage || group === "approved" ;
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
     status.textContent = "Đang tải điểm trong khung nhìn…";
@@ -156,7 +156,7 @@ window.installExpansion = (state,bboxOf) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus","proximity","approved","numbered"].includes(url.get("layer"));
+  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus","proximity","approved","numbered","improved"].includes(url.get("layer"));
   if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;

@@ -28,6 +28,7 @@ window.marketCatalogue = (() => {
       row.name && row.address, row.ward ? row.ward_name : "Chưa định vị theo địa giới 2025", price(row),
       row.area ? format(row.area) + " m²" : "",
       row.verified ? "Đã duyệt trong danh bạ gốc" : "Chưa xác minh" + (row.score != null ? " · Điểm " + format(row.score) : ""),
+      row.shift_m!=null && "Mốc cũ "+row.previous_method+" · dịch chuyển "+format(row.shift_m)+" m. Khoảng dịch chuyển không đo sai số thực tế.",
       row.reference_name && "Tên tại điểm tham khảo · " + row.reference_name,
       row.reference_address && "Địa chỉ nguồn · " + row.reference_address,
       row.group && row.group !== "base" && "Mã đối chiếu · " + row.source_id,
