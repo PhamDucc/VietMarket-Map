@@ -30,5 +30,5 @@ def compare_supply(row, rows):
         metrics=results,
         peers=len(peers),
         kind=kind,
-        prices=[dict(brand=b, item=n, amount=v) for _, b, n, v, _ in MENU],
+        prices=[dict(group=k, brand=b, item=n, amount=v, url=u) for k, b, n, v, u in MENU],
     )
