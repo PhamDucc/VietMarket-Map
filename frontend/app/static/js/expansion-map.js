@@ -6,6 +6,9 @@ window.installExpansion = (state) => {
   const byId = id => document.getElementById(id);
   const panel = byId("market-panel"), enabled = byId("market-enabled"), status = byId("market-status");
   const pins = byId("market-pins"), detail = byId("market-detail");
+  const heat = byId("outlet-heat");
+  const outlets = key => ["outlets","outlet_food","outlet_retail","outlet_business"].includes(key);
+  if (heat) heat.onchange = () => schedule();
   const svg = document.querySelector("#local-map svg");
   if (local && !svg) return;
   const url = new URLSearchParams(location.search);
@@ -31,6 +34,8 @@ window.installExpansion = (state) => {
       groups.get(key).push(item);
     }
     const fragment = document.createDocumentFragment();
+    const density = heat?.checked && outlets(input("layer").value);
+    const maxCount = Math.max(1,...data.clusters.map(c => c.count));
     for (const items of groups.values()) {
       const r = items[0], coords = [r.lon, r.lat];
       const pt = local ? new DOMPoint(...local.project(coords)).matrixTransform(transform) : sdk.project(coords);
@@ -38,6 +43,10 @@ window.installExpansion = (state) => {
       const cluster = r.count || items.length > 1;
       const button = element("button", cluster ? format(r.count || items.length) : "", cluster ? "market-count" : "market-dot");
       button.title = name;
+      if (density) {
+        button.classList.add("outlet-hot");
+        button.style.setProperty("--spread", (10 + 26 * Math.sqrt((r.count || items.length)/maxCount)) + "px");
+      }
       button.setAttribute("aria-label", name);
       button.style.left = (pt.x + (origin?.left || 0) - area.left) + "px";
       button.style.top = (pt.y + (origin?.top || 0) - area.top) + "px";
@@ -67,6 +76,7 @@ window.installExpansion = (state) => {
     if (!box) return;
     const args = params();
     const group = args.get("layer");
+    if (heat) heat.parentElement.hidden = !outlets(group);
     const coverage = ["coverage","additional","refinement","consensus"].includes(group);
     byId("coverage-hint").hidden = !coverage;
     byId("market-link").href = "/studio?" + args + "#expansion";
@@ -80,6 +90,7 @@ window.installExpansion = (state) => {
         if (signal.aborted) return;
         draw(data);
         status.textContent = format(data.points) + " bản ghi trong khung nhìn" +
+          (data.positions != null ? " · " + format(data.positions) + " vị trí" : "") +
           (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") +
           (coverage ? " · Tính theo mã hồ sơ." : ".");
       } catch (e) {
@@ -143,7 +154,7 @@ window.installExpansion = (state) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  const isView = ["coverage","additional","refinement","consensus"].includes(url.get("layer"));
+  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus"].includes(url.get("layer"));
   if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;
