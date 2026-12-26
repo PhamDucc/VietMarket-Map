@@ -1,6 +1,8 @@
 # VietMarket Map
 
-Bản nộp Anh/184–189 mặc định dùng **WeMap GL JS với nền dữ liệu nội bộ**. Lần dựng đầu cần mạng để cài thư viện. Sau khi dựng có thể ngắt Internet, mở [bản đồ](http://127.0.0.1:18080/) hoặc [8.634 hồ sơ kết hợp](http://127.0.0.1:18080/?map=offline&companies=off&layer=coverage). Chỉ dùng map=local khi cần dự phòng SVG.
+[Nhu cầu khách hàng](docs/customer-study.md) · [Studio](http://127.0.0.1:18080/studio#demand) · [Tọa độ đã duyệt](http://127.0.0.1:18080/?map=offline&companies=off&layer=approved)
+
+Bản nộp Anh/190–198 mặc định dùng **WeMap GL JS với nền dữ liệu nội bộ**. Lần dựng đầu cần mạng để cài thư viện. Sau khi dựng có thể ngắt Internet, mở [bản đồ](http://127.0.0.1:18080/) hoặc [8.634 hồ sơ kết hợp](http://127.0.0.1:18080/?map=offline&companies=off&layer=coverage). Chỉ dùng map=local khi cần dự phòng SVG.
 
 **Bản chấm Hà Nội** · [Khởi chạy với dữ liệu nội bộ](docs/submission.md) · [Demo](docs/user-guide.md) · [Nghiên cứu cà phê](docs/coffee-study.md) · [Mô hình kinh doanh](docs/business-model.md). Dùng cổng 18080 cho bản chấm, 8080 cho bản phát triển.
 
