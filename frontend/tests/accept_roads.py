@@ -18,7 +18,7 @@ def check(url: str, channel: str | None) -> None:
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url + "/") else r.abort())
             page.on("request", lambda r: calls.append(r.url) if "/api/v1/roads?" in r.url else None)
-            page.goto(url)
+            page.goto(url + "/?map=local&companies=all")
             page.wait_for_selector("#local-areas path", state="attached")
             page.wait_for_selector("#local-dots circle", state="attached")
             page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
@@ -29,7 +29,7 @@ def check(url: str, channel: str | None) -> None:
             page.wait_for_selector("#local-roads path.alley", state="attached")
             n = page.locator("#local-roads path").count()
             assert n == page.locator("#local-roads path.alley").count() and n <= 6000
-            assert all("bbox=" in u and "alley=true" in u for u in calls)
+            assert all("bbox=" in u and "alley=true" in u and "hanoi_only=true" in u for u in calls)
             page.fill("#roads-query", "khongcotenduongnaynhe")
             page.wait_for_function(
                 "()=>document.querySelector('#roads-status').innerText.includes('Không tìm')"

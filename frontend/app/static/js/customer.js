@@ -56,6 +56,19 @@ window.customerResearch = (() => {
       v.rows.forEach(row=>list.append(node("p",row.rank+". "+row.name+" · "+row.held+" điểm chuỗi")));
       details.append(list);test.append(details);
     } else test.append(node("p","Thiếu dữ liệu kiểm chứng."));
+    const chains=id("chains"), checks=data.chains?.rows||[];
+    chains.hidden=!checks.length;
+    chains.replaceChildren(node("summary","So sánh từng chuỗi với hai cách xếp đơn giản"));
+    chains.append(node("p","Mỗi lượt chỉ tách tên khớp một chuỗi, giữ các chuỗi còn lại. Đếm điểm của chuỗi đã tách trong 20% địa bàn dẫn đầu từng cách xếp. Cùng số địa bàn, ưu tiên mã nhỏ khi bằng điểm."));
+    const cases=node("div",null,"cr-list");
+    for(const r of checks){
+      const card=node("article");
+      card.append(node("strong",r.brand),node("p",r.sample+" điểm · top "+r.top+"/"+r.eligible+" địa bàn"),
+        bar("Mô hình",r.model,r.sample),bar("Dân/km²",r.density,r.sample),bar("Quán khác/km²",r.supply,r.sample));
+      cases.append(card);
+    }
+    const wins=checks.filter(r=>r.supply>Math.max(r.model,r.density)).length;
+    chains.append(node("p","Mật độ quán còn lại dẫn đầu ở "+wins+"/"+checks.length+" phép thử. Chỉ dùng phép so này khi tìm nơi tập trung chuỗi hiện hữu. Mật độ quán cao cũng có thể báo hiệu cạnh tranh mạnh."),cases,node("p","Các chuỗi có thể chọn cùng khu vực. Phép thử đo mức độ trùng vị trí, không đo lợi nhuận.","cr-note"));
     const sources=id("evidence");
     sources.replaceChildren(node("summary","Bằng chứng thứ cấp và cách áp dụng"));
     data.evidence.forEach(s=>{
@@ -64,10 +77,45 @@ window.customerResearch = (() => {
       sources.append(line);
     });
   }
+  function rankAreas(who,kind) {
+    const target=id("ranking"), scenarios=research?.scenarios;
+    const index=scenarios?.weights.indexOf(Number(id("weight").value));
+    const rows=scenarios?.groups[kind]?.[who.key];
+    if(!rows?.length || index<0) {
+      target.replaceChildren(node("p","Chưa đủ địa bàn tương đồng để tính hạng."));
+      return;
+    }
+    const ranked=[...rows].sort((a,b)=>a.ranks[index]-b.ranks[index]||a.code.localeCompare(b.code));
+    const selected=ranked.find(r=>r.code===detail.code);
+    const list=node("div",null,"cr-list");
+    target.replaceChildren(node("h4","Ưu tiên cho "+who.label.toLowerCase()+" · "+rows.length+" "+kind.toLowerCase()),
+      node("p",selected?selected.name+" đứng hạng "+selected.ranks[index]+"/"+rows.length+". So sánh với nhóm dẫn đầu.":"Địa bàn đang chọn thiếu tín hiệu, không xếp hạng. Các địa bàn có thể đối chiếu ở dưới."),list);
+    const cards=ranked.slice(0,3);
+    if(selected && !cards.includes(selected))cards.push(selected);
+    for(const r of cards){
+      const card=node("article",null,r===selected?"current":"");
+      const btn=node("button",r.ranks[index]+". "+r.name);
+      btn.type="button";
+      btn.onclick=()=>{
+        const ward=document.getElementById("coffee-ward");
+        ward.value=r.code;
+        ward.dispatchEvent(new Event("change"));
+        ward.focus();
+      };
+      const link=node("a","Xem điểm kinh doanh ↗");
+      link.href="/?"+new URLSearchParams({map:document.querySelector(".studio").dataset.mapMode==="offline"?"offline":"local",companies:"off",layer:"outlets",ward:r.code});
+      link.target="_blank";link.rel="noopener";
+      card.append(btn,node("p",format(r.scores[index])+"/100 · Dải hạng "+Math.min(...r.ranks)+"–"+Math.max(...r.ranks)),
+        node("p",format(r.access)+" điểm bổ trợ/km² · "+format(r.population)+" dân/km² · "+format(r.supply)+" quán/10.000 dân"),
+        node("p",format(r.uncertain)+"/"+format(r.count)+" bản ghi cần đối chiếu","cr-note"),link);
+      list.append(card);
+    }
+  }
   function draw(){
     if(!detail)return;
     const {personas,balance:b}=detail;
     const who=personas.find(p=>p.key===id("persona").value)||personas[0];
+    rankAreas(who,b.kind==="xã"?"Xã":"Phường");
     const a=b.metrics[who.key], c=b.metrics.count;
     const name={office:"văn phòng",education:"giáo dục",transit:"giao thông"}[who.key];
     const profile=id("profile");
@@ -85,17 +133,62 @@ window.customerResearch = (() => {
       node("strong",message),node("p","Giả thuyết theo POI. Mật độ điểm không đo số lượt khách.","cr-note"));
     const record=research?.validation?.rows.find(r=>r.code===detail.code);
     if(record)peer.append(node("p","Sau khi tách chuỗi · hạng "+record.rank+" · "+record.held+" điểm chuỗi."));
+    priceFit();
+  }
+  function priceFit(){
+    if(!detail)return;
     const cap=Number(id("budget").value);
-    const matched=b.prices.filter(p=>p.amount<=cap);
-    id("offer").textContent=matched.length+"/"+b.prices.length+" mức giá niêm yết không quá "+format(cap)+" đ. "+
-      [...new Set(matched.map(p=>p.brand))].join(" · ");
+    const group=id("drink").value;
+    const sample=detail.balance.prices.filter(p=>!group||p.group===group).sort((a,b)=>a.amount-b.amount);
+    const matched=sample.filter(p=>p.amount<=cap);
+    const next=sample[matched.length];
+    id("offer").textContent=matched.length+"/"+sample.length+" món mẫu không quá "+format(cap)+" đ. "+
+      (next?"Cần thêm "+format(next.amount-cap)+" đ để đạt mức giá kế tiếp. ":"")+
+      "Giá niêm yết của chuỗi, chưa tính khác biệt dung tích, kênh bán và phí giao hàng.";
+    const menu=id("menu");
+    menu.replaceChildren();
+    for(const p of sample){
+      const line=node("p");
+      line.append(source(p.brand+" · "+p.item,p.url),node("span"," · "+format(p.amount)+" đ · "+
+        (p.amount<=cap?"Trong ngân sách":"Vượt "+format(p.amount-cap)+" đ")));
+      menu.append(line);
+    }
+  }
+  let localRequest;
+  async function localContext(code,signal){
+    const line=id("local");
+    line.textContent="Đang đối chiếu các lớp bản đồ…";
+    const calls=["roads","roads&alley=true","pois","expansion&layer=coverage","expansion&layer=numbered"];
+    const counts=await Promise.all(calls.map(async path=>{
+      const [route,...filters]=path.split("&");
+      try{
+        const res=await fetch("/api/v1/"+route+"?"+["limit=1","ward="+encodeURIComponent(code),...filters].join("&"),{signal});
+        if(!res.ok)return null;
+        return (await res.json()).total;
+      }catch{return null;}
+    }));
+    if(signal.aborted)return;
+    const [roads,alleys,pois,sites,matched]=counts.map(format);
+    const link=node("a","Xem hồ sơ có mốc trên bản đồ ↗");
+    link.href="/?"+new URLSearchParams({map:document.querySelector(".studio").dataset.mapMode==="offline"?"offline":"local",companies:"off",layer:"coverage",ward:code});
+    link.target="_blank";link.rel="noopener";
+    line.replaceChildren(node("strong","Lớp bản đồ · "+code),node("br"),
+      node("span",roads+" đoạn đường giao địa bàn, gồm "+alleys+" đoạn ngõ/ngách · "+pois+" POI · "+sites+" hồ sơ có mốc, gồm "+matched+" đã duyệt hoặc khớp địa chỉ. "),
+      link,node("br"),node("span","Các đoạn qua ranh giới có thể xuất hiện ở hai địa bàn. Số đoạn không đo lưu lượng.","cr-note"));
   }
   function select(data,code){
+    localRequest?.abort();
     detail=data?.balance && data?.personas?.length ? {...data,code}:null;
     id("root").hidden=!detail;
+    if(detail){
+      localRequest=new AbortController();
+      localContext(code,localRequest.signal);
+    }
     draw();
   }
+  id("weight").onchange=draw;
   id("persona").onchange=draw;
-  id("budget").oninput=draw;
+  id("budget").oninput=priceFit;
+  id("drink").onchange=priceFit;
   return {overview, select};
 })();

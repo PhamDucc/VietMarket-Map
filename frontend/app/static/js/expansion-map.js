@@ -1,5 +1,5 @@
 "use strict";
-window.installExpansion = (state) => {
+window.installExpansion = (state,bboxOf) => {
   const local = state.local, sdk = state.map;
   if (!local && !sdk) return;
   const {get, params, bind, form, input, element, format, describe, label} = window.marketCatalogue;
@@ -78,7 +78,7 @@ window.installExpansion = (state) => {
     const args = params();
     const group = args.get("layer");
     if (heat) heat.parentElement.hidden = !outlets(group);
-    const coverage = ["coverage","additional","refinement","consensus","proximity","approved"].includes(group);
+    const coverage = ["coverage","additional","refinement","consensus","proximity","approved","numbered"].includes(group);
     byId("coverage-hint").hidden = !coverage || group === "approved";
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
@@ -137,8 +137,9 @@ window.installExpansion = (state) => {
       }
       if (local) local.fit(code);
       else {
-        const area = state.areas?.features.find(f => f.properties.geo_code === code);
-        sdk.easeTo({center: area ? [area.properties.lng,area.properties.lat] : [105.8,21], zoom:area ? 13 : 9});
+        const features=state.areas?.features.filter(f=>!code || f.properties.geo_code===code);
+        const bounds=features?.length && bboxOf({features});
+        if(bounds)sdk.fitBounds([[bounds[0],bounds[1]],[bounds[2],bounds[3]]],{padding:36,duration:0});
       }
     }
     schedule();
@@ -155,7 +156,7 @@ window.installExpansion = (state) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus","proximity","approved"].includes(url.get("layer"));
+  const isView = outlets(url.get("layer")) || ["coverage","additional","refinement","consensus","proximity","approved","numbered"].includes(url.get("layer"));
   if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;
@@ -166,7 +167,7 @@ window.installExpansion = (state) => {
     }
     if (!focused) {
       enabled.checked = true;
-      if (outlets(input("layer").value) && input("ward").value) return refresh(true);
+      if (isView && input("ward").value) return refresh(true);
       schedule();
       return;
     }

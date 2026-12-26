@@ -841,7 +841,7 @@
       const result = {type: "FeatureCollection", features: []};
       let page;
       do {
-        page = await getJSON("/pois?limit=8000&offset=" + result.features.length);
+        page = await getJSON("/pois?limit=8000&hanoi_only=true&offset=" + result.features.length);
         if (page.has_more && !page.features.length) throw new Error("Thiếu trang dữ liệu POI");
         result.features.push(...page.features);
       } while (page.has_more);
@@ -912,7 +912,7 @@
   bindControls();
   bindSites();
   initMap();
-  window.installExpansion?.(state);
+  window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
   renderDrawButtons();

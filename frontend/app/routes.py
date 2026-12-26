@@ -138,6 +138,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "consensus",
         "proximity",
         "approved",
+        "numbered",
         "refinement",
         "business",
         "address",

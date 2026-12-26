@@ -64,17 +64,29 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             )
             print("SDK:", page.inner_text("#roads-status"), flush=True)
             capture("streets")
+            assert (
+                page.evaluate(
+                    """async()=> (await (await fetch('/api/v1/pois?limit=1&hanoi_only=true')).json()).total"""
+                )
+                == 14723
+            )
             page.check("input[name=cat][value=cafe]")
             page.wait_for_function("()=>sdkMap.queryRenderedFeatures({layers:['pois-circle']}).length>0")
             assert page.is_enabled("#draw-start")
-            for key in ("coverage", "proximity", "approved", "outlets"):
+            for key in ("coverage", "proximity", "approved", "numbered", "outlets"):
                 page.goto(origin + "/?companies=off&layer=" + key)
                 page.wait_for_function(
                     "()=>window.sdkMap?.getLayer('areas-fill') && document.querySelector('#market-pins button')"
                 )
                 page.wait_for_timeout(1600)
                 print(key, page.text_content("#market-status"), flush=True)
-                expected = {"coverage": "8.634", "proximity": "249", "approved": "51", "outlets": "67.599"}
+                expected = {
+                    "coverage": "8.634",
+                    "proximity": "249",
+                    "approved": "51",
+                    "numbered": "1.676",
+                    "outlets": "67.599",
+                }
                 page.wait_for_function(
                     "n=>document.querySelector('#market-status').textContent.includes(n+' bản ghi')",
                     arg=expected[key],
@@ -89,6 +101,11 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             page.wait_for_function(
                 "()=>window.sdkMap?.getLayer('areas-fill') && document.querySelector('#market-pins button')"
             )
+            page.goto(origin + "/?map=offline&companies=off&layer=coverage&ward=00166")
+            page.wait_for_function(
+                "()=>document.querySelector('#market-status').textContent.includes('506 bản ghi')"
+            )
+            page.wait_for_function("()=>window.sdkMap?.getZoom()>11")
             assert not errors, errors
             print("Offline SDK, SVG, POI, roads, controls and expanded layers OK; no external requests.")
         finally:

@@ -53,8 +53,17 @@ def layer(
     offset: int,
     *,
     alley: bool = False,
+    hanoi_only: bool = False,
 ) -> dict[str, Any]:
-    terms, args = filters(bbox, ward, q)
+    terms, args = filters(bbox, None if hanoi_only else ward, q)
+    if hanoi_only:
+        # Keep whole intersecting lines. Boundary-crossing roads must retain connectivity.
+        code_clause = " AND a.geo_code=%s" if ward else ""
+        terms.append(f"""EXISTS(SELECT FROM admin_units a WHERE a.level='xa_phuong'
+            AND a.geography_version='VN-2025' AND a.parent_code='01'{code_clause}
+            AND ST_Intersects(a.geom,t.geom))""")
+        if ward:
+            args.append(ward)
     if kind == "roads":
         # Preserve diacritics here: Ngô Quyền is a street, not a named ngõ.
         is_alley = """(coalesce(t.service='alley',false) OR

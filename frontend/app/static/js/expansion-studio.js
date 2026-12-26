@@ -38,6 +38,16 @@
       quality.append(element("p", (100*c.display/c.active).toLocaleString("vi-VN",{maximumFractionDigits:2})+
         "% hồ sơ có mốc hiển thị. Chỉ "+format(c.verified)+" hồ sơ đã duyệt tọa độ. Các mốc khác dùng để xem phân bố, không dùng để dẫn đường đến số nhà."));
     }
+    if (c.quality) {
+      const q=c.quality;
+      byId("company-quality").append(
+        element("p",format(q.records)+" hồ sơ dùng chung "+format(q.positions)+" vị trí. Trong số đó, "+
+        format(q.approved)+" hồ sơ đã duyệt nằm tại "+format(q.approved_positions)+" vị trí."),
+        element("p","Đã duyệt hoặc khớp địa chỉ · "+format(q.numbered)+" hồ sơ tại "+format(q.numbered_positions)+
+        " vị trí. Khớp địa chỉ chưa xác nhận doanh nghiệp hoạt động tại đó."),
+        element("p","Kiểm tra ranh giới · "+format(q.records-q.unchecked-q.outside)+" hồ sơ trong hoặc trên ranh giới xã/phường đã gán · "+
+        format(q.outside)+" ngoài ranh giới · "+format(q.unchecked)+" chưa kiểm tra. Đây là phép kiểm tra hình học, không xác minh số nhà.","cr-note"));
+    }
     if (c.methods) {
       const counts = c.methods;
       byId("coverage-note").append(" Trong số mốc mới có " + format(counts.bracket || 0) +
@@ -60,6 +70,7 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.quality) byId("coverage-actions").append(choose("Đã duyệt hoặc khớp địa chỉ","numbered"));
     if (c.views.some(v=>v.key==="approved")) byId("coverage-actions").append(choose("Đã duyệt","approved"));
     if (c.views.some(v=>v.key==="proximity")) byId("coverage-actions").append(choose("Mốc gần đúng","proximity"));
     if (c.review) {
@@ -77,6 +88,8 @@
       tr.insertCell().textContent = format(w.before);
       tr.insertCell().textContent = "+" + format(w.added);
       tr.insertCell().textContent = format(w.before+w.added);
+      const row=c.quality?.wards[w.code];
+      for(const key of ["positions","numbered","approved"]) tr.insertCell().textContent=row?format(row[key]):"—";
     }
   }
   function fillSummary(data) {
@@ -176,6 +189,7 @@
     results.scrollTop = 0;
     status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ" +
       (data.layer === "approved" ? " · Đã duyệt tọa độ" :
+       data.layer === "numbered" ? " · Gồm địa chỉ khớp chưa duyệt" :
        data.layer === "coverage" || data.layer.startsWith("outlet") ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
     page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";
     prev.disabled = !offset;

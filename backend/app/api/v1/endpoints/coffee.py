@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.services.coffee_cache import snapshot
 from app.services.coffee_pdf import pdf
+from pipelines.chain_benchmark import benchmark as chain_check
 from pipelines.coffee_anchors import matches
 from pipelines.coffee_gap import gap
 from pipelines.coffee_prices import benchmark
@@ -9,6 +10,7 @@ from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
 from pipelines.customer_balance import compare_supply
+from pipelines.customer_choices import choices
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
 from pipelines.customer_reviews import reviews
@@ -28,7 +30,11 @@ def study():
         stability=data["stability"],
         comparison=compare(data["stability"]),
         research=dict(
-            evidence=evidence(), reviews=reviews(), validation=validate(data["wards"], data["points"])
+            scenarios=choices(data["wards"]),
+            chains=chain_check(data["wards"], data["points"]),
+            evidence=evidence(),
+            reviews=reviews(),
+            validation=validate(data["wards"], data["points"]),
         ),
     )
 
