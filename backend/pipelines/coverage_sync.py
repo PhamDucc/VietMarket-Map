@@ -162,6 +162,20 @@ def watch(stop: Event) -> None:
                 LOG.info("Published PostGIS coverage snapshot")
         except Exception as exc:
             LOG.warning("Coverage refresh skipped (%s); keeping last snapshot", type(exc).__name__)
+        try:
+            from pipelines.coffee_sync import FILES, build
+
+            if (
+                not stop.is_set()
+                and (DATA_DIR / "processed/coffee.json").is_file()
+                and all((DATA_DIR / p).is_file() for p in FILES)
+            ):
+                from pipelines.coffee_refresh import refresh_outlets
+
+                refresh_outlets(DATA_DIR)
+                build()
+        except Exception as exc:
+            LOG.warning("Coffee update skipped (%s)", type(exc).__name__)
 
 
 @contextmanager
