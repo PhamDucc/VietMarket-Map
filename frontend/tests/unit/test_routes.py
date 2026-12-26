@@ -93,6 +93,24 @@ def client() -> Iterator[TestClient]:
     yield from _client(fake_backend)
 
 
+def test_market_expansion_proxy_and_filters(client):
+    for url in ("/?map=local", "/studio"):
+        html = client.get(url).text
+        assert 'id="market-filters"' in html and "expansion.js" in html
+    assert client.get("/api/v1/expansion/private").status_code == 404
+
+
+def test_market_expansion_read_only_routes():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"path": request.url.path, "ward": request.url.params.get("ward")})
+
+    for c in _client(handler):
+        response = c.get("/api/v1/expansion?ward=00166")
+        assert response.json() == {"path": "/api/v1/expansion", "ward": "00166"}
+        assert c.get("/api/v1/expansion/summary").json()["path"] == "/api/v1/expansion/summary"
+        assert c.post("/api/v1/expansion", json={}).status_code in (404, 405)
+
+
 @pytest.fixture
 def down() -> Iterator[TestClient]:
     yield from _client(down_backend)
