@@ -1,6 +1,21 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản hiện hành · Anh/138–143
+## Bản hiện hành · Anh/144–155
+
+Lấy mã trên main, giải nén **VietMarket-Ha-Noi-Anh144-155.zip** rồi sao lưu tệp cũ và chép bốn tệp trong `data/processed/` vào dự án. Giữ nguyên PostGIS và cấu hình cục bộ. Không đưa ZIP hoặc dữ liệu lên Git. Dùng `docker compose up -d --build` nếu đang chạy Compose. Không cần khóa khi dùng liên kết bản đồ nội bộ.
+
+1. [Mở lớp tất cả điểm kinh doanh](http://127.0.0.1:8080/?map=local&companies=off&layer=outlets). Giữ lớp danh bạ riêng ở trạng thái tắt. Toàn Hà Nội có 67.599 bản ghi tại 61.452 cặp tọa độ phân biệt. Cụm hiển thị số bản ghi. Phóng to rồi chọn điểm để xem nguồn và các cơ sở cùng vị trí.
+2. Chọn một ngành và bật **Bản đồ nhiệt** để so sánh vùng tập trung trong khung nhìn. Vùng màu biểu diễn số bản ghi mỗi cụm tương đối với cụm đông nhất trong khung hiện tại. So sánh ở cùng mức thu phóng. Đây là chỉ báo trực quan, chưa chuẩn hóa theo km².
+3. [Xem bảng so sánh](http://127.0.0.1:8080/studio#expansion). Mở bảng 126 địa bàn, chọn ngành rồi bấm tên xã hoặc phường. Hạng cạnh tranh dựa vào số lượng quan sát gồm 18.310 điểm ăn uống, 28.345 điểm bán lẻ và tiện ích, 20.944 hồ sơ danh bạ và dịch vụ. Chưa đo doanh thu hoặc xác nhận các cơ sở còn hoạt động.
+4. API `GET /api/v1/expansion/summary` có `outlets`. Tra cứu tại `GET /api/v1/expansion?layer=outlets`. Thay bằng `outlet_food`, `outlet_retail` hoặc `outlet_business` để lọc ngành. Tổng số vị trí từng ngành có thể chồng lấn. Đọc `positions` cho số vị trí chung.
+
+**Đối chiếu nguồn** gồm 8.385 mốc danh bạ và 59.904 dòng dịch vụ, ăn uống, bán lẻ. Đã gom 690 dòng lặp khi hiển thị. Bảng `aliases` lưu mã gốc và mã đại diện. Với hai dòng danh bạ, phải trùng tên, địa chỉ, tọa độ và trường mã đăng ký, có thể cùng thiếu mã. Không gộp hai dòng đã xác minh. Nhãn loại hình suy từ tên và nguồn. Danh bạ gốc giữ nguyên 8.385 mốc, trong đó 51 đã duyệt. 8 ứng viên trong bảng `suggestions` mới khớp tên và địa bàn, chưa tính là địa chỉ xác minh của 11.083 hồ sơ thiếu mốc riêng.
+
+**Cập nhật** tệp `outlets.sqlite` là bản chụp riêng. Sau khi thay nguồn hoặc đồng bộ danh bạ, trên máy có đủ dữ liệu gốc chạy `python -m pipelines.outlet_index` từ backend rồi `python -m tests.accept_outlets`. Cần giữ CSV danh bạ và địa giới lịch sử đúng phiên bản để tái tạo bước so mã và gợi ý. Nếu máy chỉ có ZIP, dùng tệp đã đóng gói. Xem hướng dẫn các lớp cũ bên dưới.
+
+Trong 690 dòng gộp, có **102** trường hợp trùng mã đăng ký và **588** trường hợp trùng hoàn toàn tên, địa chỉ và tọa độ nhưng cùng thiếu mã đăng ký. Cột `basis` phân biệt `registration` với `display_only`. Nhóm thứ hai chỉ gộp nhãn trên bản đồ, chưa kết luận trùng pháp nhân. Không có cặp chéo nguồn nào vượt đủ điều kiện gộp trong đợt này. Các điểm khác tên nhưng cùng vị trí vẫn giữ riêng. Tệp `bao_cao/goi_y_8.csv` có các mã để đối chiếu thủ công, chưa đưa vào lớp đã duyệt.
+
+## Bản trước · Anh/138–143
 
 Lấy mã trên `main` và gói nội bộ **VietMarket-Ha-Noi-Anh138-143.zip**. Sao lưu tệp trùng tên rồi chép ba tệp trong thư mục `data/processed/` của ZIP vào đúng thư mục trong dự án. Giữ nguyên cơ sở dữ liệu PostGIS hiện có. Nếu dùng Docker Compose, chạy `docker compose up -d --build` ở thư mục gốc. Gói dữ liệu dành cho nhóm, không đưa lên Git. Các số liệu từ Anh/137 trở về trước ở dưới chỉ dùng để đối chiếu lịch sử.
 

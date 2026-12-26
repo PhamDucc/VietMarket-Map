@@ -48,6 +48,22 @@
         <h2>Thị trường mở rộng</h2>
         <p class="note">Dữ liệu tham khảo từ hai đợt thu thập ngày 26/12/2026. Bộ lọc và kết quả ở đây độc lập với điểm OSM và báo cáo Tổng quan.</p>
         <dl class="ledger" id="market-summary"></dl>
+        <article id="outlet-board" hidden>
+          <h2>Điểm kinh doanh Hà Nội</h2>
+          <dl id="outlet-ledger" class="ledger"></dl>
+          <p class="note" id="outlet-note"></p>
+          <div class="flex">
+            <a class="btn small" href="/?map=local&amp;companies=off&amp;layer=outlets">Xem tất cả trên bản đồ</a>
+            <label>So sánh theo ngành
+              <select class="input" id="outlet-sector"><option value="food">Ăn uống</option><option value="retail">Bán lẻ và tiện ích</option><option value="business">Danh bạ và dịch vụ</option></select>
+            </label>
+          </div>
+          <p id="outlet-top"></p>
+          <details><summary>Áp lực cạnh tranh theo xã, phường</summary>
+            <p class="note">Hạng 1 có nhiều điểm nhất trong ngành đã chọn. Đồng hạng khi bằng nhau. Dấu — là chưa ghi nhận điểm. Số lượng chưa điều chỉnh theo diện tích hay dân số.</p>
+            <div class="scroll"><table><thead><tr><th>Hạng</th><th>Địa bàn</th><th>Ăn uống</th><th>Bán lẻ</th><th>Danh bạ và dịch vụ</th><th>Tổng</th></tr></thead><tbody id="outlet-rows"></tbody></table></div>
+          </details>
+        </article>
         <article id="alley-card" hidden>
           <details>
             <summary id="alley-title">Đối chiếu ngõ ngách</summary>

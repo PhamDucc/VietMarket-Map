@@ -35,6 +35,9 @@
 #coverage-card .ledger { margin: 10px 0; }
 #coverage-card .flex { flex-wrap: wrap; gap: 10px; }
 #coverage-note { line-height: 1.55; margin-bottom: 10px; }
+#market-pins .outlet-hot { background:#852a15; color:white; box-shadow:0 0 9px 4px #fb552eaa,0 0 16px var(--spread) #ffb11f47; }
+#outlet-board summary { cursor:pointer; font-weight:600; }
+#outlet-board select { max-width:100%; }
 #coverage-wards summary { cursor: pointer; font-weight: 600; }
 #coverage-wards .scroll { max-height: 290px; margin-top: 12px; }
 #coverage-wards td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
