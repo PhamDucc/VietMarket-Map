@@ -1,0 +1,68 @@
+name: vietmarket-submit
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_USER: vmm
+      POSTGRES_DB: hanoi_submission
+      POSTGRES_PASSWORD_FILE: /run/private/password
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        umask 077
+        test -s /run/private/password || head -c 32 /dev/urandom | base64 > /run/private/password
+        umask 022
+        exec docker-entrypoint.sh "$$@"
+      - --
+    volumes:
+      - city:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+      - private:/run/private
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/run/postgresql/.s.PGSQL.5432 && pg_isready -U vmm -d hanoi_submission && test \"$$(cat /proc/1/comm)\" = postgres"]
+      interval: 4s
+      timeout: 5s
+      retries: 60
+  backend:
+    build: ./backend
+    command: ["python", "-m", "pipelines.submission"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - socket:/var/run/postgresql
+      - ./data/raw:/data/raw:ro
+      - ./data/exports:/data/exports:ro
+      - ./data/processed:/snapshot:ro
+    environment:
+      DATA_DIR: /data
+      DATABASE_URL: postgresql://vmm@/hanoi_submission?host=/var/run/postgresql
+      COVERAGE_AUTO_SYNC: "0"
+      WEMAP_BACKEND_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8000/health',timeout=4)"]
+      interval: 10s
+      start_period: 20m
+      timeout: 7s
+      retries: 6
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:18080:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8080/health',timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+    environment:
+      BACKEND_URL: http://backend:8000
+      WEMAP_ACCESS_TOKEN: ""
+volumes:
+  city:
+  socket:
+  private:

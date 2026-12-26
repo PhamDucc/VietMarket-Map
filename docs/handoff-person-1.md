@@ -1,6 +1,12 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Bản hiện hành · Anh/156–178
+## Bản nộp · Anh/179–182
+
+Giải nén VietMarket-Hanoi.zip riêng rồi theo [hướng dẫn bản nộp](submission.md). Mở [bản đồ](http://127.0.0.1:18080/?map=local) và [Studio](http://127.0.0.1:18080/studio#demand). Không cần thay cơ sở dữ liệu phát triển. Gói ZIP có HTMX cục bộ đã kiểm tra SRI. API bản đồ nén gzip, trình duyệt được phép nhớ ranh giới, POI và đường trong 120 giây. Sau khi đổi dữ liệu phát triển hãy tải lại bỏ qua bộ nhớ đệm.
+
+Kiểm tra tìm Cầu Giấy khi ngắt Internet sau bước build, mở ngõ, bật tắt lớp công ty, chuyển sang Studio, lọc lưới và xuất PDF. Giữ cảnh báo kiểm chứng ngay cạnh lưới. SDK thật với nền trực tuyến vẫn cần xác nhận quyền sau lỗi 403. [Kịch bản](user-guide.md).
+
+## Bản phát triển trước đó · Anh/156–178
 
 Lấy mã trên main và gói nội bộ **VietMarket-Ha-Noi-Anh156-178.zip**. Sao lưu các tệp đang dùng rồi chép năm tệp trong `data/processed/` của ZIP vào dự án. Giữ nguyên PostGIS và cấu hình riêng. Khi chạy Compose, dùng `docker compose up -d --build`. Không đưa dữ liệu hoặc khóa lên Git.
 

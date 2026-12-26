@@ -1,5 +1,7 @@
 # VietMarket Map
 
+**Bản chấm Hà Nội** · [Khởi chạy với dữ liệu nội bộ](docs/submission.md) · [Demo](docs/user-guide.md) · [Nghiên cứu cà phê](docs/coffee-study.md) · [Mô hình kinh doanh](docs/business-model.md). Dùng cổng 18080 cho bản chấm, 8080 cho bản phát triển.
+
 [![CI](https://github.com/PhamDucc/VietMarket-Map/actions/workflows/ci.yml/badge.svg)](https://github.com/PhamDucc/VietMarket-Map/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![PostGIS 16-3.4](https://img.shields.io/badge/PostGIS-16--3.4-336791)

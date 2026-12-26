@@ -9,12 +9,26 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.types import Receive, Scope, Send
 
 from app.api_client import BackendError, close_api
 from app.config import get_settings
 from app.routes import router
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+
+class CompressData(GZipMiddleware):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if (
+            scope["type"] == "http"
+            and scope["path"].startswith("/api/v1/")
+            and scope["path"] not in {"/api/v1/coffee/report.pdf", "/api/v1/studio/report"}
+        ):
+            await super().__call__(scope, receive, send)
+        else:
+            await self.app(scope, receive, send)
 
 
 @asynccontextmanager
@@ -29,6 +43,7 @@ def create_app() -> FastAPI:
     )
     app = FastAPI(title="VietMarket Map", version="0.4.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.add_middleware(CompressData, minimum_size=2048, compresslevel=3)
     app.include_router(router)
 
     @app.exception_handler(BackendError)
