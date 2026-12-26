@@ -18,4 +18,6 @@ def test_shared_locations():
     for change in [dict(name="A khác"), dict(ward="02"), dict(address="6 Phố A Hà Nội"), dict(lat=21.1)]:
         assert not same(a, {**b, **change})
     assert not same(dict(a, layer="base"), dict(b, layer="additional"))
+    assert same(dict(a, layer="base", registration=""), dict(a, layer="base", registration=""))
+    assert not same(dict(a, layer="base", registration="01"), dict(a, layer="base", registration="02"))
     assert dedup([a, b])[1] == [("b", "a")]

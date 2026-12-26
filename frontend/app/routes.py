@@ -109,6 +109,10 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     if layer in {
         "additional",
         "coverage",
+        "outlets",
+        "outlet_food",
+        "outlet_retail",
+        "outlet_business",
         "consensus",
         "refinement",
         "business",

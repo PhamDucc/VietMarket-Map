@@ -1,4 +1,4 @@
-"""Never collapse two register sites or infer identity from shared coordinates alone."""
+"""Group identical register observations for display only, keeping every original ID."""
 
 import re
 from collections import defaultdict
@@ -16,7 +16,14 @@ def same(a: Row, b: Row) -> bool:
     if not a["ward"] or a["ward"] != b["ward"]:
         return False
     if a["layer"] in ("base", "additional") and b["layer"] in ("base", "additional"):
-        return False
+        return (
+            "registration" in a
+            and "registration" in b
+            and a["registration"] == b["registration"]
+            and bool(a["address"])
+            and not (a.get("verified") and b.get("verified"))
+            and all(a[k] == b[k] for k in ("name", "address", "lon", "lat"))
+        )
     if {a["layer"], b["layer"]} == {"food", "retail"}:
         return False
     name = clean(a["name"])

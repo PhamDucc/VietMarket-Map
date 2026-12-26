@@ -13,13 +13,21 @@ from app.services.expansion import INDEX, LAYERS, fold
 from app.services.pois import BadRequest, parse_bbox
 
 router = APIRouter(prefix="/expansion", tags=["expansion"])
+OUTLETS = {
+    "outlets": "Tất cả điểm kinh doanh",
+    "outlet_food": "Điểm gộp · Ăn uống",
+    "outlet_retail": "Điểm gộp · Bán lẻ và tiện ích",
+    "outlet_business": "Điểm gộp · Danh bạ và dịch vụ",
+}
 FIELDS = """id,batch,layer,category,subtype,name,address,ward,ward_name,lon,lat,score,
 confidence,method,source,license,observed,unit,price,upper_price,area,accuracy,source_id,verified"""
 
 
 @contextmanager
-def catalogue(coverage: bool = False) -> Iterator[sqlite3.Connection]:
+def catalogue(coverage: bool = False, outlets: bool = False) -> Iterator[sqlite3.Connection]:
     path = COVERAGE_INDEX if coverage else INDEX
+    if outlets:
+        path = INDEX.with_name("outlets.sqlite")
     if not path.is_file():
         raise HTTPException(503, "Chưa nạp các gói dữ liệu thị trường.")
     try:
@@ -53,6 +61,21 @@ def summary() -> dict[str, Any]:
                             payload["coverage"] = coverage
             except (HTTPException, ValueError, AttributeError, TypeError):
                 payload["coverage_error"] = True
+        if INDEX.with_name("outlets.sqlite").exists():
+            try:
+                with catalogue(outlets=True) as combined:
+                    obj = json.loads(combined.execute("select payload from stats").fetchone()[0])
+                    obj["views"] = [
+                        dict(
+                            key=k,
+                            label=v,
+                            points=obj["total"] if k == "outlets" else obj["sectors"].get(k[7:], 0),
+                        )
+                        for k, v in OUTLETS.items()
+                    ]
+                    payload["outlets"] = obj
+            except (ValueError, TypeError, KeyError, HTTPException):
+                payload["outlet_error"] = True
         audit = INDEX.with_name("alley_audit.json")
         if audit.is_file():
             try:
@@ -88,7 +111,8 @@ def search(
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
     offline = layer in VIEWS
-    if layer not in LAYERS and not offline:
+    outlets = layer in OUTLETS
+    if layer not in LAYERS and not offline and not outlets:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
     if layer == "economy" and (ward or min_score or bbox):
         raise HTTPException(422, "Chỉ tiêu thành phố không phân bổ theo phường, tọa độ hay điểm tin cậy.")
@@ -98,7 +122,9 @@ def search(
         raise HTTPException(422, str(exc)) from exc
     terms = ["layer=?"]
     args: list[Any] = [layer]
-    if layer == "coverage":
+    if outlets:
+        terms, args = (["1=1"], []) if layer == "outlets" else (["sector=?"], [layer[7:]])
+    elif layer == "coverage":
         terms = ["layer IN ('base','additional')"]
         args = []
     elif layer == "consensus":
@@ -116,11 +142,15 @@ def search(
         terms.append("lon BETWEEN ? AND ? AND lat BETWEEN ? AND ?")
         args.extend([w, e, s, n])
     where = " AND ".join(terms)
-    with catalogue(offline) as db:
+    with catalogue(offline, outlets) as db:
         total, points = db.execute(f"SELECT count(*),count(lon) FROM records WHERE {where}", args).fetchone()
         result: dict[str, Any] = dict(
             total=total, points=points, layer=layer, clusters=[], items=[], has_more=False
         )
+        if outlets:
+            result["positions"] = db.execute(
+                f"SELECT count(*) FROM (SELECT DISTINCT lon,lat FROM records WHERE {where})", args
+            ).fetchone()[0]
         if bounds and total > 300:
             result["clusters"] = clusters(db, where, args, bounds)
             return result
@@ -134,12 +164,19 @@ def search(
             else FIELDS
         )
         order = "score DESC,id" if offline else "id"
+        if outlets:
+            fields = "id,batch,layer,category,subtype,name,address,ward,ward_name,lon,lat,score,method,source,license,observed,source_id,verified,sector"
         sql = f"SELECT {fields} FROM records WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?"
         for row in db.execute(sql, [*args, limit, offset]):
             item = dict(row)
             item["verified"] = bool(
-                offline and row["layer"] == "base" and row["method"] == "V" and row["verified"] == 1
+                (offline or outlets)
+                and row["layer"] == "base"
+                and row["method"] == "V"
+                and row["verified"] == 1
             )
+            if outlets:
+                item.update(layer=layer, group=row["layer"])
             if offline:
                 item.update(layer=layer, group=row["layer"], site_id=row["id"])
             result["items"].append(item)

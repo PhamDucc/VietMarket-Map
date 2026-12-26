@@ -47,7 +47,7 @@ window.marketCatalogue = (() => {
   }
   function bind(data, map) {
     const url = new URLSearchParams(location.search);
-    const layers = [...data.layers, ...(data.coverage?.views || [])].filter(l => !map || l.points > 0);
+    const layers = [...(data.outlets?.views || []), ...data.layers, ...(data.coverage?.views || [])].filter(l => !map || l.points > 0);
     input("layer").replaceChildren(...layers.map(l => new Option(l.label, l.key)));
     if (layers.some(l => l.key === "business")) input("layer").value = "business";
     for (const [code, name] of data.wards) input("ward").add(new Option(name, code));
