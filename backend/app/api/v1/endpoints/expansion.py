@@ -58,6 +58,16 @@ def summary() -> dict[str, Any]:
                     if raw:
                         coverage = json.loads(raw[0])
                         if coverage.get("version") == 1:
+                            if "verified" in coverage and isinstance(coverage.get("views"), list):
+                                count = coverage["verified"]
+                                coverage["views"].append(
+                                    dict(
+                                        key="approved",
+                                        label="Doanh nghiệp đã duyệt tọa độ",
+                                        total=count,
+                                        points=count,
+                                    )
+                                )
                             payload["coverage"] = coverage
             except (HTTPException, ValueError, AttributeError, TypeError):
                 payload["coverage_error"] = True
@@ -110,7 +120,7 @@ def search(
     offset: int = Query(0, ge=0, le=200000),
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
-    offline = layer in VIEWS
+    offline = layer in VIEWS or layer == "approved"
     outlets = layer in OUTLETS
     if layer not in LAYERS and not offline and not outlets:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
@@ -124,6 +134,9 @@ def search(
     args: list[Any] = [layer]
     if outlets:
         terms, args = (["1=1"], []) if layer == "outlets" else (["sector=?"], [layer[7:]])
+    elif layer == "approved":
+        terms = ["layer='base' AND method='V' AND verified=1"]
+        args = []
     elif layer == "coverage":
         terms = ["layer IN ('base','additional')"]
         args = []

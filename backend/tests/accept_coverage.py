@@ -38,6 +38,7 @@ def main() -> None:
         assert sum(i["count"] for i in points["clusters"]) + len(points["items"]) == view["total"]
         results[key] = {i["site_id"]: i for i in data}
     all_sites = results["coverage"]
+    assert results["approved"].keys() == {k for k, v in all_sites.items() if v["verified"]}
     extra = results["additional"]
     if "proximity" in results:
         assert results["proximity"].keys() == {
