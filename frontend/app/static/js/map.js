@@ -653,7 +653,7 @@
     try {
       map = new gl.Map({
         accessToken: CFG.wemapToken,
-        style: "wemap://osm-bright/style.json",
+        style: "wemap://" + CFG.wemapStyle + "/style.json",
         container: "map",
         center: [105.8, 21.0],
         zoom: 11,
@@ -670,6 +670,7 @@
       map.addControl(new gl.NavigationControl(), "bottom-right");
       map.addControl(new gl.ScaleControl(), "bottom-left");
       // Use a text selector instead of preloading signed thumbnails for every style.
+      $("#wemap-style").value = CFG.wemapStyle;
       $("#wemap-style").addEventListener("change", (event) => {
         const id = event.target.value;
         if (!["osm-bright", "osm-liberty", "mapbox-bright"].includes(id)) return;

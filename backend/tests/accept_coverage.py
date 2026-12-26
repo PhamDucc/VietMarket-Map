@@ -15,7 +15,9 @@ def main() -> None:
     info = api.get(root + "/summary").raise_for_status().json()
     assert info["total"] == 115448 and len(info["layers"]) == 12
     report = info["coverage"]
-    assert len(report["wards"]) == 126 and report["active"] == 19468 and report["previous"] == 8081
+    assert len(report["wards"]) == 126 and report["active"] >= report["previous"] > 0
+    if "sync" not in report:
+        assert report["active"] == 19468 and report["previous"] == 8081 and report["verified"] == 51
     results = {}
     for view in report["views"]:
         key = view["key"]
@@ -38,11 +40,19 @@ def main() -> None:
     all_sites = results["coverage"]
     extra = results["additional"]
     refs = results["refinement"]
+    if "consensus" in results:
+        assert results["consensus"].keys() <= extra.keys()
+        assert len(results["consensus"]) == report["review"]["actions"].get("proposed", 0)
+        assert sum(report["review"]["actions"].values()) == report["review"]["total"]
     base = {k: v for k, v in all_sites.items() if v["group"] == "base"}
-    assert len(base) == 8081 and len(extra) == report["new"] > 0 and report["display"] == len(all_sites)
+    assert (
+        len(base) == report["previous"]
+        and len(extra) == report["new"]
+        and report["display"] == len(all_sites)
+    )
     assert not (base.keys() & extra.keys()) and base.keys() | extra.keys() == all_sites.keys()
     assert refs.keys() <= base.keys() and all(base[k]["method"] in "FGQNZLT" for k in refs)
-    assert sum(r["verified"] for r in all_sites.values()) == report["verified"] == 51
+    assert sum(r["verified"] for r in all_sites.values()) == report["verified"]
     assert all(
         not x["verified"] and x["source_id"] and 0 < x["score"] <= 1
         for x in [*extra.values(), *refs.values()]

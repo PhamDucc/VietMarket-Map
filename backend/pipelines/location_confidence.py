@@ -14,11 +14,13 @@ from pipelines.location_duplicates import representatives, siblings
 from pipelines.location_keys import Address, parse
 from pipelines.location_match import Geography, Pin, Site, meters, snapshot
 from pipelines.location_pois import catalogue
+from pipelines.location_review import Decision, canonical, corroborated
 from pipelines.location_sources import index_pins
 
 ADDRESS_TIERS = "VABCIE"
 GUIDES = "FGQNZLT"
 METHODS = {
+    "consensus": "Mốc số nhà OSM có điểm Overture gần, chưa xác minh",
     "address": "Cùng địa chỉ, chưa xác nhận pháp nhân",
     "brand": "Địa chỉ và tên phù hợp",
     "building": "Mốc tòa nhà",
@@ -46,6 +48,7 @@ class Run:
     upgrades: dict[str, Match] = field(default_factory=dict)
     held: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
     reasons: Counter[str] = field(default_factory=Counter)
+    audit: dict[str, Decision] = field(default_factory=dict)
 
 
 def conflict(points: list[Pin]) -> bool:
@@ -102,17 +105,36 @@ def building_conflict(site: Site, p: Pin) -> bool:
     if key:
         if not re.search(rf"\b{re.escape(key.street)}\b", original):
             return True
+        for prefix, value in (("ngo", key.alley), ("ngach", key.sub)):
+            labels = re.findall(rf"\b{prefix} (\d+[a-z]?)\b", original)
+            if {v.lstrip("0") for v in labels} != ({value.lstrip("0")} if value else set()):
+                return True
         numbers = re.findall(r"\bso (?:nha )?(\d+[a-z]?)\b", original)
-        return bool(numbers) and key.house not in numbers
+        entrance = (
+            r"ngach" if key.sub else r"ngo" if key.alley else rf"(?:(?:pho|duong) )?{re.escape(key.street)}"
+        )
+        numbers.extend(re.findall(rf"\b(\d+[a-z]?) +{entrance}\b", original))
+        return any(n.lstrip("0") != key.house for n in numbers)
     if re.match(r"^(?:ngo|ngach) \d", source):
-        return source not in original
+        return not re.search(rf"\b{re.escape(source)}\b", original)
     street = re.sub(r"^(?:pho|duong) ", "", source)
     return len(street) < 3 or not re.search(rf"\b{re.escape(street)}\b", original)
 
 
-def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
+def reconcile(
+    root: Path,
+    display: Path | None,
+    db: sqlite3.Connection,
+    *,
+    registry: tuple[dict[str, Site], dict[str, dict[str, str]]] | None = None,
+) -> Run:
     raw = root / "raw"
-    sites, live = snapshot(root / "exports/hanoi/danh_ba_tong_hop.csv", display)
+    if registry is not None:
+        sites, live = registry
+    elif display is not None:
+        sites, live = snapshot(root / "exports/hanoi/danh_ba_tong_hop.csv", display)
+    else:
+        raise ValueError("Missing registry")
     geo = Geography(raw, sites)
     records, inputs = catalogue(db)
     run = Run(sites, live, geo, inputs)
@@ -194,4 +216,31 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
             run.held[sid] = ("guide_ward", [match.pin.rid])
             continue
         (run.upgrades if existing else run.new)[sid] = match
+    # Revisit only previously held, unmapped sites. The first pass stays intact for comparison.
+    all_pins = {p.rid: p for p in [*records, *addr]}
+    if len(all_pins) != len(records) + len(addr):
+        raise ValueError("Ambiguous source IDs")
+    live_ids = set(live)
+    for sid, (reason, evidence) in list(run.held.items()):
+        if sid in live_ids:
+            continue
+        site = sites[sid]
+        action, target = "review", ""
+        if reason == "duplicate":
+            target = canonical(sid, sites, live_ids, repeated, selected)
+            if target:
+                action = "repeat"
+        elif reason == "multiple_positions" and site.key:
+            points = [all_pins[i] for i in evidence if i in all_pins]
+            if len(points) == len(evidence) and all(geo.accepts(site, p) for p in points):
+                found = corroborated(site, points)
+                if found:
+                    anchor, support = found
+                    previous = old_index.get((site.key, site.district), [])
+                    if not conflict([anchor, *previous]):
+                        action, target = "proposed", anchor.rid
+                        run.new[sid] = Match(anchor, "consensus", 0.76, tuple(support))
+        run.audit[sid] = Decision(reason, action, target, evidence)
+        if action != "review":
+            del run.held[sid]
     return run

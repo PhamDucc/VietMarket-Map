@@ -67,6 +67,13 @@ def fake_backend(request: httpx.Request) -> httpx.Response:
                 "max_compare": META["max_compare"],
                 "disclaimer": "thử nghiệm",
                 "results": [ROW],
+                "stability": {
+                    "eligible": 1,
+                    "stable_count": 1,
+                    "top_k": 1,
+                    "scenarios": [{"weights": {"size": 30}}],
+                    "rows": [dict(ROW, top_hits=1, best=1, worst=1)],
+                },
             },
         )
     if path == "/survey/count":
@@ -174,6 +181,7 @@ def test_ranking_sends_weights_and_limits_pins(client):
     html = client.post("/ui/ranking", data={"competition": 0, "pin": ["X", "Y", "Z"]}).text
     assert "CT <b>0</b>" in html and "QM <b>30</b>" in html
     assert "tối đa 2" in html
+    assert 'id="rank-stability"' in html and "1/1" in html and "1–1" in html
 
 
 def test_survey_count_invalid(client):
@@ -305,3 +313,19 @@ def test_directory_dashboard_links_to_local_map(client):
     assert 'id="coverage-card" hidden' in page and 'id="coverage-wards"' in page
     assert "map=local&amp;companies=off&amp;layer=coverage" in page
     assert 'id="coverage-hint"' in client.get("/?map=local").text
+
+
+def test_offline_sdk_check_does_not_leak_credentials_or_attach_scripts(client):
+    opts = Settings(_env_file=None, wemap_access_token="fake-browser-key")
+    app.dependency_overrides[get_settings] = lambda: opts
+    response = client.get("/wemap-check?reason=403&key=ignored-value")
+    assert response.status_code == 200 and "403" in response.text and "testserver" in response.text
+    assert all(v not in response.text for v in ("fake-browser-key", "<script", "ignored-value", "unpkg.com"))
+    assert "no-store" in response.headers["cache-control"]
+    html = client.get("/?layer=coverage&style=osm-liberty&companies=off&ward=00166&key=ignored-value").text
+    assert "companies=off&amp;layer=coverage&amp;ward=00166" in html and "ignored-value" not in html
+    assert '"wemapStyle": "osm-liberty"' in html
+    filtered = client.get("/?layer=additional&market_id=place%2F1.2&min_score=0.75&key=ignored-value").text
+    assert "market_id=place%2F1.2&amp;min_score=0.75" in filtered and "ignored-value" not in filtered
+    opts.wemap_access_token = "key=bad value"
+    assert "key=bad value" not in client.get("/").text

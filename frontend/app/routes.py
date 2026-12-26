@@ -9,6 +9,7 @@ import logging
 import re
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
@@ -48,6 +49,44 @@ FALLBACK_REASONS: dict[str, str] = {
 }
 
 
+STYLES = ("osm-bright", "osm-liberty", "mapbox-bright")
+
+
+def sdk_state(settings: Settings) -> str:
+    token = settings.wemap_access_token.strip()
+    if not token:
+        return "missing"
+    if (
+        any(x.isspace() for x in token)
+        or not token.isprintable()
+        or token.startswith(("http://", "https://", "key=", "WEMAP_ACCESS_TOKEN="))
+        or token.lower() in {"replace_me", "your_api_key", "changeme"}
+    ):
+        return "invalid"
+    return "configured"
+
+
+@router.get("/wemap-check", response_class=HTMLResponse)
+def wemap_check(request: Request, settings: SettingsDep) -> Html:
+    """Local diagnostic. No outbound request, script, or credential in the response."""
+    reason = request.query_params.get("reason", "")
+    return templates.TemplateResponse(
+        request,
+        "wemap_check.html",
+        {
+            "state": sdk_state(settings),
+            "origin": str(request.base_url).rstrip("/"),
+            "reason": reason if reason in FALLBACK_REASONS else "",
+            "styles": STYLES,
+        },
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     meta: dict[str, Any] | None = None
@@ -59,15 +98,46 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         backend_error = str(e).splitlines()[0]
     raw_token = settings.wemap_access_token.strip()
     force_local = request.query_params.get("map") == "local"
-    has_token = bool(raw_token) and not force_local
+    has_token = sdk_state(settings) == "configured" and not force_local
     token = raw_token if has_token else ""
     companies_mode = request.query_params.get("companies")
     local_map_url = (
         f"/?map=local&companies={companies_mode}" if companies_mode in ("all", "off") else "/?map=local"
     )
     reason = request.query_params.get("reason", "")
+    layer = request.query_params.get("layer", "")
+    if layer in {
+        "additional",
+        "coverage",
+        "consensus",
+        "refinement",
+        "business",
+        "address",
+        "retail",
+        "food",
+        "access",
+        "offices",
+        "residential",
+        "health",
+        "education",
+        "sale",
+        "rent",
+    }:
+        params = {"layer": layer}
+        for key, pattern in [
+            ("market_id", r"[A-Za-z0-9_./-]{1,100}"),
+            ("ward", r"[0-9]{5}"),
+            ("batch", r"[012]"),
+            ("min_score", r"(?:0(?:[.]\d{1,3})?|1(?:[.]0{1,3})?)"),
+        ]:
+            value = request.query_params.get(key, "")
+            if re.fullmatch(pattern, value):
+                params[key] = value
+        local_map_url += "&" + urlencode(params)
+    style = request.query_params.get("style", "")
     fallback_status = FALLBACK_REASONS.get(reason, DEFAULT_FALLBACK_STATUS) if force_local else None
     app_config = {
+        "wemapStyle": style if style in STYLES else STYLES[0],
         "wemapToken": token,
         "apiBase": "/api/v1",  # proxy của frontend, xem api_proxy()
         "cats": ui.CATS,
@@ -82,6 +152,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             "backend_error": backend_error,
             "has_token": has_token,
             "force_local": force_local,
+            "sdk_reason": reason if force_local and reason in FALLBACK_REASONS else "",
             "local_map_url": local_map_url,
             "fallback_status": fallback_status,
             "app_config": app_config,

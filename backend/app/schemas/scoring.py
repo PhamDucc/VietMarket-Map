@@ -32,6 +32,30 @@ class RankRow(BaseModel):
     raw: dict[str, float | None]
 
 
+class Scenario(BaseModel):
+    id: str
+    indicator: str | None
+    delta_pct: int
+    weights: dict[str, float]
+
+
+class StabilityRow(BaseModel):
+    geo_code: str
+    name: str
+    rank: int
+    best: int
+    worst: int
+    top_hits: int
+
+
+class Stability(BaseModel):
+    eligible: int
+    scenarios: list[Scenario]
+    top_k: int
+    stable_count: int
+    rows: list[StabilityRow]
+
+
 class RankOut(BaseModel):
     weights: dict[str, float]
     labels: dict[str, str]
@@ -39,3 +63,4 @@ class RankOut(BaseModel):
     max_compare: int
     disclaimer: str
     results: list[RankRow]
+    stability: Stability

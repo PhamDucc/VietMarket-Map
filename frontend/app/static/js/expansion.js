@@ -52,6 +52,10 @@ window.marketCatalogue = (() => {
     if (layers.some(l => l.key === "business")) input("layer").value = "business";
     for (const [code, name] of data.wards) input("ward").add(new Option(name, code));
     for (const key of ["layer","ward","batch","min_score"]) {
+      if (key === "min_score" && /^(?:0\.\d{1,3}|1(?:\.0{1,3})?)$/.test(url.get(key)) &&
+          !Array.from(input(key).options).some(o => o.value === url.get(key))) {
+        input(key).add(new Option("Từ " + Number(url.get(key)).toLocaleString("vi-VN"),url.get(key)));
+      }
       if (Array.from(input(key).options).some(o => o.value === url.get(key))) input(key).value = url.get(key);
     }
     input("q").value = (url.get("q") || "").slice(0,100);

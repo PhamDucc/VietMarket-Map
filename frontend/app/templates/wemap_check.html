@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiểm tra nền bản đồ · VietMarket Map</title>
+  <style>body{font:16px/1.6 system-ui;color:#18372e;margin:5vh auto;max-width:680px;padding:0 5%}h1{line-height:1.2}a{color:#166551}section{padding:1rem 1.3rem;background:#f1f6f3;border-left:4px solid #28664f}code{overflow-wrap:anywhere}</style>
+</head><body>
+<a href="/?map=local&amp;companies=off&amp;layer=coverage">← Mở bản đồ nội bộ</a>
+<h1>Kiểm tra nền bản đồ</h1>
+<section>
+  {% if state=="configured" %}<strong>Đã có khóa trình duyệt.</strong> Chưa kiểm tra hiệu lực, hạn mức hay quyền của nhà cung cấp.
+  {% elif state=="invalid" %}<strong>Cấu hình chưa hợp lệ.</strong> Dùng giá trị khóa riêng, bỏ URL, tiền tố và khoảng trắng ở giữa.
+  {% else %}<strong>Chưa cấu hình khóa trình duyệt.</strong> Có thể dùng đầy đủ lớp dữ liệu nội bộ.{% endif %}
+  <p>Địa chỉ trang hiện tại <code>{{ origin }}</code></p>
+  {% if reason %}<p>Mã chuyển nền từ đường dẫn <strong>{{ reason }}</strong>. Đây là thông tin do trình duyệt chuyển đến.</p>{% endif %}
+  Trang này không gửi yêu cầu tới WeMap.
+</section>
+<h2>Trước khi dùng nền thật</h2>
+<ol>
+<li>Đặt khóa được phép chạy trên trình duyệt vào <code>WEMAP_ACCESS_TOKEN</code> ở cấu hình frontend, sau đó khởi động lại dịch vụ dùng cấu hình này. Không đưa khóa REST máy chủ vào trình duyệt.</li>
+<li>Nếu gặp 403, nhờ chủ khóa đối chiếu tên miền, cổng và giao thức bên trên với cấu hình cho phép. Kiểm tra riêng quyền đọc kiểu nền và các ô bản đồ. Chỉ chủ khóa hoặc dịch vụ mới xác nhận được quyền.</li>
+<li>Chọn kiểu nền được cấp quyền bằng tham số <code>style</code>. Ứng dụng hỗ trợ {{ styles|join(", ") }}. Mở nền thật có thể tiêu tốn hạn mức.</li>
+<li>Với 401, kiểm tra lại khóa. Với 429, dừng thử và kiểm tra hạn mức. Nếu lỗi tải SDK, kiểm tra kết nối tới tài nguyên giao diện.</li>
+</ol>
+</body></html>

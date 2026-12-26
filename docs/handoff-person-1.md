@@ -1,6 +1,18 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
-## Đối chiếu doanh nghiệp Hà Nội · Anh/126–137
+## Bản hiện hành · Anh/138–143
+
+Lấy mã trên `main` và gói nội bộ **VietMarket-Ha-Noi-Anh138-143.zip**. Sao lưu tệp trùng tên rồi chép ba tệp trong thư mục `data/processed/` của ZIP vào đúng thư mục trong dự án. Giữ nguyên cơ sở dữ liệu PostGIS hiện có. Nếu dùng Docker Compose, chạy `docker compose up -d --build` ở thư mục gốc. Gói dữ liệu dành cho nhóm, không đưa lên Git. Các số liệu từ Anh/137 trở về trước ở dưới chỉ dùng để đối chiếu lịch sử.
+
+1. [Xem bản đồ chung](http://127.0.0.1:8080/?map=local&companies=off&layer=coverage) có **8.385 hồ sơ** ở **4.155 vị trí** trên 126 xã, phường. Giữ `companies=off` để tránh chồng lớp gốc. Nhãn cụm đếm mã hồ sơ. Chỉ **51** hồ sơ mang cờ đã duyệt.
+2. [Mở 304 mốc bổ sung](http://127.0.0.1:8080/?map=local&companies=off&layer=additional) hoặc [lọc 55 mốc khớp OSM và Overture](http://127.0.0.1:8080/?map=local&companies=off&layer=consensus). 55 đã nằm trong 304. Lớp `refinement` có 180 gợi ý thay mốc cũ, không cộng vào tổng.
+3. [Vào Thị trường mở rộng](http://127.0.0.1:8080/studio#expansion) để xem 126 địa bàn và bảng ngõ của 10 xã. Trong 1.162 hồ sơ được giao, 838 bản ghi lặp, 55 mốc đề xuất và 269 chờ duyệt. Một mốc cũ có địa chỉ xung đột được chuyển về chờ, nên màn hình hiện **1.163 đã xét, 270 chờ**. Xem `bao_cao/doi_chieu_1162.csv` để lọc đúng đợt.
+4. Mở **Độ ổn định** trong bảng xếp hạng. API trả `stability` kèm số kịch bản, hạng tốt nhất, thấp nhất và số lần vào nhóm đầu. Dùng số API trả về để hiển thị, không cố định số xã đủ dữ liệu.
+5. [Kiểm tra cấu hình WeMap](http://127.0.0.1:8080/wemap-check) không tiêu quota. Khi SDK báo 403, ứng dụng chuyển sang bản đồ nội bộ, giữ lớp, mã điểm và bộ lọc được hỗ trợ. Trang này không xác nhận quyền thật của khóa.
+
+Máy chỉ có gói ZIP dùng bản chụp tĩnh. Máy chủ có đủ nguồn OSM thô, gói mở rộng và PostGIS sẽ kiểm tra thay đổi mỗi 120 giây. Sau lần đồng bộ thành công, tải lại trang để xem thời điểm cập nhật. [Xem cách kiểm tra, đồng bộ và xử lý lỗi](offline-review-143.md).
+
+## Bản trước · Đối chiếu doanh nghiệp Hà Nội · Anh/126–137
 
 Cập nhật mã, sao lưu tệp cùng tên nếu có và đặt **cả hai tệp** `market_expansion.sqlite` và `company_coverage.sqlite` trong `data/processed/`. Khi chạy Compose, dựng lại frontend và backend nếu đang dùng ảnh cũ. Không cần khóa WeMap để mở các liên kết nội bộ dưới đây.
 

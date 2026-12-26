@@ -16,6 +16,10 @@
     byId("coverage-note").textContent = percent + "% hồ sơ có mốc khi bật đề xuất. " +
       format(c.verified) + " hồ sơ đã duyệt. Các mốc mới chưa xác minh. " + format(c.upgrades) +
       " đề xuất thay mốc cũ được tính riêng. Dữ liệu chụp tại thời điểm đối chiếu.";
+    if (c.sync?.updated_at) {
+      const time = new Date(c.sync.updated_at);
+      if (!isNaN(time.getTime())) byId("coverage-note").append(element("span", " Lần đồng bộ PostGIS gần nhất lúc " + time.toLocaleString("vi-VN") + "."));
+    }
     const show = (key, ward = "") => {
       form.reset();
       input("layer").value = key;
@@ -32,6 +36,13 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.review) {
+      const a = c.review.actions;
+      if (a.proposed) byId("coverage-actions").append(choose("OSM và Overture","consensus"));
+      byId("coverage-note").append(element("span", " Đã xét " + format(c.review.total) +
+        " hồ sơ chờ, gồm " + format(a.repeat || 0) + " bản ghi lặp, " + format(a.proposed || 0) +
+        " mốc đã tính trong tổng mới và " + format(a.review || 0) + " hồ sơ cần kiểm tra."));
+    }
     const body = byId("coverage-wards").querySelector("tbody");
     body.replaceChildren();
     for (const w of [...c.wards].sort((a,b) => b.added - a.added || b.before - a.before)) {
@@ -54,6 +65,24 @@
     );
     const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
     coverage(data.coverage,tile);
+    const audit = data.alleys;
+    if (data.alley_error) {
+      byId("alley-title").textContent = "Chưa đọc được bảng đối chiếu ngõ. Kiểm tra gói dữ liệu trên máy chủ.";
+      byId("alley-card").hidden = false;
+    }
+    if (audit?.rows?.length && audit.rows.every(r => r && Array.isArray(r.named) && Array.isArray(r.tagged))) {
+      byId("alley-title").textContent = "Đối chiếu " + audit.rows.length + " địa bàn thiếu tên ngõ trong ma trận";
+      byId("alley-source").textContent = audit.source + ". Đếm đoạn đường cắt địa bàn, có thể trùng giữa các xã. Đường dân cư chưa có tên chưa chắc là ngõ. Dấu — nghĩa là chưa đối chiếu.";
+      byId("alley-rows").replaceChildren(...audit.rows.map(r => {
+        const row = document.createElement("tr");
+        const extra = r.crosscheck;
+        const second = extra?.named && extra.tagged ? extra.named.length + " / " + extra.tagged.length : "—";
+        for (const v of [r.name, format(r.ways), format(r.unnamed_local), format(r.named.length), format(r.tagged.length), second])
+          row.append(element("td",v));
+        return row;
+      }));
+      byId("alley-card").hidden = false;
+    }
     byId("coverage-error").hidden = !data.coverage_error;
     byId("market-quality").textContent =
       "Đã tách riêng " + count("NEW_LAYER") + " bản ghi thuộc lớp khác, " + count("ENRICHMENT") +

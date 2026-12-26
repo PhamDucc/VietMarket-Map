@@ -27,11 +27,12 @@ CREATE TABLE records(
 CREATE UNIQUE INDEX one_display_per_site ON records(id) WHERE layer!='refinement';
 CREATE INDEX by_ward ON records(ward,layer);
 CREATE TABLE held(id TEXT PRIMARY KEY,reason TEXT,evidence TEXT);
+CREATE TABLE decisions(id TEXT PRIMARY KEY,reason TEXT,action TEXT,target TEXT,evidence TEXT);
 CREATE TABLE stats(payload TEXT);
 """
 
 
-def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
+def store(db: sqlite3.Connection, run: Run, *, sync: dict[str, str] | None = None) -> dict[str, Any]:
     db.executescript(SCHEMA)
     if (
         run.new.keys() & run.live.keys()
@@ -100,10 +101,15 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
         [(sid, reason, json.dumps(refs)) for sid, (reason, refs) in run.held.items()],
     )
     previous_wards = Counter(v["ma_xa"] for v in run.live.values())
+    db.executemany(
+        "INSERT INTO decisions VALUES(?,?,?,?,?)",
+        [(sid, d.reason, d.action, d.target, json.dumps(d.evidence)) for sid, d in run.audit.items()],
+    )
     extra = Counter(v.pin.ward for v in run.new.values())
     counts = dict(
         coverage=len(run.live) + len(run.new), additional=len(run.new), refinement=len(run.upgrades)
     )
+    counts["consensus"] = sum(m.method == "consensus" for m in run.new.values())
     positions = db.execute(
         "SELECT count(*) FROM (SELECT DISTINCT lon,lat FROM records WHERE layer!='refinement')"
     ).fetchone()[0]
@@ -117,6 +123,7 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
         verified=sum(r["lop"] == "V" for r in run.live.values()),
         new=counts["additional"],
         upgrades=counts["refinement"],
+        review=dict(total=len(run.audit), actions=Counter(d.action for d in run.audit.values())),
         views=[dict(key=k, label=v, total=counts[k], points=counts[k]) for k, v in VIEWS.items()],
         inputs=run.inputs,
         methods=Counter(m.method for m in run.new.values()),
@@ -127,6 +134,8 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
             for k, v in sorted(run.geo.names.items())
         ],
     )
+    if sync:
+        report["sync"] = sync
     db.execute("INSERT INTO stats VALUES(?)", (json.dumps(report, ensure_ascii=False),))
     db.commit()
     if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
@@ -134,9 +143,25 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
     return report
 
 
+def stamp(path: Path) -> tuple[int, int]:
+    s = path.stat()
+    return s.st_mtime_ns, s.st_size
+
+
+def publish(path: Path, target: Path, expected: tuple[int, int] | None) -> bool:
+    # Coordinate CLI and worker across processes. SQLite releases the lock even on a crash.
+    with closing(sqlite3.connect(target.with_suffix(".lock.sqlite"), timeout=2)) as lock:
+        lock.execute("BEGIN IMMEDIATE")
+        if (stamp(target) if target.exists() else None) != expected:
+            return False
+        os.replace(path, target)
+        return True
+
+
 def build(display: Path, *, apply: bool = False, root: Path = DATA_DIR) -> dict[str, Any]:
     src = root / "processed/market_expansion.sqlite"
     target = src.with_name(COVERAGE_INDEX.name)
+    expected = stamp(target) if target.exists() else None
     with closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         db.execute("BEGIN")
         run = reconcile(root, display, db)
@@ -144,8 +169,8 @@ def build(display: Path, *, apply: bool = False, root: Path = DATA_DIR) -> dict[
         path = Path(temp) / "new.sqlite"
         with closing(sqlite3.connect(path)) as output:
             report = store(output, run)
-        if apply:
-            os.replace(path, target)
+        if apply and not publish(path, target, expected):
+            raise RuntimeError("Coverage changed during rebuild; preserving latest snapshot")
     return report
 
 
