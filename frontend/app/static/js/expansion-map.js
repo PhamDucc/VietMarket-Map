@@ -79,7 +79,7 @@ window.installExpansion = (state) => {
     const group = args.get("layer");
     if (heat) heat.parentElement.hidden = !outlets(group);
     const coverage = ["coverage","additional","refinement","consensus","proximity","approved"].includes(group);
-    byId("coverage-hint").hidden = !coverage;
+    byId("coverage-hint").hidden = !coverage || group === "approved";
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
     status.textContent = "Đang tải điểm trong khung nhìn…";

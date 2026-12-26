@@ -54,7 +54,7 @@ def main():
             page.wait_for_timeout(500)
             page.screenshot(path=args.screens / "quality.png")
         loc("#coverage-actions").get_by_text("Đã duyệt", exact=True).click()
-        expect(loc("#market-status")).to_contain_text("51 kết quả")
+        expect(loc("#market-status")).to_have_text("51 kết quả · 51 có tọa độ · Đã duyệt tọa độ")
         assert not errors, errors
         browser.close()
         print("Customer research and approved-only directory passed.")

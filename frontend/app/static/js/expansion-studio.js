@@ -175,7 +175,8 @@
     results.replaceChildren(...(data.total ? [table] : []));
     results.scrollTop = 0;
     status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ" +
-      (data.layer === "coverage" || data.layer.startsWith("outlet") ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
+      (data.layer === "approved" ? " · Đã duyệt tọa độ" :
+       data.layer === "coverage" || data.layer.startsWith("outlet") ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
     page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";
     prev.disabled = !offset;
     next.disabled = !data.has_more;
