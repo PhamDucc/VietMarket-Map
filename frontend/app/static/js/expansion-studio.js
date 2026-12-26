@@ -21,6 +21,23 @@
       const time = new Date(c.sync.updated_at);
       if (!isNaN(time.getTime())) byId("coverage-note").append(element("span", " Lần đồng bộ PostGIS gần nhất lúc " + time.toLocaleString("vi-VN") + "."));
     }
+    if (c.active && c.verified != null) {
+      const quality = byId("company-quality");
+      quality.replaceChildren(element("h4","Độ phủ hồ sơ doanh nghiệp"));
+      for (const [title,value] of [["Tọa độ đã duyệt",c.verified],["Mốc cũ chưa duyệt",c.previous-c.verified],
+        ["Mốc đề xuất mới",c.new],["Chưa định vị",c.active-c.display]]) {
+        const row = element("div","");
+        row.className = "cr-row";
+        const meter = document.createElement("meter");
+        meter.max = c.active;
+        meter.value = value;
+        meter.setAttribute("aria-label",title);
+        row.append(element("span",title),meter,element("strong",format(value)));
+        quality.append(row);
+      }
+      quality.append(element("p", (100*c.display/c.active).toLocaleString("vi-VN",{maximumFractionDigits:2})+
+        "% hồ sơ có mốc hiển thị. Chỉ "+format(c.verified)+" hồ sơ đã duyệt tọa độ. Các mốc khác dùng để xem phân bố, không dùng để dẫn đường đến số nhà."));
+    }
     if (c.methods) {
       const counts = c.methods;
       byId("coverage-note").append(" Trong số mốc mới có " + format(counts.bracket || 0) +
@@ -43,6 +60,7 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.views.some(v=>v.key==="approved")) byId("coverage-actions").append(choose("Đã duyệt","approved"));
     if (c.views.some(v=>v.key==="proximity")) byId("coverage-actions").append(choose("Mốc gần đúng","proximity"));
     if (c.review) {
       const a = c.review.actions;

@@ -2,6 +2,7 @@
 {% block title %}Phân tích thị trường · VietMarket Map{% endblock %}
 {% block vendor %}{% endblock %}
 {% block head %}
+<link rel="stylesheet" href="/static/css/customer.css">
 <link rel="stylesheet" href="/static/css/coffee.css">
 <link rel="stylesheet" href="{{ url_for('static', path='css/studio.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', path='css/expansion.css') }}">
@@ -81,6 +82,7 @@
             <a class="btn small" id="coverage-open" href="/?map={{ map_mode }}&amp;companies=off&amp;layer=coverage">Xem toàn thành phố</a>
           </div>
           <dl class="ledger" id="coverage-ledger"></dl>
+          <div class="cr" id="company-quality"></div>
           <p id="coverage-note" class="note"></p>
           <div class="flex" id="coverage-actions"></div>
           <details id="coverage-wards">
@@ -334,6 +336,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', path='js/studio.js') }}"></script>
+<script src="/static/js/customer.js"></script>
 <script src="/static/js/coffee.js"></script>
 <script src="/static/js/cells.js"></script>
 <script src="{{ url_for('static', path='js/expansion.js') }}"></script>
