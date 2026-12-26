@@ -35,7 +35,7 @@ window.installExpansion = (state) => {
     }
     const fragment = document.createDocumentFragment();
     const density = heat?.checked && outlets(input("layer").value);
-    const maxCount = Math.max(1,...data.clusters.map(c => c.count));
+    const maxCount = Math.max(1,...Array.from(groups.values(), g=>g[0].count || g.length));
     for (const items of groups.values()) {
       const r = items[0], coords = [r.lon, r.lat];
       const pt = local ? new DOMPoint(...local.project(coords)).matrixTransform(transform) : sdk.project(coords);
@@ -70,6 +70,7 @@ window.installExpansion = (state) => {
     pins.replaceChildren();
     detail.hidden = true;
     byId("coverage-hint").hidden = true;
+    if (heat) heat.parentElement.hidden = true;
     if (!enabled.checked || !start) return;
     const b = sdk?.getBounds();
     const box = local ? local.bounds() : [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];
@@ -160,11 +161,12 @@ window.installExpansion = (state) => {
     panel.open = true;
     if (!await prepare() || revision) return;
     if (isView && input("layer").value !== url.get("layer")) {
-      status.textContent = "Chưa nạp dữ liệu đối chiếu doanh nghiệp.";
+      status.textContent = outlets(url.get("layer")) ? "Chưa nạp dữ liệu điểm kinh doanh." : "Chưa nạp dữ liệu đối chiếu doanh nghiệp.";
       return;
     }
     if (!focused) {
       enabled.checked = true;
+      if (outlets(input("layer").value) && input("ward").value) return refresh(true);
       schedule();
       return;
     }

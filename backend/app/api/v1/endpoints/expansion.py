@@ -74,7 +74,7 @@ def summary() -> dict[str, Any]:
                         for k, v in OUTLETS.items()
                     ]
                     payload["outlets"] = obj
-            except (ValueError, TypeError, KeyError, HTTPException):
+            except (ValueError, TypeError, KeyError, AttributeError, HTTPException):
                 payload["outlet_error"] = True
         audit = INDEX.with_name("alley_audit.json")
         if audit.is_file():

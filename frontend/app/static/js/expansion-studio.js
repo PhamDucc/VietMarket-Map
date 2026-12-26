@@ -66,6 +66,10 @@
     const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
     coverage(data.coverage,tile);
     const o = data.outlets;
+    if (data.outlet_error) {
+      byId("outlet-board").hidden = false;
+      byId("outlet-board").replaceChildren(element("p","Không đọc được gói điểm kinh doanh. Kiểm tra outlets.sqlite trên máy chủ."));
+    }
     if (o) {
       byId("outlet-board").hidden = false;
       byId("outlet-ledger").replaceChildren(tile("Đầu vào",o.inputs),tile("Dòng lặp",o.merged),tile("Sau gộp",o.total),tile("Vị trí",o.positions));
@@ -145,7 +149,7 @@
     results.replaceChildren(...(data.total ? [table] : []));
     results.scrollTop = 0;
     status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ" +
-      (data.layer === "coverage" ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
+      (data.layer === "coverage" || data.layer.startsWith("outlet") ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
     page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";
     prev.disabled = !offset;
     next.disabled = !data.has_more;
