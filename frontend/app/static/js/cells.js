@@ -11,6 +11,10 @@
  function draw(prefer){
    if(!data)return;
    const rows=data.cells;
+   if(!rows.length){
+     svg.replaceChildren();cell.replaceChildren();by("save").disabled=true;
+     by("state").textContent="Chưa có dữ liệu lưới.";return;
+   }
    const limit=max.value===""?100:Math.max(0,Number(max.value));
    const hits=rows.filter(c=>c.other<=limit && (!+school.value || (c.school!=null && c.school<=+school.value)));
    const picked=hits.find(c=>c.id===prefer)||hits[0];
@@ -34,7 +38,7 @@
    by("save").disabled=!picked;
    by("pdf").href="/api/v1/coffee/report.pdf"+(picked?"?cell="+encodeURIComponent(picked.id):"");
    by("score").textContent=picked?"Điểm "+(picked.score??"—")+" · "+picked.confidence:"";
-   by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school??"—")+" m":"";
+   by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school==null?"chưa rõ":picked.school+" m"):"";
    by("near").replaceChildren(...(picked?.nearest||[]).map(a=>{const li=document.createElement("li");li.textContent=a.name+" · "+a.distance+" m";return li;}));
  }
  by("save").onclick=()=>{if(!cell.value)return;try{
@@ -53,11 +57,14 @@
     if(!res.ok)throw Error();
     data=await res.json();list();draw();
     const h=data.holdout;
-    by("check").textContent="Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+h.hit_pct+"% so với "+h.area_pct+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";
+    const caution=h.sample && h.hit_pct<=h.area_pct ? "Tỷ lệ điểm quan sát không vượt tỷ trọng diện tích. " : "";
+    by("check").textContent=caution+"Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+h.hit_pct+"% so với "+h.area_pct+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";
    }catch{data=null;by("state").textContent="Không đọc được lưới. Kiểm tra gói dữ liệu rồi mở lại tab.";}
    finally{loading=false;}
  }
  const trigger=document.querySelector('[data-tab="demand"]');
  trigger.addEventListener("click",load);
+ const demand=document.getElementById("demand");
+ new MutationObserver(()=>{if(!demand.hidden)load();}).observe(demand,{attributes:true,attributeFilter:["hidden"]});
  if(location.hash==="#demand")trigger.click();
 })();
