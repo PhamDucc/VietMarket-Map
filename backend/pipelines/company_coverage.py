@@ -58,7 +58,7 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
                     raise ValueError("Missing reference")
                 pin = baseline(old)
                 method = old["lop"]
-                label = old["loai_diem"]
+                label = old["loai_diem"] + " · " + old["phuong_phap"]
                 evidence = (sid,)
             vals = (
                 layer,

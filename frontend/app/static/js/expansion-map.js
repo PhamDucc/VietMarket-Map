@@ -60,6 +60,7 @@ window.installExpansion = (state) => {
     controller?.abort();
     pins.replaceChildren();
     detail.hidden = true;
+    byId("coverage-hint").hidden = true;
     if (!enabled.checked || !start) return;
     const b = sdk?.getBounds();
     const box = local ? local.bounds() : [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];

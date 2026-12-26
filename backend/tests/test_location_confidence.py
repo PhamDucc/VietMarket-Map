@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from pipelines.location_confidence import conflict, rank
+from pipelines.location_confidence import building_conflict, conflict, rank
 from pipelines.location_match import Pin, Site
 
 
@@ -13,3 +13,8 @@ def test_rank_does_not_prove_identity():
     assert conflict([p, replace(p, ward="00002")])
     assert conflict([p, replace(p, xy=(105.8003, 21))])
     assert not conflict([p, replace(p, xy=(105.8002, 21))])
+    upstairs = Site("2", "Công ty TNHH Minh An", "Tầng 2, Tòa nhà Test Tower, Số 5 Thái Hà")
+    assert rank(upstairs, [p], "address").score <= 0.79
+    assert building_conflict(upstairs, replace(p, address="Phố Khâm Thiên"))
+    assert building_conflict(upstairs, replace(p, address="Ngõ 5 Thái Hà"))
+    assert not building_conflict(upstairs, p)

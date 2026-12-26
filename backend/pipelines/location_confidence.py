@@ -69,7 +69,7 @@ def rank(site: Site, points: list[Pin], method: str) -> Match:
             method
         ],
     )
-    if method == "address" and re.search(
+    if method in {"address", "brand"} and re.search(
         r"\b(tang|lau|phong|toa nha|can ho|chung cu|van phong)\b", fold(site.address)
     ):
         score = min(score, 0.79)
@@ -85,9 +85,29 @@ def baseline(r: dict[str, str]) -> Pin:
         r["ma_xa"],
         (float(r["kinh_do"]), float(r["vi_do"])),
         0.0,
-        r["phuong_phap"],
         r["nguon"],
+        "",
     )
+
+
+def building_conflict(site: Site, p: Pin) -> bool:
+    """Do not use a tower name to override a conflicting entrance or street."""
+    if not p.address:
+        return site.key is not None
+    key = parse(p.address)
+    if site.key and key:
+        return site.key != key
+    source = fold(p.address)
+    original = fold(site.address)
+    if key:
+        if not re.search(rf"\b{re.escape(key.street)}\b", original):
+            return True
+        numbers = re.findall(r"\bso (?:nha )?(\d+[a-z]?)\b", original)
+        return bool(numbers) and key.house not in numbers
+    if re.match(r"^(?:ngo|ngach) \d", source):
+        return source not in original
+    street = re.sub(r"^(?:pho|duong) ", "", source)
+    return len(street) < 3 or not re.search(rf"\b{re.escape(street)}\b", original)
 
 
 def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
@@ -146,7 +166,7 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
             run.held[sid] = ("building_conflict", [p.rid for p in points + matched_building])
             continue
         if not points and matched_building:
-            if site.key and any(parse(p.address) not in (None, site.key) for p in matched_building):
+            if any(building_conflict(site, p) for p in matched_building):
                 run.held[sid] = ("building_address", [p.rid for p in matched_building])
                 continue
             points = matched_building

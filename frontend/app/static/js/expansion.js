@@ -19,7 +19,9 @@ window.marketCatalogue = (() => {
   function describe(row) {
     const el = element("div", "");
     el.append(element("strong", label(row)));
-    const kind = row.category === "company" ? "Tên công ty hoặc chi nhánh" :
+    const kind = row.group === "additional" ? "Mốc đề xuất" :
+      row.group === "refinement" ? "Đề xuất thay mốc cũ" :
+      row.category === "company" ? "Tên công ty hoặc chi nhánh" :
       row.category === "business_service" ? "Điểm kinh doanh, dịch vụ" : "";
     for (const value of [
       [kind, row.subtype.replaceAll("_", " ")].filter(Boolean).join(" · "),

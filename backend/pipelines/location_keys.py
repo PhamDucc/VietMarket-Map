@@ -32,6 +32,7 @@ def name_key(name: str) -> str:
 
 def core(address: str) -> str:
     s = fold(address).replace("–", "-")
+    s = re.sub(r"\bng\.\s*(?=\d)", "ngo ", s)
     s = re.split(
         r"[,;]\s*(?:(?:phuong|quan|huyen|thi xa|xa|thi tran|ha noi|thanh pho|viet nam|to dan pho|to \d+)\b|q\.|tp\.|p\.\s*[^,]+,\s*q\.)| +- +(?:phuong|quan|huyen|thi xa|xa|thi tran|ha noi|thanh pho)\b",
         s,

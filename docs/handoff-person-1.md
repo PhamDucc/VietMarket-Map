@@ -1,5 +1,15 @@
 # VietMarket Map Hà Nội · Bàn giao người 1
 
+## Đối chiếu doanh nghiệp Hà Nội · Anh/126–137
+
+Cập nhật mã, sao lưu tệp cùng tên nếu có và đặt **cả hai tệp** `market_expansion.sqlite` và `company_coverage.sqlite` trong `data/processed/`. Khi chạy Compose, dựng lại frontend và backend nếu đang dùng ảnh cũ. Không cần khóa WeMap để mở các liên kết nội bộ dưới đây.
+
+1. Vào [Phân tích → Thị trường mở rộng](http://127.0.0.1:8080/studio#expansion), xem thẻ **Độ phủ doanh nghiệp Hà Nội**. Bảng theo địa bàn có đủ 126 xã/phường. Bấm một địa bàn để lọc danh bạ.
+2. Mở [lớp kết hợp trên bản đồ nội bộ](http://127.0.0.1:8080/?map=local&companies=off&layer=coverage). 8.331 hồ sơ gồm 8.081 mốc cũ và 250 đề xuất mới. Mỗi hồ sơ lấy một mốc. Không cộng thêm lớp gốc.
+3. Mở [250 đề xuất mới](http://127.0.0.1:8080/?map=local&companies=off&layer=additional) để kiểm tra riêng. Trong mục **Đối chiếu mốc cũ** có 180 gợi ý cho hồ sơ đã có chỉ dẫn. Không cộng 180 vào độ phủ. Các mốc mới đều chưa xác minh. Chỉ 51 hồ sơ gốc đã được duyệt.
+
+[Tài liệu API, cách dựng lại và đánh giá theo hai đề bài](company-coverage-review.md). Số liệu bên dưới thuộc các đợt trước. Mốc 8.081 vẫn đúng với lớp danh bạ gốc.
+
 ## Hai đợt dữ liệu mở rộng ngày 26/12/2026
 
 Mở [Phân tích → Thị trường mở rộng](http://127.0.0.1:8080/studio#expansion) hoặc [bản đồ nội bộ](http://127.0.0.1:8080/?map=local&companies=off) rồi mở **Thị trường mở rộng → Hiện điểm và cụm**. Trên điện thoại, vào tab **Lớp**. [Hướng dẫn nạp và kiểm tra](market-expansion.md) mô tả hai gói nguồn và API. Bản sao Git cần thêm tệp nội bộ `data/processed/market_expansion.sqlite` hoặc dựng lại từ hai thư mục export. Không đưa các tệp đó lên Git.
