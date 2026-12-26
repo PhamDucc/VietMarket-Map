@@ -58,10 +58,10 @@ def parse(address: str) -> Address | None:
         (sub and not al)
         or len(st) < 3
         or re.match(
-            r"^(?:ngo \d|ngach |to |thon |xom |khu |cum |lang |lien ke |duong so |lo |nha |thua |chung cu |tt |tt\d|xa |phuong |quan |so |hem |tang |ngo$|kdt|kcn|du an |dich vu |tap the |\d)",
+            r"^(?:ngo \d|ngach |to (?!hieu|ngoc van|huu)|thon |xom |khu |cum |lang (?!ha|yen)|lien ke |duong so |lo (?!duc$|ren$|su$)|nha (?!chung$|tho$)|thua |chung cu |tt |tt\d|xa (?!dan$)|phuong (?!mai$|liet$)|quan (?!thanh$|su$|hoa$)|so |hem |tang |ngo$|kdt|kcn|du an |dich vu |tap the |\d)",
             st,
         )
-        or re.search(r"\b(?:ngo \d|ngach |hem |tang \d|phuong |quan |huyen )", st)
+        or re.search(r"\b(?:ngo \d|ngach |hem |tang \d)| (?:phuong |quan |huyen )", st)
     ):
         return None
     if not h.lstrip("0") or h.startswith("0") and not h.lstrip("0")[0].isdigit():
