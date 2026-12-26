@@ -4,13 +4,34 @@
     <label>Chọn nhóm khách
       <select class="input" id="cr-persona"><option value="office">Người làm văn phòng</option><option value="education">Người học</option><option value="transit">Người đi lại</option></select>
     </label>
+    <label>Loại đồ uống
+      <select class="input" id="cr-drink"><option value="">Tất cả</option><option value="black_coffee">Cà phê đen</option><option value="milk_coffee">Cà phê sữa</option><option value="bac_xiu">Bạc xỉu</option><option value="milk_coffee_special">Sữa đặc biệt</option></select>
+    </label>
     <label>Ngân sách giả định
       <input type="range" min="15000" max="100000" step="5000" value="35000" id="cr-budget">
     </label>
   </div>
+  <p id="cr-local" aria-live="polite"></p>
   <p id="cr-offer" aria-live="polite"></p>
+  <details><summary>Đối chiếu từng món với ngân sách</summary><div id="cr-menu"></div></details>
   <div class="cr-grid" aria-live="polite"><div id="cr-profile"></div><div id="cr-peers"></div></div>
+  <div class="cr-choice">
+    <label>Ưu tiên tiếp cận nhóm khách
+      <select class="input" id="cr-weight">
+        <option value="35">35% · Cân nhắc dân cư và cạnh tranh</option>
+        <option value="55" selected>55% · Ưu tiên tiếp cận</option>
+        <option value="75">75% · Tập trung điểm bổ trợ</option>
+      </select>
+    </label>
+    <div id="cr-ranking" aria-live="polite"></div>
+    <details><summary>Cách đọc thứ hạng và độ nhạy</summary>
+      <p>Trong nhóm cùng loại xã hoặc phường có dân số, diện tích, quán và điểm bổ trợ dương, quy đổi mỗi chỉ số thành phân vị từ 0 đến 100. Đồng giá trị nhận hạng trung bình khi tính phân vị. Cần tối thiểu ba địa bàn.</p>
+      <p>Trọng số trên áp dụng cho điểm bổ trợ/km². Phần còn lại chia đều cho dân số/km² cao và số quán/10.000 dân thấp. Dải hạng là tốt nhất đến thấp nhất qua ba trọng số. Đồng điểm được xếp cùng hạng. Danh sách rút gọn phân định cùng hạng theo mã.</p>
+      <p>Đây là ưu tiên giả định cho từng nhóm khách, khác hạng chung. Dữ liệu thiếu quán có thể làm địa bàn trông ít cạnh tranh. Kiểm tra số bản ghi cần đối chiếu trước khi dùng.</p>
+    </details>
+  </div>
   <div class="cr-grid"><div id="cr-reviews"></div><div id="cr-test"></div></div>
+  <details id="cr-chains"></details>
   <p class="cr-note" id="cr-quality"></p>
   <details id="cr-evidence"></details>
 </section>
