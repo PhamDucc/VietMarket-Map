@@ -7,6 +7,7 @@
 Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, hiển thị trên bản đồ số **WeMap**. Đây là đồ án nhóm 4 môn Các hệ thống Thương mại điện tử.
 
 - **Phạm vi thí điểm:** đồ uống mang đi tại phường Cầu Giấy, Hà Nội. Toàn quốc chỉ ở cấp tỉnh.
+- **Hai đợt bổ sung Hà Nội:** [nạp dữ liệu nội bộ và kiểm thử 12 lớp thị trường](docs/market-expansion.md). Các gói dữ liệu và khóa không lưu trên Git.
 - **Kế hoạch và tiến độ:** [PLAN.md](PLAN.md) · [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md)
 
 > Điểm cơ hội là **công thức thử nghiệm, chưa được xác thực**. Điểm dùng để gợi ý nơi nên khảo sát tiếp, không thay cho khảo sát thực địa.
