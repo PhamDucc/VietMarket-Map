@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     # Token WeMap được chèn vào trang qua window.APP_CONFIG. Token chạy trong trình duyệt nên
     # không giấu được hoàn toàn: phải giới hạn theo tên miền ở phía WeMap.
     wemap_access_token: str = ""
+    offline_sdk: bool = False
     log_level: str = "INFO"
 
 

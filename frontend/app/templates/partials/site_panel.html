@@ -24,11 +24,11 @@
   <h2>Chọn cửa hàng và điểm đi</h2>
   <ul class="site-points">
     <li><b class="site-pin a">A</b><span><strong>Cửa hàng</strong><span id="site-a">chưa chọn</span></span>
-      <button type="button" class="btn small" data-pick="a" {% if not has_token %}disabled{% endif %}>Chọn trên bản đồ</button></li>
+      <button type="button" class="btn small" data-pick="a" {% if not render_sdk %}disabled{% endif %}>Chọn trên bản đồ</button></li>
     <li><b class="site-pin b">B</b><span><strong>Điểm đi</strong><span id="site-b">chưa chọn</span></span>
-      <button type="button" class="btn small" data-pick="b" {% if not has_token %}disabled{% endif %}>Chọn trên bản đồ</button></li>
+      <button type="button" class="btn small" data-pick="b" {% if not render_sdk %}disabled{% endif %}>Chọn trên bản đồ</button></li>
   </ul>
-  <p class="hint" id="site-hint" aria-live="polite">{% if has_token %}Kéo điểm A, B trên bản đồ để chỉnh vị trí.{% else %}Bản đồ nội bộ không chấm điểm được: dùng nút A, B ở từng gợi ý.{% endif %}</p>
+  <p class="hint" id="site-hint" aria-live="polite">{% if render_sdk %}Kéo điểm A, B trên bản đồ để chỉnh vị trí.{% else %}Bản đồ nội bộ không chấm điểm được: dùng nút A, B ở từng gợi ý.{% endif %}</p>
   <button type="button" class="btn small" id="site-clear">Xóa điểm và lớp phân tích</button>
 </section>
 

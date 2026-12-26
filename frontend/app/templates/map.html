@@ -10,10 +10,22 @@
   {% with page = "map" %}{% include "partials/topbar.html" %}{% endwith %}
 
   <aside class="panel left" aria-label="Lớp dữ liệu và bộ lọc">
+    {% if offline_available %}
+    <label class="field" for="map-engine">Chế độ bản đồ</label>
+    <select class="input" id="map-engine">
+      <option value="offline" {% if offline_sdk %}selected{% endif %}>WeMap SDK · nền nội bộ</option>
+      <option value="local" {% if not render_sdk %}selected{% endif %}>SVG dự phòng</option>
+      <option value="online" {% if has_token %}selected{% endif %} {% if not online_available %}disabled{% endif %}>WeMap Online{% if not online_available %} · thiếu khóa{% endif %}</option>
+    </select>
+    {% if offline_sdk %}
+    <p class="hint">WeMap GL JS 0.0.4 · dữ liệu Hà Nội tại máy. Không tải nền trực tuyến.</p>
+    <a id="local-map-link" href="{{ local_map_url }}" hidden>SVG</a>
+    {% endif %}
+    {% endif %}
     {% if fallback_status %}
     <p id="fallback-status" role="status">{{ fallback_status }}</p>
     {% endif %}
-    {% if not has_token %}
+    {% if not render_sdk %}
     <p class="hint"><a href="/wemap-check{% if sdk_reason %}?reason={{ sdk_reason }}{% endif %}">Kiểm tra cấu hình nền bản đồ ngoại tuyến</a></p>
     {% endif %}
 
@@ -60,6 +72,7 @@
 
     <details class="group">
       <summary>Doanh nghiệp</summary>
+      <a class="btn small" href="/?map={{ 'offline' if offline_sdk else ('online' if has_token else 'local') }}&amp;companies=off&amp;layer=coverage">Xem thêm mốc đề xuất trên toàn thành phố</a>
       <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
         <div class="btn-row">
           <button type="button" id="company-city" class="btn small">Hiện toàn thành phố</button>
@@ -112,9 +125,9 @@
 
     <details class="group">
       <summary>Vùng khảo sát tự vẽ</summary>
-      <p class="hint" id="draw-hint">{% if has_token %}Bấm "Vẽ vùng", chấm ít nhất 3 đỉnh trên bản đồ, rồi bấm "Hoàn tất" để đếm điểm trong vùng.{% else %}Chỉ vẽ được trên nền WeMap. Bản đồ nội bộ chưa hỗ trợ.{% endif %}</p>
+      <p class="hint" id="draw-hint">{% if render_sdk %}Bấm "Vẽ vùng", chấm ít nhất 3 đỉnh trên bản đồ, rồi bấm "Hoàn tất" để đếm điểm trong vùng.{% else %}Chỉ vẽ được trên nền WeMap. Bản đồ nội bộ chưa hỗ trợ.{% endif %}</p>
       <div class="btn-row">
-        <button type="button" class="btn" id="draw-start" {% if not has_token %}disabled{% endif %}>Vẽ vùng</button>
+        <button type="button" class="btn" id="draw-start" {% if not render_sdk %}disabled{% endif %}>Vẽ vùng</button>
         <button type="button" class="btn primary" id="draw-finish" hidden disabled>Hoàn tất (0 điểm)</button>
         <button type="button" class="btn" id="draw-clear" hidden>Xóa vùng</button>
       </div>
@@ -156,8 +169,7 @@
     </div>
     {% endif %}
 
-    <div id="map" class="map-canvas">
-      {% if not has_token %}
+    <div id="map" class="map-canvas">{% if not render_sdk %}
       <div id="local-map">
         <div class="local-toolbar" role="group" aria-label="Thu phóng bản đồ">
           <button type="button" id="local-plus" aria-label="Phóng to">+</button>
@@ -178,8 +190,7 @@
         </div>
         <div id="local-popup" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
       </div>
-      {% endif %}
-    </div>
+      {% endif %}</div>
     <div id="market-pins" aria-label="Điểm thị trường mở rộng"></div>
     <div id="market-detail" hidden><button type="button" class="btn small">Đóng</button><div></div></div>
     <p id="map-loading" class="map-loading" role="status">Đang tải địa giới…</p>
@@ -238,13 +249,13 @@
 {% endblock %}
 
 {% block scripts %}
-{% if has_token %}
-<script src="https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js"
+{% if render_sdk %}
+<script src="{{ '/static/vendor/wemap-gl-js@0.0.4/wemap-gl.js' if offline_sdk else 'https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js' }}"
         integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
 {% endif %}
 <script src="{{ url_for('static', path='js/road-layer.js') }}"></script>
 <script src="{{ url_for('static', path='js/company-layers.js') }}"></script>
-{% if not has_token %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
+{% if not render_sdk %}<script src="{{ url_for('static', path='js/local-map.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', path='js/expansion.js') }}"></script>
 <script src="{{ url_for('static', path='js/expansion-map.js') }}"></script>
 <script src="{{ url_for('static', path='js/map.js') }}"></script>
