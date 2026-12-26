@@ -1,0 +1,453 @@
+/* Chuyên đề cà phê trong tab Studio #demand. Toàn bộ tiền tố coffee- để tránh xung đột. */
+#coffee-root {
+  --coffee-accent: #7a4b2a;
+  --coffee-accent-soft: #f7f1ea;
+  --coffee-border: #dfd1c2;
+  --coffee-signal-bg: #eef4f1;
+  --coffee-signal-ink: #1f5c47;
+  margin-bottom: var(--s5);
+  border-top: 2px solid var(--coffee-accent);
+}
+
+#coffee-root label {
+  margin-top: 0;
+}
+
+.coffee-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+}
+
+.coffee-eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--coffee-accent);
+}
+
+#coffee-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.coffee-status {
+  margin: var(--s2) 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.coffee-status-error {
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.coffee-ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s3) var(--s4);
+  margin: var(--s4) 0 0;
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.coffee-tile {
+  min-width: 0;
+}
+
+.coffee-tile dt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.coffee-tile dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.coffee-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 1.3fr) minmax(140px, 0.7fr) auto;
+  align-items: end;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+
+.coffee-field {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.coffee-select,
+.coffee-input {
+  width: 100%;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.coffee-reset {
+  min-height: var(--control);
+  white-space: nowrap;
+}
+
+.coffee-block {
+  margin-top: var(--s4);
+}
+
+.coffee-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+
+.coffee-block-head h3,
+.coffee-detail-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.coffee-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.coffee-scroll {
+  max-height: 360px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.coffee-table {
+  min-width: 640px;
+}
+
+.coffee-table th:first-child,
+.coffee-table td:first-child {
+  width: 56px;
+  text-align: right;
+  padding-right: 12px;
+}
+
+.coffee-table th:nth-child(2),
+.coffee-table td:nth-child(2) {
+  text-align: left;
+  min-width: 190px;
+}
+
+.coffee-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coffee-strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coffee-delta-up {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.coffee-delta-down {
+  color: var(--warn);
+}
+
+.coffee-ward-btn {
+  border-color: transparent;
+  background: none;
+  padding: 2px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--coffee-border);
+  text-underline-offset: 3px;
+}
+
+.coffee-ward-btn:hover {
+  color: var(--coffee-accent);
+  text-decoration-color: currentColor;
+}
+
+.coffee-row-active td {
+  background: var(--coffee-accent-soft);
+}
+
+.coffee-row-active .coffee-ward-btn {
+  color: var(--coffee-accent);
+  font-weight: 600;
+  text-decoration-color: currentColor;
+}
+
+.coffee-code {
+  display: inline-block;
+  margin-left: 6px;
+  font: 400 11px/1.4 var(--mono);
+  color: var(--muted);
+}
+
+.coffee-detail {
+  margin-top: var(--s5);
+  padding: var(--s4);
+  background: var(--coffee-accent-soft);
+  border: 1px solid var(--coffee-border);
+  border-left: 3px solid var(--coffee-accent);
+  border-radius: 4px;
+}
+
+.coffee-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+}
+
+.coffee-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--coffee-border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--coffee-accent);
+  white-space: nowrap;
+}
+
+.coffee-gap {
+  margin-top: var(--s3);
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.coffee-gap h4,
+.coffee-panel h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.coffee-gap p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.coffee-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--s4);
+  margin-top: var(--s4);
+  align-items: start;
+}
+
+.coffee-panel {
+  min-width: 0;
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.coffee-subnote {
+  margin: 0 0 var(--s3);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.coffee-segments {
+  display: grid;
+  gap: var(--s3);
+}
+
+.coffee-seg-card {
+  padding: var(--s3);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.coffee-seg-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+
+.coffee-seg-top h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coffee-signal {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--coffee-signal-bg);
+  color: var(--coffee-signal-ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.coffee-seg-dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.coffee-seg-row {
+  display: grid;
+  gap: 2px;
+}
+
+.coffee-seg-row dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.coffee-seg-row dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.coffee-price-wrap {
+  overflow-x: auto;
+}
+
+.coffee-price-table {
+  min-width: 340px;
+}
+
+.coffee-price-table th:first-child,
+.coffee-price-table td:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.coffee-price-table th:nth-child(2),
+.coffee-price-table td:nth-child(2),
+.coffee-price-table th:nth-child(3),
+.coffee-price-table td:nth-child(3),
+.coffee-price-table th:nth-child(4),
+.coffee-price-table td:nth-child(4) {
+  text-align: right;
+}
+
+.coffee-empty,
+.coffee-empty-cell,
+.coffee-empty-inline {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.coffee-empty {
+  margin: 0;
+  padding: var(--s2) 0;
+}
+
+.coffee-empty-cell {
+  padding: var(--s3) 0;
+}
+
+.coffee-footer {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.coffee-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--coffee-accent);
+}
+
+.coffee-sources {
+  margin: var(--s2) 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.coffee-source-link {
+  color: var(--coffee-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.coffee-source-note {
+  color: var(--muted);
+}
+
+.coffee-limitations {
+  margin: var(--s3) 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 86ch;
+}
+
+@media (max-width: 1100px) {
+  .coffee-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .coffee-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .coffee-ledger {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
+  }
+  .coffee-tile dd {
+    font-size: 19px;
+  }
+  .coffee-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coffee-detail {
+    padding: var(--s3);
+  }
+  .coffee-badge {
+    white-space: normal;
+  }
+}
