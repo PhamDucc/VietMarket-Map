@@ -1,0 +1,17 @@
+#market-filters { display: grid; gap: 10px; align-items: end; margin: 12px 0; }
+#market-filters label { font-size: 12px; color: var(--muted); min-width: 0; }
+#market-filters .input { display: block; color: var(--ink); font-size: 14px; margin-top: 4px; width: 100%; }
+#market-panel[open] { padding-bottom: 16px; }
+#market-panel .market-key { background: #6739a0; }
+#market-link { margin-top: 10px; }
+.app:has(#market-enabled:checked) #local-count::before { content: "Danh bạ gốc · "; }
+#market-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#market-pins button { position: absolute; pointer-events: auto; transform: translate(-50%,-50%); border: 1.5px solid white; border-radius: 100px; color: white; background: #663798; cursor: pointer; box-shadow: 0 1px 4px #27164166; }
+#market-pins .market-dot { width: 13px; height: 13px; padding: 0; }
+#market-pins .market-count { min-width: 27px; height: 27px; font: 600 12px var(--sans); padding: 0 5px; }
+#market-pins button:is(:focus-visible,:hover) { outline: 3px solid #ab82d6; z-index: 1; background: #321653; }
+#market-detail { z-index: 6; position: absolute; right: 12px; top: 12px; padding: 14px; width: min(330px,calc(100% - 24px)); max-height: 68%; overflow: auto; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 3px 10px #1c2b2826; font-size: 13px; overflow-wrap: anywhere; }
+#market-detail > button { float: right; }
+#market-detail p { margin-top: 6px; }
+#market-detail strong { font-size: 15px; }
+#market-detail div + div { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
