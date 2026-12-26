@@ -15,6 +15,7 @@ def roads(
     q: str | None = None,
     highway: str | None = None,
     alley: bool = False,
+    hanoi_only: bool = False,
     limit: int = Query(1000, ge=1, le=10000),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
@@ -28,6 +29,7 @@ def roads(
             limit,
             offset,
             alley=alley,
+            hanoi_only=hanoi_only,
         )
     except BadRequest as exc:
         raise HTTPException(400, str(exc)) from exc

@@ -128,6 +128,7 @@
           const remaining = MAX_FEATURES - features.length;
           const params = new URLSearchParams({
             bbox: vp.key,
+            hanoi_only: "true",
             limit: String(Math.min(PAGE_LIMIT, remaining)),
             offset: String(features.length),
           });

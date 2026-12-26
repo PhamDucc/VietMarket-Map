@@ -35,5 +35,8 @@ def feature_collection(
     offset: int = 0,
     ward: str | None = None,
     q: str | None = None,
+    hanoi_only: bool = False,
 ) -> dict[str, Any]:
-    return layers.layer("pois", parse_bbox(bbox), ward, q, parse_categories(category), limit, offset)
+    return layers.layer(
+        "pois", parse_bbox(bbox), ward, q, parse_categories(category), limit, offset, hanoi_only=hanoi_only
+    )

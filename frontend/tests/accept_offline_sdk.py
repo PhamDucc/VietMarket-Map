@@ -64,6 +64,12 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             )
             print("SDK:", page.inner_text("#roads-status"), flush=True)
             capture("streets")
+            assert (
+                page.evaluate(
+                    """async()=> (await (await fetch('/api/v1/pois?limit=1&hanoi_only=true')).json()).total"""
+                )
+                == 14723
+            )
             page.check("input[name=cat][value=cafe]")
             page.wait_for_function("()=>sdkMap.queryRenderedFeatures({layers:['pois-circle']}).length>0")
             assert page.is_enabled("#draw-start")
