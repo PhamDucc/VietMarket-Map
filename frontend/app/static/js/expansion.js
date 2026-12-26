@@ -19,14 +19,19 @@ window.marketCatalogue = (() => {
   function describe(row) {
     const el = element("div", "");
     el.append(element("strong", label(row)));
-    const kind = row.category === "company" ? "Tên công ty hoặc chi nhánh" :
+    const kind = row.group === "additional" ? "Mốc đề xuất" :
+      row.group === "refinement" ? "Đề xuất thay mốc cũ" :
+      row.category === "company" ? "Tên công ty hoặc chi nhánh" :
       row.category === "business_service" ? "Điểm kinh doanh, dịch vụ" : "";
     for (const value of [
       [kind, row.subtype.replaceAll("_", " ")].filter(Boolean).join(" · "),
       row.name && row.address, row.ward ? row.ward_name : "Chưa định vị theo địa giới 2025", price(row),
       row.area ? format(row.area) + " m²" : "",
-      "Chưa xác minh" + (row.score != null ? " · Tin cậy " + format(row.score) : ""),
-      row.source + " · " + row.observed, row.license, row.id
+      row.verified ? "Đã duyệt trong danh bạ gốc" : "Chưa xác minh" + (row.score != null ? " · Điểm " + format(row.score) : ""),
+      row.reference_name && "Tên tại điểm tham khảo · " + row.reference_name,
+      row.reference_address && "Địa chỉ nguồn · " + row.reference_address,
+      row.group && row.group !== "base" && "Mã đối chiếu · " + row.source_id,
+      [row.source,row.observed].filter(Boolean).join(" · "), row.license, row.id
     ]) if (value) el.append(element("p", value));
     return el;
   }
@@ -42,7 +47,7 @@ window.marketCatalogue = (() => {
   }
   function bind(data, map) {
     const url = new URLSearchParams(location.search);
-    const layers = data.layers.filter(l => !map || l.points > 0);
+    const layers = [...data.layers, ...(data.coverage?.views || [])].filter(l => !map || l.points > 0);
     input("layer").replaceChildren(...layers.map(l => new Option(l.label, l.key)));
     if (layers.some(l => l.key === "business")) input("layer").value = "business";
     for (const [code, name] of data.wards) input("ward").add(new Option(name, code));

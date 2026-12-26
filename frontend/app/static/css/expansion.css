@@ -31,6 +31,16 @@
 #market-sources { font-size: 13px; line-height: 1.7; padding-left: 20px; }
 #expansion details { margin: 12px 0; }
 #expansion td details { margin: 0; }
+#coverage-card { border-left: 3px solid var(--accent); padding: 16px 20px 6px; background: #f4f8f6; }
+#coverage-card .ledger { margin: 10px 0; }
+#coverage-card .flex { flex-wrap: wrap; gap: 10px; }
+#coverage-note { line-height: 1.55; margin-bottom: 10px; }
+#coverage-wards summary { cursor: pointer; font-weight: 600; }
+#coverage-wards .scroll { max-height: 290px; margin-top: 12px; }
+#coverage-wards td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+#coverage-wards td:nth-child(3) { color: var(--accent); font-weight: 600; }
+#coverage-wards .btn { white-space: nowrap; }
+@media(max-width:650px) { #coverage-card { padding: 12px; } }
 .studio:has(#expansion:not([hidden])) .rail :is(.field,.export) { display: none; }
 @media(max-width:1200px) { #expansion #market-filters { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media(max-width:650px) { #expansion #market-filters { grid-template-columns: 1fr 1fr; } }

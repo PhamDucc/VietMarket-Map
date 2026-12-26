@@ -7,6 +7,41 @@
   const trigger = document.querySelector('[data-tab="expansion"]');
   const limit = 25;
   let loading = false, ready = false, offset = 0, active;
+  function coverage(c, tile) {
+    if (!c) return;
+    byId("coverage-card").hidden = false;
+    const percent = (100 * c.display / c.active).toLocaleString("vi-VN", {maximumFractionDigits: 2});
+    byId("coverage-ledger").replaceChildren(tile("Hồ sơ danh bạ", c.active),
+      tile("Đã có mốc", c.previous), tile("Mốc đề xuất mới", c.new), tile("Hiển thị chung", c.display));
+    byId("coverage-note").textContent = percent + "% hồ sơ có mốc khi bật đề xuất. " +
+      format(c.verified) + " hồ sơ đã duyệt. Các mốc mới chưa xác minh. " + format(c.upgrades) +
+      " đề xuất thay mốc cũ được tính riêng. Dữ liệu chụp tại thời điểm đối chiếu.";
+    const show = (key, ward = "") => {
+      form.reset();
+      input("layer").value = key;
+      input("ward").value = ward;
+      input("q").value = "";
+      search();
+      form.scrollIntoView({block:"nearest"});
+    };
+    const choose = (label, key, ward) => {
+      const b = element("button",label,"btn small");
+      b.type = "button";
+      b.onclick = () => show(key,ward);
+      return b;
+    };
+    byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
+      choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    const body = byId("coverage-wards").querySelector("tbody");
+    body.replaceChildren();
+    for (const w of [...c.wards].sort((a,b) => b.added - a.added || b.before - a.before)) {
+      const tr = body.insertRow();
+      tr.insertCell().append(choose(w.name, "coverage", w.code));
+      tr.insertCell().textContent = format(w.before);
+      tr.insertCell().textContent = "+" + format(w.added);
+      tr.insertCell().textContent = format(w.before+w.added);
+    }
+  }
   function fillSummary(data) {
     const tile = (name, value) => {
       const node = element("div", "", "tile");
@@ -18,6 +53,8 @@
       tile("Xã, phường", data.wards.length), tile("Lớp dữ liệu", data.layers.length)
     );
     const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
+    coverage(data.coverage,tile);
+    byId("coverage-error").hidden = !data.coverage_error;
     byId("market-quality").textContent =
       "Đã tách riêng " + count("NEW_LAYER") + " bản ghi thuộc lớp khác, " + count("ENRICHMENT") +
       " bản ghi bổ sung thông tin, " + count("POSSIBLE_DUPLICATE") + " trường hợp nghi trùng và " +
@@ -38,7 +75,7 @@
       const tr = body.insertRow();
       const detail = element("details","");
       detail.append(element("summary",label(r)), describe(r));
-      tr.insertCell().append(detail, element("small", r.source + " · Đợt " + r.batch));
+      tr.insertCell().append(detail, element("small", r.source + (r.batch ? " · Đợt " + r.batch : "")));
       tr.insertCell().textContent = r.ward ? r.ward_name : "Chưa định vị";
       const category = r.layer === "business" ? (r.category === "company" ? "Công ty / chi nhánh" : "Điểm dịch vụ") :
         r.subtype.replaceAll("_"," ");
@@ -55,7 +92,8 @@
     }
     results.replaceChildren(...(data.total ? [table] : []));
     results.scrollTop = 0;
-    status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ · Chưa xác minh";
+    status.textContent = format(data.total) + " kết quả · " + format(data.points) + " có tọa độ" +
+      (data.layer === "coverage" ? " · Gồm các mốc tham khảo" : " · Chưa xác minh");
     page.textContent = data.total ? "Trang " + (1+offset/limit) + " / " + format(Math.ceil(data.total/limit)) : "";
     prev.disabled = !offset;
     next.disabled = !data.has_more;

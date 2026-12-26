@@ -298,3 +298,10 @@ def test_wemap_car_route_only_offered_with_token(client):
     opts = Settings(_env_file=None, wemap_access_token="offline-test-only")
     app.dependency_overrides[get_settings] = lambda: opts
     assert '<option value="car" >' in client.get("/").text
+
+
+def test_directory_dashboard_links_to_local_map(client):
+    page = client.get("/studio").text
+    assert 'id="coverage-card" hidden' in page and 'id="coverage-wards"' in page
+    assert "map=local&amp;companies=off&amp;layer=coverage" in page
+    assert 'id="coverage-hint"' in client.get("/?map=local").text

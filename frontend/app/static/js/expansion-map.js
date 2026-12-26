@@ -60,11 +60,15 @@ window.installExpansion = (state) => {
     controller?.abort();
     pins.replaceChildren();
     detail.hidden = true;
+    byId("coverage-hint").hidden = true;
     if (!enabled.checked || !start) return;
     const b = sdk?.getBounds();
     const box = local ? local.bounds() : [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];
     if (!box) return;
     const args = params();
+    const group = args.get("layer");
+    const coverage = ["coverage","additional","refinement"].includes(group);
+    byId("coverage-hint").hidden = !coverage;
     byId("market-link").href = "/studio?" + args + "#expansion";
     args.set("bbox",box.join(","));
     status.textContent = "Đang tải điểm trong khung nhìn…";
@@ -76,7 +80,8 @@ window.installExpansion = (state) => {
         if (signal.aborted) return;
         draw(data);
         status.textContent = format(data.points) + " bản ghi trong khung nhìn" +
-          (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") + ".";
+          (data.clusters.length ? " · " + format(data.clusters.length) + " cụm" : "") +
+          (coverage ? " · Tính theo mã hồ sơ." : ".");
       } catch (e) {
         if (!signal.aborted) status.textContent = "Không tải được điểm. Bấm Tìm kiếm để thử lại.";
       }
@@ -138,10 +143,20 @@ window.installExpansion = (state) => {
     sdk.on("moveend", schedule);
     sdk.on("resize", schedule);
   }
-  if (url.has("market_id")) document.addEventListener("market-areas-ready", async () => {
+  const isView = ["coverage","additional","refinement"].includes(url.get("layer"));
+  if (url.has("market_id") || isView) document.addEventListener("market-areas-ready", async () => {
     if (revision) return;
     panel.open = true;
-    if (!await prepare()) return;
+    if (!await prepare() || revision) return;
+    if (isView && input("layer").value !== url.get("layer")) {
+      status.textContent = "Chưa nạp dữ liệu đối chiếu doanh nghiệp.";
+      return;
+    }
+    if (!focused) {
+      enabled.checked = true;
+      schedule();
+      return;
+    }
     try {
       const data = await get("?" + new URLSearchParams({layer:input("layer").value, record_id:focused}));
       if (revision) return;

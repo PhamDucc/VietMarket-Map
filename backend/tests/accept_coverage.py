@@ -1,0 +1,69 @@
+"""Offline acceptance of the real snapshot and public API. No production DB required."""
+
+import logging
+from collections import Counter
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+def main() -> None:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    api = TestClient(app)
+    root = "/api/v1/expansion"
+    info = api.get(root + "/summary").raise_for_status().json()
+    assert info["total"] == 115448 and len(info["layers"]) == 12
+    report = info["coverage"]
+    assert len(report["wards"]) == 126 and report["active"] == 19468 and report["previous"] == 8081
+    results = {}
+    for view in report["views"]:
+        key = view["key"]
+        data = []
+        while True:
+            page = (
+                api.get(root, params={"layer": key, "limit": 300, "offset": len(data)})
+                .raise_for_status()
+                .json()
+            )
+            assert page["total"] == page["points"] == view["total"]
+            data.extend(page["items"])
+            if not page["has_more"]:
+                break
+            assert page["items"]
+        assert len(data) == len({i["id"] for i in data}) == view["total"]
+        points = api.get(root, params={"layer": key, "bbox": "105,20,107,22"}).raise_for_status().json()
+        assert sum(i["count"] for i in points["clusters"]) + len(points["items"]) == view["total"]
+        results[key] = {i["site_id"]: i for i in data}
+    all_sites = results["coverage"]
+    extra = results["additional"]
+    refs = results["refinement"]
+    base = {k: v for k, v in all_sites.items() if v["group"] == "base"}
+    assert len(base) == 8081 and len(extra) == report["new"] > 0 and report["display"] == len(all_sites)
+    assert not (base.keys() & extra.keys()) and base.keys() | extra.keys() == all_sites.keys()
+    assert refs.keys() <= base.keys() and all(base[k]["method"] in "FGQNZLT" for k in refs)
+    assert sum(r["verified"] for r in all_sites.values()) == report["verified"] == 51
+    assert all(
+        not x["verified"] and x["source_id"] and 0 < x["score"] <= 1
+        for x in [*extra.values(), *refs.values()]
+    )
+    assert len({(x["lon"], x["lat"]) for x in all_sites.values()}) == report["positions"]
+    assert Counter(x["method"] for x in extra.values()) == report["methods"]
+    by_ward = Counter(v["ward"] for v in all_sites.values())
+    for w in report["wards"]:
+        scoped = (
+            api.get(root, params={"layer": "coverage", "ward": w["code"], "limit": 1})
+            .raise_for_status()
+            .json()
+        )
+        assert scoped["total"] == w["before"] + w["added"] == by_ward[w["code"]]
+    print(
+        "Checked all 126 wards, verified flags, clusters and site IDs.",
+        report["display"],
+        report["new"],
+        report["upgrades"],
+    )
+
+
+if __name__ == "__main__":
+    main()

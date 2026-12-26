@@ -1,12 +1,13 @@
 # VietMarket Map
 
-[![CI](https://github.com/PhamDucc/VieMarket-Map/actions/workflows/ci.yml/badge.svg)](https://github.com/PhamDucc/VieMarket-Map/actions/workflows/ci.yml)
+[![CI](https://github.com/PhamDucc/VietMarket-Map/actions/workflows/ci.yml/badge.svg)](https://github.com/PhamDucc/VietMarket-Map/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![PostGIS 16-3.4](https://img.shields.io/badge/PostGIS-16--3.4-336791)
 
 Hệ thống giúp chọn khu vực đáng khảo sát để mở cửa hàng, hiển thị trên bản đồ số **WeMap**. Đây là đồ án nhóm 4 môn Các hệ thống Thương mại điện tử.
 
 - **Phạm vi thí điểm:** đồ uống mang đi tại phường Cầu Giấy, Hà Nội. Toàn quốc chỉ ở cấp tỉnh.
+- [Độ phủ doanh nghiệp Hà Nội và rà soát theo hai đề bài](docs/company-coverage-review.md) mô tả lớp 8.331 hồ sơ, quy tắc ghép và cách kiểm tra dữ liệu nội bộ.
 - **Hai đợt bổ sung Hà Nội:** [nạp dữ liệu nội bộ và kiểm thử 12 lớp thị trường](docs/market-expansion.md). Các gói dữ liệu và khóa không lưu trên Git.
 - **Kế hoạch và tiến độ:** [PLAN.md](PLAN.md) · [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md)
 
