@@ -912,7 +912,7 @@
   bindControls();
   bindSites();
   initMap();
-  window.installExpansion?.(state);
+  window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
   renderDrawButtons();
