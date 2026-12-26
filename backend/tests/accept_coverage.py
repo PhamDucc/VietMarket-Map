@@ -38,6 +38,10 @@ def main() -> None:
     all_sites = results["coverage"]
     extra = results["additional"]
     refs = results["refinement"]
+    if "consensus" in results:
+        assert results["consensus"].keys() <= extra.keys()
+        assert len(results["consensus"]) == report["review"]["actions"].get("proposed", 0)
+        assert sum(report["review"]["actions"].values()) == report["review"]["total"]
     base = {k: v for k, v in all_sites.items() if v["group"] == "base"}
     assert len(base) == 8081 and len(extra) == report["new"] > 0 and report["display"] == len(all_sites)
     assert not (base.keys() & extra.keys()) and base.keys() | extra.keys() == all_sites.keys()

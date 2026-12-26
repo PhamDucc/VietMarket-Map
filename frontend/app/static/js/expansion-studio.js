@@ -32,6 +32,13 @@
     };
     byId("coverage-actions").replaceChildren(choose("Xem mốc mới","additional"),
       choose("Đối chiếu mốc cũ","refinement"), choose("Xem chung","coverage"));
+    if (c.review) {
+      const a = c.review.actions;
+      if (a.proposed) byId("coverage-actions").append(choose("OSM và Overture","consensus"));
+      byId("coverage-note").append(element("span", " Đã xét " + format(c.review.total) +
+        " hồ sơ chờ, gồm " + format(a.repeat || 0) + " bản ghi lặp, " + format(a.proposed || 0) +
+        " mốc đã tính trong tổng mới và " + format(a.review || 0) + " hồ sơ cần kiểm tra."));
+    }
     const body = byId("coverage-wards").querySelector("tbody");
     body.replaceChildren();
     for (const w of [...c.wards].sort((a,b) => b.added - a.added || b.before - a.before)) {

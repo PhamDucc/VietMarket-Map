@@ -27,6 +27,7 @@ CREATE TABLE records(
 CREATE UNIQUE INDEX one_display_per_site ON records(id) WHERE layer!='refinement';
 CREATE INDEX by_ward ON records(ward,layer);
 CREATE TABLE held(id TEXT PRIMARY KEY,reason TEXT,evidence TEXT);
+CREATE TABLE decisions(id TEXT PRIMARY KEY,reason TEXT,action TEXT,target TEXT,evidence TEXT);
 CREATE TABLE stats(payload TEXT);
 """
 
@@ -100,10 +101,15 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
         [(sid, reason, json.dumps(refs)) for sid, (reason, refs) in run.held.items()],
     )
     previous_wards = Counter(v["ma_xa"] for v in run.live.values())
+    db.executemany(
+        "INSERT INTO decisions VALUES(?,?,?,?,?)",
+        [(sid, d.reason, d.action, d.target, json.dumps(d.evidence)) for sid, d in run.audit.items()],
+    )
     extra = Counter(v.pin.ward for v in run.new.values())
     counts = dict(
         coverage=len(run.live) + len(run.new), additional=len(run.new), refinement=len(run.upgrades)
     )
+    counts["consensus"] = sum(m.method == "consensus" for m in run.new.values())
     positions = db.execute(
         "SELECT count(*) FROM (SELECT DISTINCT lon,lat FROM records WHERE layer!='refinement')"
     ).fetchone()[0]
@@ -117,6 +123,7 @@ def store(db: sqlite3.Connection, run: Run) -> dict[str, Any]:
         verified=sum(r["lop"] == "V" for r in run.live.values()),
         new=counts["additional"],
         upgrades=counts["refinement"],
+        review=dict(total=len(run.audit), actions=Counter(d.action for d in run.audit.values())),
         views=[dict(key=k, label=v, total=counts[k], points=counts[k]) for k, v in VIEWS.items()],
         inputs=run.inputs,
         methods=Counter(m.method for m in run.new.values()),

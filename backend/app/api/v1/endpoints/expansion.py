@@ -93,6 +93,9 @@ def search(
     if layer == "coverage":
         terms = ["layer IN ('base','additional')"]
         args = []
+    elif layer == "consensus":
+        terms = ["layer='additional' AND method='consensus'"]
+        args = []
     if term := fold(q):
         terms.append("instr(search,?)>0")
         args.append(term)

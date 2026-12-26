@@ -14,11 +14,13 @@ from pipelines.location_duplicates import representatives, siblings
 from pipelines.location_keys import Address, parse
 from pipelines.location_match import Geography, Pin, Site, meters, snapshot
 from pipelines.location_pois import catalogue
+from pipelines.location_review import Decision, canonical, corroborated
 from pipelines.location_sources import index_pins
 
 ADDRESS_TIERS = "VABCIE"
 GUIDES = "FGQNZLT"
 METHODS = {
+    "consensus": "Mốc số nhà OSM có điểm Overture gần, chưa xác minh",
     "address": "Cùng địa chỉ, chưa xác nhận pháp nhân",
     "brand": "Địa chỉ và tên phù hợp",
     "building": "Mốc tòa nhà",
@@ -46,6 +48,7 @@ class Run:
     upgrades: dict[str, Match] = field(default_factory=dict)
     held: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
     reasons: Counter[str] = field(default_factory=Counter)
+    audit: dict[str, Decision] = field(default_factory=dict)
 
 
 def conflict(points: list[Pin]) -> bool:
@@ -194,4 +197,29 @@ def reconcile(root: Path, display: Path, db: sqlite3.Connection) -> Run:
             run.held[sid] = ("guide_ward", [match.pin.rid])
             continue
         (run.upgrades if existing else run.new)[sid] = match
+    # Revisit only previously held, unmapped sites. The first pass stays intact for comparison.
+    all_pins = {p.rid: p for p in [*records, *addr]}
+    live_ids = set(live)
+    for sid, (reason, evidence) in list(run.held.items()):
+        if sid in live_ids:
+            continue
+        site = sites[sid]
+        action, target = "review", ""
+        if reason == "duplicate":
+            target = canonical(sid, sites, live_ids, repeated, selected)
+            if target:
+                action = "repeat"
+        elif reason == "multiple_positions" and site.key:
+            points = [all_pins[i] for i in evidence if i in all_pins]
+            if len(points) == len(evidence) and all(geo.accepts(site, p) for p in points):
+                found = corroborated(site, points)
+                if found:
+                    anchor, support = found
+                    previous = old_index.get((site.key, site.district), [])
+                    if not conflict([anchor, *previous]):
+                        action, target = "proposed", anchor.rid
+                        run.new[sid] = Match(anchor, "consensus", 0.76, tuple(support))
+        run.audit[sid] = Decision(reason, action, target, evidence)
+        if action != "review":
+            del run.held[sid]
     return run
