@@ -16,7 +16,7 @@ import shapely as sh
 
 from pipelines.load.common import DATA_DIR
 
-PREFIX = re.compile(r"^(?:ngõ|ngách|nghách|hẻm|kiệt|ng\.)(?=\s|\d|$)")
+PREFIX = re.compile(r"^(?:(?:ngõ|ngách|nghách|hẻm|kiệt)(?=\s|\d|$)|ng\.(?=\s*\d))")
 Way = tuple[int, str, bool, bool, Any]
 
 
@@ -46,7 +46,7 @@ def supplement(pbf: Path) -> Iterator[Way]:
         .with_filter(osmium.filter.KeyFilter("highway"))
     )
     for w in source:
-        if not w.is_way():
+        if not isinstance(w, osmium.osm.Way):
             continue
         tags = w.tags
         name = next(
@@ -60,7 +60,7 @@ def supplement(pbf: Path) -> Iterator[Way]:
         tagged = tags.get("service") == "alley"
         if not (tagged or name) or len(w.nodes) < 2 or not all(n.location.valid() for n in w.nodes):
             continue
-        yield w.id, name, tagged, False, sh.LineString([(n.lon, n.lat) for n in w.nodes])
+        yield w.id, name or "", tagged, False, sh.LineString([(n.lon, n.lat) for n in w.nodes])
 
 
 def inspect(wards: dict[str, Any], ways: Iterator[Way]) -> dict[str, dict[str, Any]]:
@@ -69,11 +69,13 @@ def inspect(wards: dict[str, Any], ways: Iterator[Way]) -> dict[str, dict[str, A
     rows: dict[str, dict[str, Any]] = {
         code: dict(ways=0, unnamed_local=0, named=[], tagged=[]) for code in keys
     }
+    seen: set[tuple[str, int]] = set()
     for wid, name, tagged, local, geometry in ways:
         for i in index.query(geometry):
             code = keys[i]
-            if geometry.intersection(wards[code]).length <= 0:
+            if (code, wid) in seen or geometry.intersection(wards[code]).length <= 0:
                 continue
+            seen.add((code, wid))
             row = rows[code]
             row["ways"] += 1
             row["unnamed_local"] += int(local and not name.strip())

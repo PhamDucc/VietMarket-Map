@@ -125,10 +125,10 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
     }:
         params = {"layer": layer}
         for key, pattern in [
-            ("market_id", r"[A-Za-z0-9_-]{1,100}"),
+            ("market_id", r"[A-Za-z0-9_./-]{1,100}"),
             ("ward", r"[0-9]{5}"),
             ("batch", r"[012]"),
-            ("min_score", r"0[.][89]"),
+            ("min_score", r"(?:0(?:[.]\d{1,3})?|1(?:[.]0{1,3})?)"),
         ]:
             value = request.query_params.get(key, "")
             if re.fullmatch(pattern, value):

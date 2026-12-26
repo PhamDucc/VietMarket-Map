@@ -66,6 +66,10 @@
     const count = key => format(data.batches.reduce((n,b) => n + (b[key] || 0), 0));
     coverage(data.coverage,tile);
     const audit = data.alleys;
+    if (data.alley_error) {
+      byId("alley-title").textContent = "Chưa đọc được bảng đối chiếu ngõ. Kiểm tra gói dữ liệu trên máy chủ.";
+      byId("alley-card").hidden = false;
+    }
     if (audit?.rows?.length && audit.rows.every(r => r && Array.isArray(r.named) && Array.isArray(r.tagged))) {
       byId("alley-title").textContent = "Đối chiếu " + audit.rows.length + " địa bàn thiếu tên ngõ trong ma trận";
       byId("alley-source").textContent = audit.source + ". Đếm đoạn đường cắt địa bàn, có thể trùng giữa các xã. Đường dân cư chưa có tên chưa chắc là ngõ. Dấu — nghĩa là chưa đối chiếu.";

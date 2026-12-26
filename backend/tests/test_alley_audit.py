@@ -4,6 +4,7 @@ from pipelines.alley_audit import inspect, named
 
 
 def test_accents_and_boundary_touch():
+    assert named("Ng. 15") and not named("Ng. Văn Cừ")
     assert named("Ngõ12") and named("  NGÁCH 1/2") and not named("Ngô Quyền")
     line = sh.LineString([(0, 0), (1, 1)])
     rows = inspect(

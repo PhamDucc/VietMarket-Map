@@ -105,10 +105,18 @@ def building_conflict(site: Site, p: Pin) -> bool:
     if key:
         if not re.search(rf"\b{re.escape(key.street)}\b", original):
             return True
+        for prefix, value in (("ngo", key.alley), ("ngach", key.sub)):
+            labels = re.findall(rf"\b{prefix} (\d+[a-z]?)\b", original)
+            if {v.lstrip("0") for v in labels} != ({value.lstrip("0")} if value else set()):
+                return True
         numbers = re.findall(r"\bso (?:nha )?(\d+[a-z]?)\b", original)
-        return bool(numbers) and key.house not in numbers
+        entrance = (
+            r"ngach" if key.sub else r"ngo" if key.alley else rf"(?:(?:pho|duong) )?{re.escape(key.street)}"
+        )
+        numbers.extend(re.findall(rf"\b(\d+[a-z]?) +{entrance}\b", original))
+        return any(n.lstrip("0") != key.house for n in numbers)
     if re.match(r"^(?:ngo|ngach) \d", source):
-        return source not in original
+        return not re.search(rf"\b{re.escape(source)}\b", original)
     street = re.sub(r"^(?:pho|duong) ", "", source)
     return len(street) < 3 or not re.search(rf"\b{re.escape(street)}\b", original)
 
@@ -210,6 +218,8 @@ def reconcile(
         (run.upgrades if existing else run.new)[sid] = match
     # Revisit only previously held, unmapped sites. The first pass stays intact for comparison.
     all_pins = {p.rid: p for p in [*records, *addr]}
+    if len(all_pins) != len(records) + len(addr):
+        raise ValueError("Ambiguous source IDs")
     live_ids = set(live)
     for sid, (reason, evidence) in list(run.held.items()):
         if sid in live_ids:
