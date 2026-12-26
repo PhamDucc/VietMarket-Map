@@ -11,6 +11,8 @@ from fastapi import APIRouter, HTTPException, Query
 from app.services.coverage_index import COVERAGE_INDEX, VIEWS
 from app.services.expansion import INDEX, LAYERS, fold
 from app.services.pois import BadRequest, parse_bbox
+from app.services.position_audit import NUMBERED
+from app.services.position_audit import audit as position_check
 
 router = APIRouter(prefix="/expansion", tags=["expansion"])
 OUTLETS = {
@@ -59,6 +61,16 @@ def summary() -> dict[str, Any]:
                         coverage = json.loads(raw[0])
                         if coverage.get("version") == 1:
                             if "verified" in coverage and isinstance(coverage.get("views"), list):
+                                quality = position_check(snapshot)
+                                coverage["quality"] = quality
+                                coverage["views"].append(
+                                    dict(
+                                        key="numbered",
+                                        label="Đã duyệt hoặc khớp địa chỉ",
+                                        total=quality["numbered"],
+                                        points=quality["numbered"],
+                                    )
+                                )
                                 count = coverage["verified"]
                                 coverage["views"].append(
                                     dict(
@@ -120,7 +132,7 @@ def search(
     offset: int = Query(0, ge=0, le=200000),
     record_id: str = Query("", max_length=100),
 ) -> dict[str, Any]:
-    offline = layer in VIEWS or layer == "approved"
+    offline = layer in VIEWS or layer in ("approved", "numbered")
     outlets = layer in OUTLETS
     if layer not in LAYERS and not offline and not outlets:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
@@ -134,6 +146,8 @@ def search(
     args: list[Any] = [layer]
     if outlets:
         terms, args = (["1=1"], []) if layer == "outlets" else (["sector=?"], [layer[7:]])
+    elif layer == "numbered":
+        terms, args = [NUMBERED], []
     elif layer == "approved":
         terms = ["layer='base' AND method='V' AND verified=1"]
         args = []

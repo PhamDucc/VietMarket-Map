@@ -39,6 +39,11 @@ def main() -> None:
         results[key] = {i["site_id"]: i for i in data}
     all_sites = results["coverage"]
     assert results["approved"].keys() == {k for k, v in all_sites.items() if v["verified"]}
+    quality = report["quality"]
+    assert quality["positions"] == report["positions"] and quality["records"] == report["display"]
+    assert not quality["outside"] and not quality["unchecked"]
+    assert results["approved"].keys() <= results["numbered"].keys() <= all_sites.keys()
+    assert len({(v["lon"], v["lat"]) for v in results["numbered"].values()}) == quality["numbered_positions"]
     extra = results["additional"]
     if "proximity" in results:
         assert results["proximity"].keys() == {
