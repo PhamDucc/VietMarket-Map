@@ -15,13 +15,13 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 | Quyết định | Nguồn trong báo cáo | Ảnh hưởng tới code |
 | --- | --- | --- |
 | **Python là ngôn ngữ chính**: FastAPI cho API, **Jinja2 + HTMX** cho giao diện, pipeline, PDF và test đều bằng Python | Tuần 2 mục 3; tuần 3 mục 1, 4 | Bỏ React/Vite/TypeScript; viết lại giao diện thành template |
-| **JavaScript duy nhất** là `frontend/app/static/js/map.js` điều khiển WeMap GL JS, chỉ lấy dữ liệu từ JSON API, không chứa nghiệp vụ | Tuần 3 mục 4 | Chuyển logic `MapView.tsx` sang JS thuần |
+| **JavaScript thuần, không framework**: 12 tệp trong `frontend/app/static/js/`; `map.js` điều khiển WeMap GL JS. Điểm số do backend tính, JavaScript chỉ hiển thị, lọc và sắp xếp | Tuần 3 mục 4 (**báo cáo ghi chỉ có `map.js`, cần sửa**) | Chuyển logic `MapView.tsx` sang JS thuần |
 | WeMap GL JS và HTMX nạp **qua CDN, cố định phiên bản**; token được backend chèn vào `window.APP_CONFIG` khi render | Tuần 2 mục 1.1; tuần 3 mục 4 | Bỏ `npm install wemap-gl-js`, bỏ `VITE_WEMAP_TOKEN` |
 | **Không dùng Redis** | Tuần 2 mục 3; tuần 3 mục 1 | Xóa `cache.py`, service `redis` |
 | ~~Một project Python ở thư mục gốc~~ → **Nhóm đổi (13/12/2026): hai ứng dụng Python riêng** `backend/` (JSON API, PostGIS, Alembic, pipeline) và `frontend/` (Jinja2 + HTMX + `map.js`, gọi backend qua HTTP); mỗi bên một `pyproject.toml`, `uv.lock`, `Dockerfile`, `tests/` | Tuần 3 mục 4 (**cần sửa cây thư mục trong báo cáo**) | Xem mục 0.6 |
 | Chất lượng mã: **ruff + mypy**; test: **pytest + Playwright cho Python** (e2e) | Tuần 3 mục 4 | Không còn ESLint/Prettier/Vitest |
 | Phạm vi thí điểm: đồ uống mang đi, phường Cầu Giấy, lưới 250 m; toàn quốc chỉ cấp tỉnh | Tuần 3 mục 2 | Thu hẹp `BBOX`, thêm `grid_cell` |
-| Vùng tiếp cận dùng **bán kính đường thẳng 400/800 m**, WeRouting chỉ để chỉ đường từng cặp điểm | Tuần 2 mục 1.4; tuần 3 mục 7 | Không làm isochrone |
+| Chấm điểm dùng **bán kính đường thẳng 400 m**. **Vùng phục vụ 5/10/15 phút** đi bộ, xe máy tính trên mạng đường OSM nội bộ, vì WeMap không có dịch vụ này | Tuần 2 mục 1.4; tuần 3 mục 7 (**cần sửa: báo cáo ghi không làm vùng thời gian**) | `backend/app/services/isochrones.py` |
 
 ---
 
@@ -34,11 +34,11 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 | Backend | `main.py` gộp endpoint + SQL; `scoring.py` | `backend/app/`: `api/v1/endpoints` → `services` → `repositories`; `schemas`; `/api/v1`. Trang ở `frontend/app/routes.py` |
 | Schema DB | `db/init.sql` (sources, admin_units, pois, indicator_values) | Alembic; thêm `grid_cell`, `user`, `project`, `subscription`, `payment`; tên bảng số ít |
 | Cache | Redis | Không có |
-| Tính điểm | Theo xã/phường, chuẩn hóa min-max | Ô lưới 250 m, **percentile rank**, điểm tin cậy riêng |
+| Tính điểm | Theo xã/phường, chuẩn hóa min-max | Giữ điểm xã/phường (min-max); thêm điểm ô lưới 250 m với công thức riêng (mục 4.2) và nhãn tin cậy |
 | Bản đồ | Map, Source+Layer, click/hover, flyTo, WeGeocoder, WeStyleSelector | Thêm: Marker kéo thả, Popup, gom cụm, WeRouting, reverse geocoding, `preserveDrawingBuffer` |
 | Pipeline | `api/scripts/load_*.py` | `pipelines/extract|transform|load`, `python -m pipelines.run <nguồn>` |
 | Công cụ | Không có test, lint, CI | ruff, mypy, pytest, Playwright, pre-commit, GitHub Actions, Makefile, `uv.lock` |
-| Thương mại | Chưa có | Đăng nhập JWT, gói dịch vụ, lưu dự án, xuất PDF, (VNPay sandbox) |
+| Thương mại | Chưa có | Đăng nhập (phiên lưu trong database), gói dịch vụ, lưu dự án, xuất PDF, (VNPay sandbox) |
 
 ---
 
@@ -242,14 +242,13 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 4.1 Lưới 250 m và chỉ số thành phần (Tùng) ⭐
 - [ ] `pipelines/transform/grid.py`: tạo lưới 250 m trong hệ mét (UTM 48N / VN-2000), đổi về 4326, ghi `grid_cell`.
-- [ ] Tính cho mỗi ô (PostGIS, `geography`):
-  - **Q**: dân số WorldPop trong ô + số trường, văn phòng trong 400 m.
-  - **A**: khoảng cách tới trục đường chính và điểm xe buýt gần nhất.
-  - **C**: số quán trong 400 m, trọng số theo khoảng cách.
+- [x] Tính cho mỗi ô: số điểm hút khách (trường, trạm xe, văn phòng, chợ) trong bán kính thẳng 400 m và số quán OSM trong ô. *Đổi so với kế hoạch cũ:* không chia dân số xuống ô, vì chỉ có dân số cả phường, chia đều sẽ tạo ra số không có căn cứ.
 - [ ] Lưu vào `indicator_value` (geo_code = cell_id) hoặc bảng riêng — chốt khi làm.
 
 ### 4.2 Điểm cơ hội và điểm tin cậy (Ánh) ⭐
-- [ ] `services/scoring.py`: chuẩn hóa **percentile rank** 0–100 (thay min-max); `S = 0,40Q + 0,33A − 0,27C` (không có chỉ số nhu cầu trực tiếp D); trọng số do người dùng truyền.
+- [x] **Hai công thức, không trộn với nhau:**
+  - *Xã/phường* (tab Xếp hạng, `services/scoring.py`): `0,40Q + 0,33A + 0,27(1 − C)`, là trọng số 30/25/20 quy về 100% sau khi bỏ chỉ số nhu cầu D. Q là dân số, A là trường, văn phòng, bến xe trên km², C là quán cà phê trên km². Chuẩn hóa min-max; người dùng đổi được trọng số. Thứ hạng giống cách viết `0,40Q + 0,33A − 0,27C`, chỉ khác một hằng số.
+  - *Ô lưới 250 m Cầu Giấy* (`pipelines/coffee_score.py`): 60% điểm hút khách + 40% ít cạnh tranh; mỗi phần chia cho giá trị lớn nhất trong các ô đủ điều kiện. Trọng số cố định.
 - [ ] Trả phần đóng góp từng chỉ số cho mỗi ô.
 - [ ] `services/confidence.py`: 3 tiêu chí (% quán đã xác minh trong 400 m, độ mới, số chỉ số ước tính) → Cao/TB/Thấp.
 - [ ] Nhãn "Cần khảo sát thêm" cho ô top 20% S nhưng tin cậy thấp (cần kiểm tra tại chỗ).
@@ -316,7 +315,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ## Tuần 5 — Thương mại điện tử, triển khai, tổng kết
 
 ### 5.1 Mô hình kinh doanh (Tú) ⭐
-- [ ] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh; 3 gói (Miễn phí / Pro / Doanh nghiệp) và giá đề xuất; ghi rõ giá chưa kiểm chứng.
+- [x] `docs/business-model.md`: khách hàng, giá trị, nguồn thu, kênh; 3 gói (Miễn phí / Pro / Doanh nghiệp) và giá (Pro 149.000 đ/30 ngày); ghi rõ giá chưa kiểm chứng.
 
 ### 5.2 Tài khoản và quyền theo gói (Ánh: backend, Đức: trang) ⭐
 - [x] Migration `0013` cho người dùng, phiên, gói, lượt dùng. 
@@ -335,16 +334,17 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Trang `/projects`; mở lại khôi phục đúng Marker, trọng số, danh sách so sánh.
 
 ### 5.4 Xuất báo cáo PDF (Ánh, Đức) ⭐
-- [ ] Map khởi tạo với `preserveDrawingBuffer: true`; `map.js` chụp canvas gửi lên khi xuất.
-- [ ] `GET /api/v1/projects/{id}/report.pdf` dựng từ `templates/reports/report.html` bằng WeasyPrint (thêm thư viện hệ thống vào `Dockerfile`).
+- [x] Báo cáo Studio (PDF, Excel) và báo cáo lưới Cầu Giấy (PDF, có vẽ lưới) dựng bằng **ReportLab**, thay cho WeasyPrint để không phải cài thư viện hệ thống.
+- [ ] Ảnh nền WeMap trong PDF: chưa có (kế hoạch cũ: `preserveDrawingBuffer`, chụp canvas).
+- [ ] Xuất PDF thẳng từ dự án đã lưu: chưa có, phải mở dự án rồi xuất trong Studio.
 - [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư".
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
-- [ ] Mã xong, đã mua thử thành công trên sandbox (27/12/2026); **còn thử IPN thật khi có tên miền**. URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`. Không làm thì ghi "Không làm do thời gian".
+- [x] Đã trả thử, hủy đơn và nhận IPN trên trang thật (27/12/2026). URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`.
 
 ### 5.6 Triển khai và CI (Tùng) ⭐
-- [ ] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.
-- [ ] Biến production (`JWT_SECRET`, `DATABASE_URL`) không nằm trong repo.
+- [x] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.
+- [ ] Biến production (`DATABASE_URL`, `INTERNAL_API_KEY`, khóa VNPay) không nằm trong repo.
 - [ ] CI cho mọi PR; badge trong README.
 - [ ] Mở link trên máy chưa cài gì, đi hết kịch bản demo.
 
@@ -393,7 +393,7 @@ Làm song song ngay, không cần code: xin key WeMap (3.2), tổng hợp nhu c�
 
 ## Quy ước làm việc (theo mục 4 tuần 3)
 
-- Python cho mọi thứ; JavaScript chỉ trong `frontend/app/static/js/map.js`, không chứa nghiệp vụ.
+- Python cho mọi thứ; JavaScript thuần trong `frontend/app/static/js/`, không tính điểm.
 - Phần cập nhật tại chỗ dùng HTMX + `partials/`, không viết thêm JavaScript.
 - Endpoint chỉ nhận/trả `schemas`; nghiệp vụ trong `services`; SQL trong `repositories`.
 - Schema chỉ đổi qua Alembic migration.

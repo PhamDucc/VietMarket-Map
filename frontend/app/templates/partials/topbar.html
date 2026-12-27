@@ -1,4 +1,4 @@
-{# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" | "pricing" | "account" | "login" #}
+{# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" | "pricing" | "account" | "login" | "error" #}
 <header class="topbar">
   <a class="brand" href="/">VietMarket Map</a>
   <nav class="topnav" aria-label="Trang">
@@ -17,6 +17,8 @@
   {% elif page == "studio" %}
   <p class="map-source">Hà Nội, địa giới 2025</p>
   {% endif %}
+  {# Trang lỗi không hỏi được phiên đăng nhập nên không hiện phần tài khoản #}
+  {% if page != "error" %}
   <nav class="usernav" aria-label="Tài khoản">
     <a href="/pricing" {% if page == "pricing" %}aria-current="page"{% endif %}>Gói<span class="wide">&nbsp;dịch vụ</span></a>
     {% if viewer and viewer.user %}
@@ -26,4 +28,5 @@
     <a class="signin" href="/login" {% if page == "login" %}aria-current="page"{% endif %}>Đăng nhập</a>
     {% endif %}
   </nav>
+  {% endif %}
 </header>

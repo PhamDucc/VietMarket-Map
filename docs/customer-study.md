@@ -15,6 +15,13 @@ Mật độ địa điểm chỉ cho biết cơ hội tiếp cận. Một trạm
 ## Căn cứ về giá và trải nghiệm
 
 - [iPOS và Nestlé Professional, 2024](https://ipos.vn/thong-cao-bao-chi-ipos-vn-va-nestle-professional-cong-bo-bao-cao-thi-truong-kinh-doanh-am-thuc-tai-viet-nam-nam-2024/) cung cấp mốc tham khảo dưới 35.000 đ trên toàn quốc. Thanh ngân sách đếm mức niêm yết **nhỏ hơn hoặc bằng** ngưỡng trên 14 mục của thực đơn mẫu. Đây là phép so giá, không phải tỷ lệ khách mua.
+- **Vì sao có hai con số iPOS.** Không đặt hai số cạnh nhau để nói "giảm từ 52,3% xuống 29,44%". Nhóm dùng số 2024 làm mốc chính vì tính theo **mỗi món**, cùng đơn vị với giá trên thực đơn.
+
+  | Báo cáo | Số liệu | Đo cái gì |
+  |---|---|---|
+  | Cả năm 2024 (**mốc chính**) | 52,3% dưới 35.000 đ | Mức người Việt *ưu tiên* chi cho **mỗi món** đồ uống |
+  | [Nửa đầu 2026](https://ipos.vn/ipos-vn-va-nestle-professional-cong-bo-bao-cao-thi-truong-kinh-doanh-am-thuc-tai-viet-nam-6-thang-dau-nam-2026/) (bối cảnh) | 29,44% dưới 35.000 đ; 61,78% từ 36.000 đến 70.000 đ | Mức *chi* cho đồ uống của thực khách; trang công bố không ghi rõ tính theo món hay theo lần |
+
 - [Q&Me 2016](https://qandme.net/en/report/Vietnamese-preference-over-coffee-shops.html) và [nghiên cứu chuỗi, trang 17](https://cdn.qandme.net/1775534099_Cafe_chain_trend_analyzed_by_receipt_collection_040526.pdf#page=17) gợi ý xem xét hương vị, vị trí và trải nghiệm. Phạm vi mẫu khác nhau, không gộp tỷ lệ.
 - Mẫu thuận tiện từ [Giảng](https://www.foody.vn/ha-noi/giang-cafe/binh-luan-6657768), [The Coffee House Xuân Thủy](https://www.foody.vn/ha-noi/the-coffee-house-xuan-thuy/binh-luan), Cộng tại [Cầu Gỗ](https://www.foody.vn/ha-noi/cong-caphe-cau-go/binh-luan), [Lý Thường Kiệt](https://www.foody.vn/ha-noi/cong-caphe-ly-thuong-kiet/binh-luan), [Trần Huy Liệu](https://www.foody.vn/ha-noi/cong-ca-phe-tran-huy-lieu/binh-luan) và [Nguyễn Hữu Huân](https://www.foody.vn/ha-noi/cong-caphe-nguyen-huu-huan/binh-luan). Mỗi quán có trọng số bằng nhau. Điểm giá cả 7,02 và vị trí 7,72 trên thang 10 gợi ý kiểm tra giá và sự thuận tiện. Không suy ra mức độ quan trọng từ điểm hài lòng. 706 bình luận hiển thị không phải mẫu 706 khách độc lập. Bốn quán cùng chuỗi, có thể thiên lệch. Chỉ sử dụng điểm tổng hợp lịch sử, không lưu người viết.
 

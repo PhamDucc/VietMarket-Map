@@ -184,7 +184,8 @@ def test_everything_open_when_not_enforced(client, monkeypatch, stub):
 def test_plan_table(client):
     d = client.get("/api/v1/plans").json()
     assert [p["id"] for p in d["plans"]] == ["free", "pro", "business"]
-    assert d["plans"][0]["price_vnd"] == 0 and "đề xuất" in d["price_note"]
+    assert [p["price_vnd"] for p in d["plans"]] == [0, 149_000, None]
+    assert "chưa kiểm chứng" in d["price_note"]
 
 
 def test_consent_keeps_policy_version(client, db_url):

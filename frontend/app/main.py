@@ -7,12 +7,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
-from app.account import SameOriginOnly
+from app.account import PRIVATE, SameOriginOnly
 from app.account import router as account_router
 from app.api_client import AccessDenied, BackendError, close_api
 from app.config import get_settings
@@ -34,6 +36,20 @@ class CompressData(GZipMiddleware):
             await super().__call__(scope, receive, send)
         else:
             await self.app(scope, receive, send)
+
+
+def wants_page(request: Request) -> bool:
+    """Người dùng mở trang bằng trình duyệt, không phải API, mảnh HTMX hay tệp tĩnh."""
+    return (
+        "text/html" in request.headers.get("accept", "")
+        and not request.headers.get("HX-Request")
+        and not request.url.path.startswith(("/api/", "/ui/", "/static/"))
+    )
+
+
+def error_page(request: Request, status: int, title: str, message: str, retry: bool = False) -> Response:
+    ctx = {"status": status, "title": title, "message": message, "retry": retry}
+    return templates.TemplateResponse(request, "error.html", ctx, status_code=status, headers=PRIVATE)
 
 
 @asynccontextmanager
@@ -61,10 +77,31 @@ def create_app() -> FastAPI:
         # Mảnh HTMX: trả 200 để lời mời hiện đúng chỗ kết quả
         return templates.TemplateResponse(request, "partials/upgrade.html", {"denied": e.detail})
 
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, e: HTTPException) -> Response:
+        if not wants_page(request):
+            return await http_exception_handler(request, e)
+        if e.status_code == 404:
+            title, message = "Không tìm thấy trang", "Đường dẫn sai hoặc trang không còn nữa."
+        else:
+            title, message = "Không mở được trang này", "Yêu cầu không hợp lệ hoặc không được phép."
+        return error_page(request, e.status_code, title, message, retry=e.status_code >= 500)
+
+    @app.exception_handler(Exception)
+    def unexpected(request: Request, e: Exception) -> Response:
+        # Lỗi gốc vẫn được máy chủ ghi vào log; trang không hiện chi tiết kỹ thuật
+        if not wants_page(request):
+            return JSONResponse({"detail": "Máy chủ gặp lỗi."}, status_code=500)
+        message = "Lỗi này do máy chủ, không phải do bạn. Đợi một chút rồi thử lại."
+        return error_page(request, 500, "Trang đang gặp lỗi", message, retry=True)
+
     @app.exception_handler(BackendError)
     def backend_down(request: Request, e: BackendError) -> Response:
         if request.url.path.startswith("/api/v1/"):
             return JSONResponse({"detail": "Backend không phản hồi."}, status_code=502)
+        if wants_page(request):
+            message = "Máy chủ dữ liệu chưa phản hồi. Đợi khoảng một phút rồi thử lại."
+            return error_page(request, 502, "Chưa tải được dữ liệu", message, retry=True)
         # HTMX không thay nội dung khi mã lỗi 5xx, nên trả 200 cho yêu cầu HTMX để người dùng thấy lỗi
         status = 200 if request.headers.get("HX-Request") else 502
         return HTMLResponse(f'<p class="error" role="alert">{html.escape(str(e))}</p>', status_code=status)

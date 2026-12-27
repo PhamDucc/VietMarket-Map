@@ -22,7 +22,7 @@ FEATURES = {
     "export": "Xuất báo cáo PDF, Excel, CSV",
 }
 PERIOD_DAYS = 30  # mỗi lần mua; không tự gia hạn
-PRICE_NOTE = "Giá đề xuất của nhóm, chưa kiểm chứng với khách hàng."
+PRICE_NOTE = "Giá áp dụng cho bản thử nghiệm, chưa kiểm chứng với khách hàng."
 
 
 @dataclass(frozen=True)

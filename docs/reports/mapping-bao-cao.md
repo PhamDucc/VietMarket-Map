@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, ghi Vercel và Neon vào trang chính sách bảo mật, nối hai chiều giữa Phân tích và bản đồ, chỉnh các khối Thị trường mở rộng, cà phê, lưới theo thiết kế chung và khổ 390px, gom cụm điểm quan tâm và doanh nghiệp, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B, bước Xác minh, luồng bốn bước bắt đầu từ tab Chọn, lọc theo nguồn và năm, bản đồ WeMap trong Studio, tách nhóm và nêu lý do ở tab Xếp hạng, giải thích kết quả kiểm chứng bằng chuỗi, chuẩn bị mã để triển khai lên Vercel; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, thêm trang lỗi tiếng Việt và hướng dẫn nhanh 4 bước, sửa tài liệu cho khớp mã, thử VNPay trên trang thật, ghi Vercel và Neon vào trang chính sách bảo mật, nối hai chiều giữa Phân tích và bản đồ, chỉnh các khối Thị trường mở rộng, cà phê, lưới theo thiết kế chung và khổ 390px, gom cụm điểm quan tâm và doanh nghiệp, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B, bước Xác minh, luồng bốn bước bắt đầu từ tab Chọn, lọc theo nguồn và năm, bản đồ WeMap trong Studio, tách nhóm và nêu lý do ở tab Xếp hạng, giải thích kết quả kiểm chứng bằng chuỗi, chuẩn bị mã để triển khai lên Vercel; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -28,7 +28,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 2.1 | Bảng đối chiếu địa bàn cũ–mới | ⛔ | — | — |
 | 2.2 | Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết | ✅ | `map.js` (`selectArea`), `partials/area_profile.html` | Ảnh hồ sơ sau khi click |
 | 2.2 | Quay về cấp hành chính cao hơn | ❌ | — | — |
-| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ chú giải ghi năm dân số, ngày chụp điểm OSM | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
+| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ chú giải ghi năm dân số, ngày chụp điểm OSM; dòng nguồn WeMap, OpenStreetMap hiện cả trên điện thoại | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
 | 2.2 | Vẽ vùng khảo sát; đếm điểm, dân số ước tính trong vùng | ✅ | `POST /api/v1/survey/count`, `/ui/survey-count`, `backend/app/services/survey.py` | Ảnh vùng vẽ + kết quả đếm |
 | 2.2 | Khoảng cách đường thẳng | ✅ giữa hai điểm A, B, cả hai chế độ bản đồ | `renderDistance` trong `map.js` | Ảnh tab Vị trí có A, B |
 | 2.2 | Vùng 5–10–15 phút di chuyển | ✅ đi bộ, xe máy trên mạng đường OSM (WeMap không có dịch vụ này) | `POST /api/v1/market/isochrones`, `/ui/isochrones`, `partials/isochrones.html` | Ảnh tab Vị trí + ba vùng màu |
@@ -110,7 +110,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
 | 2 | Lưới 250 m, ba chỉ số Q, A, C cho từng ô | 🟡 82 ô Cầu Giấy, có điểm hút khách và cạnh tranh; không có dân số theo ô | `pipelines/coffee_grid.py`, `coffee_score.py` | Ảnh lớp lưới + thẻ một ô |
-| 2 | Chuẩn hóa percentile rank; `S = 0,40Q + 0,33A − 0,27C`; phần đóng góp từng chỉ số | 🟡 công thức, trọng số, phần đóng góp đã có nhưng theo phường và min-max | `backend/app/services/scoring.py` | — |
+| 2 | Chuẩn hóa percentile rank; `S = 0,40Q + 0,33A − 0,27C`; phần đóng góp từng chỉ số | 🟡 công thức này áp dụng cho xã/phường, min-max; ô lưới dùng công thức 60/40 riêng. Sửa báo cáo theo mục 8 cuối trang | `backend/app/services/scoring.py`, `backend/pipelines/coffee_score.py` | — |
 | 2 | Điểm tin cậy 3 tiêu chí (kế hoạch mới, bỏ số phiếu); nhãn "Cần khảo sát thêm" cho top 20% tin cậy thấp | 🟡 có điểm tin cậy dạng khác (độ đủ dữ liệu + tỷ lệ xác minh) | `scoring.py` | — |
 | 2 | Phân tích độ nhạy ±10 điểm % | 🟡 có so sánh hạng với trọng số mặc định; chưa có kịch bản ±10% | `rank_with_sensitivity` | Bảng kết quả độ nhạy |
 | 3 | Tìm địa danh (WeGeocoder + `unaccent`) | ✅ | `search/places`, `map.js` | — |
@@ -134,17 +134,17 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
 | 1 | Tiến trình 5 tuần | 📝 | báo cáo | — |
-| 2 | Mô hình kinh doanh, 3 gói dịch vụ | 🟡 có Canvas và trang giá; giá đang là đề xuất, chờ nhóm chốt | `docs/business-model.md`, `backend/app/services/plans.py`, `/pricing` | Ảnh trang giá |
+| 2 | Mô hình kinh doanh, 3 gói dịch vụ | ✅ có Canvas, trang giá, so sánh cách làm thay thế, chi phí, hòa vốn, phễu; nhóm đã chốt Pro 149.000đ/tháng | `docs/business-model.md`, `backend/app/services/plans.py`, `/pricing` | Ảnh trang giá |
 | 2 | Đăng ký, đăng nhập (argon2; phiên trong database thay JWT) | ✅ | `backend/app/services/accounts.py`, `frontend/app/account.py`, migration 0013 | Ảnh trang đăng ký, tài khoản |
 | 2 | Bảng `user`, `subscription`, `project`, `payment` | ✅ `users`, `subscriptions`, `projects`, `payments` | migration 0013–0015 | — |
 | 2 | Lưu và mở lại dự án đúng trạng thái | ✅ | `backend/app/services/projects.py`, `frontend/app/projects.py`, `backend/tests/integration/test_projects.py` | Ảnh trang Dự án, dự án mở lại trên bản đồ |
 | 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
 | 2 | Điều khoản, chính sách bảo mật, thanh toán và hoàn tiền; đồng ý khi đăng ký; tự xóa tài khoản | ✅ nội dung chờ nhóm duyệt | `frontend/app/policies.py`, `frontend/app/templates/policies/`, `frontend/app/payment.py` (`/checkout`), migration 0016, `docs/legal.md` | Ảnh ba trang chính sách, trang đăng ký, trang xác nhận đơn |
-| 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
-| 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã mua thử thành công trên sandbox ngày 27/12/2026; chưa nhận IPN thật vì cần tên miền công khai | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
-| 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |
-| 3 | Mã nguồn, CI, README cài đặt từ đầu | 🟡 README ✅, CI chưa chạy trên GitHub | `README.md`, `.github/workflows/ci.yml` | — |
-| 3 | Hướng dẫn sử dụng | ❌ | (dự kiến `docs/user-guide.md`) | — |
+| 2 | Xuất PDF, Excel | 🟡 dựng bằng ReportLab: báo cáo Studio và lưới Cầu Giấy, có ghi nguồn OSM; chưa có ảnh nền WeMap, chưa xuất thẳng từ dự án đã lưu | `backend/app/services/studio_reports.py`, `backend/app/services/coffee_pdf.py` | Ảnh chụp 7: trang PDF có lưới |
+| 2 | Thanh toán VNPay sandbox (tùy chọn) | ✅ trên trang thật ngày 27/12/2026: trả thử thành công, hủy đơn, nhận IPN từ VNPay | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
+| 3 | Bản demo trực tuyến có HTTPS | ✅ Vercel, Neon, Vercel Blob | <https://vietmarketmap.vercel.app>, `docs/deploy-vercel.md` | Ảnh trang trên máy tính và điện thoại |
+| 3 | Mã nguồn, CI, README cài đặt từ đầu | ✅ CI chạy trên GitHub cho mỗi PR | `README.md`, `.github/workflows/ci.yml` | Ảnh CI xanh |
+| 3 | Hướng dẫn sử dụng | 🟡 có phần chữ, thiếu ảnh từng bước | `docs/user-guide.md` | Ảnh từng bước |
 | 3 | Video demo, slide | ❌ 📝 | — | — |
 | 4 | Nghiệm thu 11 tiêu chí | ❌ | — | Bảng Đạt/Chưa |
 | 5 | Kịch bản demo 12 bước | 📝 | báo cáo | — |
@@ -160,3 +160,10 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 4. **Tài liệu tham khảo [1]–[11]:** điền đường dẫn còn trong ngoặc vuông.
 5. **Số liệu 34 tỉnh, 3.321 xã:** đối chiếu lại với nguồn chính thức trước khi giữ.
 6. ~~**Cây thư mục (tuần 3 mục 4)**~~ — đã sửa ngày 13/12/2026. Trước đó báo cáo ghi một project Python ở gốc (`app/`, `pipelines/`, `alembic/`, `tests/`). Mã đã chia hai ứng dụng: `backend/` (FastAPI JSON API, PostGIS, Alembic, pipelines, tests) và `frontend/` (FastAPI + Jinja2 + HTMX + `map.js`, gọi backend qua HTTP), mỗi bên `pyproject.toml`, `uv.lock`, `Dockerfile`, `tests/` riêng; Docker Compose chạy `db`, `backend`, `frontend`. Thay cây trong báo cáo bằng cây ở `README.md` mục "Cấu trúc thư mục".
+7. **Khảo sát (tuần 1–4):** bỏ bảng hỏi, mục tiêu 100 phiếu, kết quả khảo sát và chỉ số D. Thay bằng bảng nhu cầu – mong muốn từ nguồn thứ cấp; điểm tin cậy còn 3 tiêu chí.
+8. **Công thức điểm (tuần 4 mục 2):** ghi hai công thức riêng. Xã/phường: `0,40Q + 0,33A + 0,27(1 − C)`, chuẩn hóa min-max. Ô lưới 250 m: 60% điểm hút khách trong 400 m + 40% ít cạnh tranh, chia cho giá trị lớn nhất. Bỏ "percentile rank". Lý do lưới không có dân số: chỉ có dân số cả phường, chia xuống ô sẽ tạo ra số không có căn cứ.
+9. **Vùng phục vụ (tuần 2 mục 1.4, tuần 3 mục 7):** thêm vùng 5/10/15 phút đi bộ, xe máy trên mạng đường OSM. Chấm điểm vẫn dùng bán kính 400 m.
+10. **Chỉ đường (tuần 4 mục 6):** WeMap chỉ trả tuyến ô tô; đi bộ và xe máy dùng mạng OSM.
+11. **JavaScript (tuần 3 mục 4):** không còn duy nhất `map.js`, hiện có 12 tệp JavaScript thuần; điểm số vẫn do backend tính.
+12. **Tuần 5:** đăng nhập dùng phiên lưu trong database, không dùng JWT; PDF dùng ReportLab, không dùng WeasyPrint; triển khai trên Vercel và Neon.
+13. **Giá đồ uống:** dùng iPOS 2024 (52,3% ưu tiên dưới 35.000đ mỗi món). Nếu nhắc số nửa đầu 2026 (29,44%) thì ghi rõ hai số đo khác nhau.

@@ -52,8 +52,10 @@ frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile ri�
                             (READ_ROUTES cho GET, ANALYSIS_ROUTES cho POST)
     ui.py                   hằng số giao diện, filter fmt
     templates/              base.html, map.html, studio.html, partials/*.html (topbar.html dùng chung hai trang)
-    static/js/              map.js (bản đồ WeMap, tab Vị trí), company-layers.js, road-layer.js,
-                            local-map.js (bản đồ SVG dự phòng), studio.js
+    static/js/              12 tệp. Bản đồ: map.js (WeMap, tab Vị trí), local-map.js (SVG dự phòng),
+                            company-layers.js, road-layer.js, research-map.js, expansion-map.js;
+                            Studio: studio.js, customer.js, coffee.js, cells.js, expansion-studio.js;
+                            dùng chung: expansion.js
     static/css/               app.css (token + thành phần chung + trang bản đồ), studio.css (riêng trang Phân tích)
   tests/                    unit/ (backend giả) · integration/ + e2e/ (cần backend thật)
 data/                       raw/, processed/, exports/ (không commit); gắn vào backend tại /data
@@ -79,13 +81,13 @@ Schema (migration 0001–0016; 0016 là `users.policy_version`; 0015 là `projec
 
 **Dự án đã lưu:** `projects.content` là JSON có `kind` (`map` | `sites` | `grid`), cấu trúc ở `schemas/project.py`; chỉ lưu lựa chọn, không lưu kết quả tính. Thêm lựa chọn mới ở tab Vị trí thì thêm trường (có giá trị mặc định) vào `MapPlan` và `PROJECT_FIELDS` trong `map.js`. Mở bằng `/?project=<id>` hoặc `/studio?project=<id>`.
 
-Có ba loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
+Có bốn loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường, 30/25/20 quy về 100%, min-max), điểm lưới 250 m Cầu Giấy (60% hút khách, 40% ít cạnh tranh, chia cho giá trị lớn nhất), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
 
 ## Quy ước code
 
 - **Chia lớp (backend):** endpoint chỉ nhận/trả dữ liệu và gọi `services/`; mã mới đặt SQL trong `repositories/`. Một số endpoint và service cũ còn gọi SQL hoặc khai báo Pydantic trực tiếp: giữ nguyên, không tách lại nếu không được yêu cầu.
 - **Frontend chỉ hiển thị:** mọi số liệu lấy qua `api_client.py`. Cần thêm dữ liệu cho giao diện thì thêm/mở rộng endpoint ở backend (kèm schema), không chép hằng số nghiệp vụ sang frontend. Thêm endpoint mới thì thêm hàm tương ứng trong `BackendClient` (dịch vụ phân tích dùng chung `analyze()`) và backend giả trong `frontend/tests/unit/test_routes.py`; nếu trình duyệt gọi thẳng thì thêm vào danh sách proxy.
-- **Giao diện:** Python + Jinja2 + HTMX. Không thêm framework JS, không thêm file JS ngoài 5 tệp hiện có. `map.js` chỉ lo bản đồ, không chứa nghiệp vụ (không tính điểm, không đếm). Cập nhật tại chỗ dùng HTMX + `partials/`.
+- **Giao diện:** Python + Jinja2 + HTMX. Không thêm framework JS, không thêm file JS ngoài 12 tệp hiện có. `map.js` chỉ lo bản đồ, không chứa nghiệp vụ (không tính điểm, không đếm). Cập nhật tại chỗ dùng HTMX + `partials/`.
 - **WeMap GL JS** (`wemap-gl-js@0.0.4`, API kiểu Mapbox GL, biến toàn cục `wemapgl`) và **HTMX** (`2.0.4`) nạp từ unpkg với phiên bản cố định + SRI trong `base.html` và `map.html` (WeMap chỉ khi có token). Phiên bản và hash SRI của WeMap ở `ui.WEMAP_SDK`, `ui.WEMAP_SRI`; đổi phiên bản thì tính lại hash.
 - **Bản đồ:** source/layer thêm trong `ensureLayers()` hoặc `ensureSiteLayers()` sau sự kiện `style.load` (để còn sau khi đổi nền bằng ô chọn `#wemap-style`). Popup dùng `setDOMContent`, không dùng `setHTML` (tên quán từ dữ liệu mở). Tọa độ luôn `[kinh độ, vĩ độ]`.
 - **Schema chỉ đổi qua migration mới** trong `backend/alembic/versions/` (viết tay, `op.execute` từng câu; có `downgrade`). Không dùng autogenerate, không sửa migration đã có.
@@ -134,7 +136,7 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 - Docker Desktop trên Windows không báo sự kiện đổi file qua bind mount: compose đặt `WATCHFILES_FORCE_POLLING=true` cho `uvicorn --reload`.
 - Cổng 8000 có thể bị dự án khác trên máy chiếm; đặt `BACKEND_PORT` (và `FRONTEND_PORT` nếu cần) trong `.env` thay vì dừng container của dự án khác.
 - Console Windows dùng bảng mã cp125x: script in tiếng Việt ra màn hình phải `sys.stdout.reconfigure(encoding="utf-8")` (xem `backend/tests/seed.py`).
-- HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`).
+- HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`). Trang mở trực tiếp thì dùng `error.html` (`wants_page`); API, `/ui/*` và tệp tĩnh giữ JSON.
 - WeMap GL JS 0.0.4 không có hàm tên `reverseGeocode`; tra ngược địa chỉ dùng `weGeoCoderProvider(...).reverse([lng, lat], …)`.
 - Route API v2 của WeMap chỉ nhận `profile=car` (thử 25/12/2026); `foot`, `motorcycle` trả 400 "Available profiles: [car]" dù tài liệu WeMap có ghi. Đi bộ và xe máy dùng mạng OSM nội bộ.
 - `WeGeocoder` tự gọi WeMap ở mỗi cú bấm lên bản đồ, mở thẻ che bản đồ và phóng sát: hàm `click` trong `map.js` ẩn nó ở mọi cú bấm, tra địa chỉ chỉ qua ô tìm. Chế độ chấm điểm hoặc vẽ mới phải nằm trong `busy()` và gọi `syncGeocoder()`.

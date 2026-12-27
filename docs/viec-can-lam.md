@@ -16,9 +16,9 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Thử nốt VNPay (3.3), duyệt nội dung chính sách (3.6) | Thử hủy đơn và nhận IPN thật; có email liên hệ của nhóm |
+| 1 | Duyệt nội dung chính sách (3.6); VNPay (3.3) đã xong | Nhóm đã đọc và đồng ý ba trang |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
-| 3 | Giá gói, so sánh đối thủ (3.5) | Bảng giá đề xuất, bảng so sánh |
+| 3 | Giá gói, so sánh đối thủ (3.5): **đã xong** | — |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
 | 5 | Lời giải thích cho kết quả kiểm chứng yếu (7.2) | Nửa trang trong báo cáo và một slide |
 
@@ -49,14 +49,14 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm để tránh bị hỏi mà mỗi người trả lời một kiểu.
 
 - [x] **Khảo sát:** không phát phiếu, dùng nguồn thứ cấp (mục 4). `PLAN.md` đã đổi theo: bỏ mục tiêu 100 phiếu và chỉ số D, công thức còn `S = 0,40Q + 0,33A − 0,27C`.
-- [ ] Sửa báo cáo tuần 1–5 cho khớp: bỏ bảng hỏi, mục tiêu 100 phiếu, kết quả khảo sát và chỉ số D; điểm tin cậy còn 3 tiêu chí.
-- [ ] **Vùng phục vụ:** `PLAN.md` ghi "Không làm isochrone", nhưng tính năng này đã có. *Đề xuất: giữ tính năng, sửa `PLAN.md` và báo cáo.*
-- [ ] **Công thức lưới 250 m:** mã dùng 60% điểm hút khách trong 400 m + 40% ít cạnh tranh, không có dân số; `PLAN.md` ghi `S = 0,40Q + 0,33A − 0,27C`. Cách chuẩn hóa cũng khác: mã chia cho giá trị lớn nhất, kế hoạch ghi percentile rank. *Đề xuất: sửa `PLAN.md` và báo cáo theo mã, ghi lý do không chia dân số xuống ô.*
-- [ ] **Chế độ WeMap khi demo:** tài liệu nhóm ghi nền trực tuyến từng bị 403 nên bản nộp mặc định dùng nền nội bộ. Lần thử ngày 25/12 với token trong `.env`, nền trực tuyến tải được. *Đề xuất: demo bằng WeMap trực tuyến vì đề bài yêu cầu WeMap; nền nội bộ làm dự phòng. Kiểm tra lại quyền của token.*
-- [ ] **Nguồn giá đồ uống:** [customer-study.md](customer-study.md) dùng báo cáo iPOS 2024 (52,3% chọn dưới 35.000đ), [research-hanoi.md](research-hanoi.md) dùng báo cáo nửa đầu 2026 (29,44%). *Đề xuất: chọn một nguồn chính, giải thích vì sao hai số khác nhau.*
-- [ ] **Quy tắc JavaScript:** `PLAN.md` ghi chỉ có `map.js`, `CLAUDE.md` ghi 5 tệp, thực tế đã có 11 tệp. *Đề xuất: sửa cả hai tài liệu theo mã.*
-- [ ] **Thư viện PDF:** kế hoạch ghi WeasyPrint, mã dùng ReportLab. *Đề xuất: giữ ReportLab, sửa tài liệu.*
-- [ ] **Chỉ đường:** WeMap hiện chỉ trả tuyến ô tô; đi bộ và xe máy dùng mạng OSM. *Đề xuất: gửi câu hỏi cho WeMap, trong lúc chờ thì ghi rõ giới hạn.*
+- [ ] Sửa báo cáo tuần 1–5 theo danh sách ở cuối [mapping-bao-cao.md](reports/mapping-bao-cao.md#chỗ-báo-cáo-cần-sửa-cho-khớp-với-mã-đã-làm).
+- [x] **Vùng phục vụ:** giữ tính năng 5/10/15 phút trên mạng đường OSM; `PLAN.md` đã sửa.
+- [x] **Công thức điểm:** có hai công thức. Xã/phường dùng `0,40Q + 0,33A + 0,27(1 − C)`, min-max; lưới 250 m dùng 60% hút khách + 40% ít cạnh tranh. `PLAN.md` trước đây gán nhầm công thức đầu cho lưới, đã sửa.
+- [x] **Chế độ WeMap khi demo:** dùng WeMap trực tuyến trên trang thật (đang chạy tốt ngày 27/12); nền nội bộ làm dự phòng.
+- [x] **Nguồn giá đồ uống:** mốc chính là iPOS 2024 (52,3%, theo mỗi món); số nửa đầu 2026 chỉ là bối cảnh. Giải thích ở [customer-study.md](customer-study.md).
+- [x] **Quy tắc JavaScript:** JavaScript thuần, 12 tệp, không tính điểm; đã sửa `PLAN.md`, `CLAUDE.md`, `README.md`.
+- [x] **Thư viện PDF:** ReportLab; đã sửa tài liệu.
+- [x] **Chỉ đường:** ô tô dùng WeMap; đi bộ và xe máy dùng mạng OSM, có ghi nguồn. Hỏi thêm WeMap nếu còn thời gian.
 - [ ] Chốt ngày bảo vệ, ngày đóng băng tính năng.
 
 ## 3. P0: Thương mại điện tử
@@ -86,7 +86,7 @@ Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm đ�
 - [x] Trang bảng giá `/pricing` so sánh ba gói.
 - [x] Khi bị chặn, hiện lời mời đăng nhập hoặc xem gói Pro.
 - [x] Test: khách nhận 401, miễn phí nhận 403, Pro dùng được.
-- [ ] **Nhóm chốt giá.** Đang để tạm Pro 149.000đ/tháng, gắn nhãn "giá đề xuất". Sửa ở `backend/app/services/plans.py`.
+- [x] Nhóm chốt giá Pro 149.000đ/tháng (27/12/2026).
 - [ ] Gói Doanh nghiệp mới khác Pro ở phần mô tả "hỗ trợ riêng": thêm quyền lợi thật hoặc nói rõ là gói tương lai.
 
 Trên máy chưa có khóa VNPay, cấp Pro để demo bằng lệnh: `docker compose exec backend python -m pipelines.grant_plan <email> --days 30`.
@@ -97,12 +97,12 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ### 3.3 Thanh toán VNPay sandbox
 
-Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. **Chưa thử hủy đơn và chưa nhận IPN thật.**
+Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. Trên trang thật cùng ngày: hủy đơn thì gói không đổi, trả bằng thẻ thử NCB thì lên Pro. VNPay đã gọi IPN về trang thật lúc 22:56:04, đúng lúc đơn được xác nhận, và không gọi lại.
 
 - [x] Đăng ký tài khoản sandbox theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` vào `.env`, rồi chạy `docker compose up -d`. Khóa bí mật chỉ nằm trong `.env`.
 - [x] Thanh toán thử thành công một lần.
-- [ ] Thử hủy một đơn bằng [thẻ thử của VNPay](https://sandbox.vnpayment.vn/apis/vnpay-demo/); chụp ảnh cho báo cáo.
-- [ ] Khi có tên miền HTTPS: đăng ký IPN URL là `https://<tên miền>/payment/ipn`, đặt `PUBLIC_URL`, thử lại.
+- [x] Thử hủy một đơn trên trang thật (27/12/2026).
+- [x] IPN URL `https://vietmarketmap.vercel.app/payment/ipn` đã nhận được kết quả từ VNPay (27/12/2026).
 - [x] Trạng thái đơn: chờ thanh toán, thành công, thất bại, hết hạn.
 - [x] Tạo URL thanh toán có chữ ký; giá lấy từ máy chủ, không nhận từ trình duyệt.
 - [x] Xử lý IPN: kiểm tra chữ ký, số tiền, mã đơn; gọi lặp hoặc gọi song song không cộng gói hai lần.
@@ -130,12 +130,13 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 - [x] [business-model.md](business-model.md): khách hàng mục tiêu, giá trị, kênh, nguồn thu, cơ cấu chi phí, giả định cần kiểm chứng.
 - [x] Business Model Canvas đủ 9 khối.
-- [ ] Đưa giá đã chốt (3.2) vào tài liệu: Canvas đang để "chưa ấn định mức giá", còn trang bảng giá đã hiện giá đề xuất.
-- [ ] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
-- [ ] Chi phí vận hành bằng số: máy chủ, lượt gọi WeMap, cập nhật dữ liệu. Canvas mới liệt kê hạng mục.
-- [ ] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
-- [ ] Phễu người dùng và chỉ số đo: đăng ký, dùng thử, nâng cấp, gia hạn.
-- [ ] Chân dung 1–2 khách hàng mục tiêu và hành trình mua gói, dựa trên nguồn thứ cấp ở mục 4; phần giả định phải ghi là giả định.
+- [x] Canvas ghi cùng giá với trang bảng giá.
+- [x] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
+- [x] Chi phí vận hành bằng số: máy chủ, phí thanh toán; công người là giả định.
+- [ ] Hỏi WeMap giá dùng thương mại rồi bổ sung vào phần hòa vốn.
+- [x] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
+- [x] Phễu người dùng và chỉ số đo: đăng ký, dùng thử, nâng cấp, gia hạn.
+- [x] Chân dung 1–2 khách hàng mục tiêu và hành trình mua gói, dựa trên nguồn thứ cấp ở mục 4; phần giả định phải ghi là giả định.
 
 **Xong khi:** trả lời được "ai trả tiền, trả cho cái gì, vì sao không dùng công cụ miễn phí".
 
@@ -294,7 +295,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
 - [x] Đường dẫn qua lại: cả sáu tab của Phân tích mở được đúng phường, mặt bằng, ô lưới, hồ sơ hoặc điểm trên bản đồ. Từ bản đồ mang được phường, nhóm so sánh, cửa hàng A, các điểm gợi ý và ô lưới sang Phân tích.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
-- [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.
+- [x] Hướng dẫn nhanh 4 bước ở đầu tab Chọn: mở sẵn khi chưa đăng nhập, thu gọn khi đã đăng nhập; không lưu gì vào trình duyệt.
 - [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.
 - [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [ ] Vẽ vòng 400/800 m quanh điểm A (API `locations/analyze` đã có).
@@ -305,7 +306,8 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [ ] Bản đồ toàn quốc: mới có dân số của 1/34 tỉnh. Nạp dân số 33 tỉnh còn lại từ nguồn chính thức, hoặc ẩn chỉ số này ở cấp tỉnh.
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
-- [ ] Trang 404 và 500 bằng tiếng Việt; trạng thái đang tải và lỗi nhất quán.
+- [x] Trang lỗi tiếng Việt cho 404, 500 và khi mất kết nối dữ liệu; không hiện chi tiết kỹ thuật.
+- [ ] Rà trạng thái đang tải và lỗi trong từng khối cho nhất quán.
 - [x] PDF có bản đồ: báo cáo cà phê vẽ toàn lưới Cầu Giấy và đánh dấu ô đang chọn. Báo cáo chung của Studio vẫn chỉ có bảng.
 
 ## 7. P1: Mô hình và dữ liệu
@@ -371,7 +373,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
 - [ ] Test trên máy đọc phải token thật trong `.env` khi biến môi trường để trống, làm sai vài test. Sửa để test luôn tách khỏi `.env`.
 - [ ] `mypy` trong Docker trên Windows báo "Bus error": đã có cách tránh (`--cache-dir=/tmp/mypy`), nên đặt sẵn trong cấu hình.
-- [ ] Chạy thử README và [submission.md](submission.md) trên một máy sạch; mỗi thành viên tự chạy được một lần. README còn ghi lưới 250 m và xuất PDF là việc tương lai, cần sửa.
+- [ ] Chạy thử README và [submission.md](submission.md) trên một máy sạch; mỗi thành viên tự chạy được một lần.
 - [ ] Thêm giấy phép mã nguồn (`LICENSE`), tách với giấy phép dữ liệu.
 - [ ] Viết trang giới thiệu hệ thống. Bản `gioi-thieu-he-thong.md` trước đây không còn trong repo.
 
@@ -425,7 +427,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 | Câu hỏi | Cần có để trả lời |
 | --- | --- |
 | Hệ thống này là thương mại điện tử ở chỗ nào? | Luồng gói dịch vụ, thanh toán (mục 3) |
-| Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md), cộng giá gói và bảng so sánh còn thiếu (3.5) |
+| Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md) mục 4 và 5 |
 | Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Bỏ điểm trừ cạnh tranh thì mô hình ngang cách xếp theo dân số (7.2). Nhóm giữ điểm trừ vì người mới mở quán cần tránh nơi đã nhiều quán. Thêm độ ổn định ở 7.1 |
 | Khách hàng cần gì, sao không khảo sát? | Bảng nhu cầu – mong muốn có nguồn (mục 4), kèm giới hạn của nguồn thứ cấp |
 | Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |

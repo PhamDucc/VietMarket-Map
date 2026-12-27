@@ -56,7 +56,7 @@ Hệ thống gồm hai ứng dụng Python chạy riêng và một cơ sở dữ
 
 ```text
  Trình duyệt ──► frontend (cổng 8080) ──HTTP JSON──► backend (cổng 8000) ──► PostgreSQL/PostGIS
-                 Jinja2 + HTMX + map.js              FastAPI /api/v1          ▲
+                 Jinja2 + HTMX + JS                  FastAPI /api/v1          ▲
                  (WeMap GL JS)                       services, repositories    │
                                                      pipelines, Alembic ───────┘
 ```
@@ -71,7 +71,7 @@ Một số điểm thiết kế:
 
 - **Frontend chỉ hiển thị.** Frontend không truy cập database và không tính điểm, nên số trên giao diện luôn khớp với JSON API.
 - **Trình duyệt chỉ gọi frontend.** Frontend chuyển tiếp các yêu cầu GeoJSON sang backend, nên không cần cấu hình CORS.
-- **JavaScript duy nhất** là `frontend/app/static/js/map.js`. Tệp này chỉ điều khiển bản đồ, không chứa nghiệp vụ.
+- **JavaScript thuần, không framework**, nằm trong `frontend/app/static/js/`. JavaScript điều khiển bản đồ và trang Phân tích; điểm số do backend tính.
 
 Chi tiết luồng dữ liệu: [docs/architecture.md](docs/architecture.md).
 
@@ -94,7 +94,7 @@ frontend/                   Giao diện
     api_client.py           gọi backend (httpx)
     routes.py               trang "/", mảnh HTMX /ui/*, proxy /api/v1
     templates/              base.html, map.html, partials/
-    static/                 css/app.css, js/map.js
+    static/                 css/, js/
   tests/                    unit/, integration/, e2e/
   pyproject.toml, uv.lock, Dockerfile
 data/                       raw/, processed/ (không commit)
