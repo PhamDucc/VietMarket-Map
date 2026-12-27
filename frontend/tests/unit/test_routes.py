@@ -26,6 +26,7 @@ META = {
         "competition": "Cạnh tranh",
     },
     "weight_short_labels": {"size": "QM", "access": "TC", "demand": "NC", "competition": "CT"},
+    "unused_weights": ["demand"],
     "max_compare": 2,
 }
 ROW = {
@@ -37,13 +38,19 @@ ROW = {
     "rank_change": 0,
     "confidence": 0.5,
     "confidence_label": "trung bình",
+    "eligible": True,
+    "status": "ahead",
     "recommendation": "Cần khảo sát",
+    "reason": "Mạnh nhất: đông dân.",
     "contributions": {},
     "base": 0.0,
     "missing": [],
     "flags": [],
-    "raw": {},
+    "raw": {"size": 1000, "access": 2.0, "competition": None},
 }
+
+UNKNOWN = ROW | {"geo_code": "Z", "name": "Khu Z", "eligible": False, "score": 0.0, "rank": 0, "status": "unknown"}
+UNKNOWN |= {"recommendation": "Chưa đủ dữ liệu để kết luận", "reason": "Lý do: chưa có dân số."}
 
 
 def fake_backend(request: httpx.Request) -> httpx.Response:
@@ -63,11 +70,13 @@ def fake_backend(request: httpx.Request) -> httpx.Response:
             200,
             json={
                 "weights": weights,
+                "shares": {k: weights[k] for k in ("size", "access", "competition")},
+                "summary": {"threshold": 60, "ahead": 1, "below": 0, "unknown": 1},
                 "labels": META["weight_labels"],
                 "short_labels": META["weight_short_labels"],
                 "max_compare": META["max_compare"],
                 "disclaimer": "thử nghiệm",
-                "results": [ROW],
+                "results": [ROW, UNKNOWN],
                 "stability": {
                     "eligible": 1,
                     "stable_count": 1,
@@ -197,7 +206,7 @@ def test_profile_404(client):
 
 def test_ranking_sends_weights_and_limits_pins(client):
     html = client.post("/ui/ranking", data={"competition": 0, "pin": ["X", "Y", "Z"]}).text
-    assert "CT <b>0</b>" in html and "QM <b>30</b>" in html
+    assert "CT <b>0%</b>" in html and "QM <b>30%</b>" in html and "NC <b>" not in html
     assert "tối đa 2" in html
     assert 'id="rank-stability"' in html and "1/1" in html and "1–1" in html
 
@@ -387,3 +396,38 @@ def test_pilot_profile_shows_demand_or_says_missing():
     for c in _client(backend(False)):
         r = c.get("/ui/regions/00166/profile")
         assert r.status_code == 200 and "chưa có dữ liệu nghiên cứu" in r.text and "Phường Cầu Giấy" in r.text
+
+
+def test_site_checks_need_a_point_and_show_backend_reasons():
+    item = {"id": "access", "title": "Dễ ghé không?", "evidence": "Đường <b>A</b>", "how": "Đi xem", "places": []}
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        if sent[-1]["lng"] < 100:
+            return httpx.Response(422, json={"detail": "Điểm nằm ngoài địa bàn đã nạp."})
+        return httpx.Response(200, json={"items": [item], "note": "giả thuyết", "attribution": "OSM"})
+
+    for c in _client(handler):
+        assert "Chọn vị trí cửa hàng (A) trước" in c.post("/ui/site-checks", data={"lng": "", "lat": ""}).text
+        assert not sent
+        html = c.post("/ui/site-checks", data={"lng": 105.8, "lat": 21, "category": "food"}).text
+        assert 'data-check="access"' in html and "&lt;b&gt;A" in html and sent[-1]["category"] == "food"
+        assert "ngoài địa bàn" in c.post("/ui/site-checks", data={"lng": 1, "lat": 21}).text
+
+
+def test_missing_data_is_not_shown_as_a_low_score(client):
+    html = client.post("/ui/ranking", data={}).text
+    known, unknown = html.split('<details class="rank-unknown"')
+    assert "Khu X" in known and "Mạnh nhất: đông dân." in known and "Khu Z" not in known
+    assert "Khu Z" in unknown and "0,0" not in unknown and "chưa có dân số" in unknown
+    assert unknown.lstrip().startswith(">")  # đóng sẵn
+    pinned = client.post("/ui/ranking", data={"pin": ["X", "Z"]}).text
+    assert '<details class="rank-unknown" open>' in pinned and "chưa đủ dữ liệu</td>" in pinned
+
+
+def test_unused_weight_has_no_slider(client):
+    html = client.get("/?map=local").text
+    label = html.split('<label title="Nhu cầu"')[1].split("</label>")[0]
+    assert label.lstrip().startswith("hidden") and "disabled" in label
+    assert "nhóm không khảo sát khách hàng" in html

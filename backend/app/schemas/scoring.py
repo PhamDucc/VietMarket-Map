@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.services.scoring import resolve_weights
@@ -24,7 +26,9 @@ class RankRow(BaseModel):
     rank_change: int
     confidence: float
     confidence_label: str
+    status: Literal["ahead", "below", "unknown"]
     recommendation: str
+    reason: str
     contributions: dict[str, float]
     base: float
     missing: list[str]
@@ -56,8 +60,19 @@ class Stability(BaseModel):
     rows: list[StabilityRow]
 
 
+class Summary(BaseModel):
+    threshold: float
+    ahead: int
+    below: int
+    unknown: int
+
+
 class RankOut(BaseModel):
     weights: dict[str, float]
+    shares: dict[
+        str, float
+    ]  # phần trăm đang thật sự dùng; thiếu "demand" nghĩa là chỉ tiêu này không được tính
+    summary: Summary
     labels: dict[str, str]
     short_labels: dict[str, str]
     max_compare: int

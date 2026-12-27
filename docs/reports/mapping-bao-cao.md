@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B, bước Xác minh, tách nhóm và nêu lý do ở tab Xếp hạng; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -49,8 +49,8 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 4.2 | Tìm theo tên cũ | ⛔ cần bảng đối chiếu cũ–mới | — | — |
 | 4.2 | Tìm theo tiêu chí | ✅ lọc ô lưới Cầu Giấy (tuần 4) | `api/v1/endpoints/coffee.py`, `map.html` | Ảnh trước và sau khi lọc |
 | 4.2 | Tìm theo vùng phục vụ | ✅ vẽ đa giác; vùng 5/10/15 phút quanh một điểm (vòng 400/800 m mới có API) | `survey/count`, `market/isochrones` | Ảnh tab Vị trí |
-| 4.3 | Điểm cơ hội, giải thích, đổi trọng số, độ tin cậy, nhãn "khảo sát tiếp" | ✅ theo xã/phường, chuẩn hóa min-max (tuần 4 chuyển sang lưới 250 m) | `backend/app/services/scoring.py`, `partials/ranking.html` | Ảnh tab Xếp hạng + "Vì sao?" + sau khi đổi trọng số |
-| 4.3 | Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh | 🟡 chưa có bước Chọn ngành hàng/khách/ngân sách và bước Xác minh | — | — |
+| 4.3 | Điểm cơ hội, giải thích, đổi trọng số, độ tin cậy, nhãn "khảo sát tiếp" | ✅ theo xã/phường, chuẩn hóa min-max (tuần 4 chuyển sang lưới 250 m); tách nơi điểm dưới mốc 60 với nơi chưa đủ dữ liệu, mỗi nơi có lý do; ẩn trọng số nhu cầu khi không có số liệu | `backend/app/services/scoring.py`, `ranking.py`, `partials/ranking.html`, `rank_row.html` | Ảnh tab Xếp hạng (đủ ba nhóm) + "Vì sao?" + sau khi đổi trọng số |
+| 4.3 | Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh | 🟡 đã có bước Xác minh; chọn ngành ở tab Vị trí, chọn nhóm khách và ngân sách còn nằm trong Studio | `services/site_checks.py`, `site_checks.html`, `map.js` | Ảnh danh sách Xác minh có kết quả đã ghi |
 | 4 | **Nghiệm thu:** tìm khu vực, giải thích, đổi trọng số thấy cập nhật, dữ liệu thiếu hiện rõ | ✅ | như trên; test `frontend/tests/e2e/test_browser.py` | Ảnh như trên |
 | 5–6 | Kế hoạch 5 tuần, phân công | 📝 | báo cáo | — |
 | 7 | Tài liệu tham khảo [1]–[11] | 📝 còn đường dẫn trong ngoặc vuông | báo cáo | — |

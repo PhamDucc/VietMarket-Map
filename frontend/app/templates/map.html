@@ -251,13 +251,14 @@
         {% if not can(viewer, "custom_weights") %}<p class="hint">Đang dùng trọng số mặc định. Đổi trọng số có trong <a href="/pricing?feature=custom_weights">gói Pro</a>.</p>{% endif %}
         <div class="weights">
           {% for k, v in weights.items() %}
-          <label title="{{ weight_labels[k] }}">
+          <label title="{{ weight_labels[k] }}" {% if k in unused_weights %}hidden{% endif %}>
             <span>{{ weight_short[k] }}</span>
-            <input type="range" name="{{ k }}" min="0" max="60" step="5" value="{{ v | int }}" {% if not can(viewer, "custom_weights") %}disabled{% endif %}>
+            <input type="range" name="{{ k }}" min="0" max="60" step="5" value="{{ v | int }}" {% if k in unused_weights or not can(viewer, "custom_weights") %}disabled{% endif %}>
           </label>
           {% endfor %}
           <button type="reset" class="btn small" {% if not can(viewer, "custom_weights") %}hidden{% endif %}>Về trọng số mặc định</button>
         </div>
+        {% if "demand" in unused_weights %}<p class="hint">Không có thanh trọng số cho nhu cầu trực tiếp: nhóm không khảo sát khách hàng nên chỉ tiêu này không được tính. Độ tin cậy đã trừ phần thiếu này.</p>{% endif %}
         <input type="hidden" name="selected" id="selected-code" value="">
         <div id="rank-results" aria-live="polite"><p class="hint">Đang tính điểm…</p></div>
       </form>

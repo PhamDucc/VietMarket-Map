@@ -50,7 +50,7 @@ def test_ui_ranking_partial_with_compare(pro_client):
             "selected": "TEST-A",
         },
     ).text
-    assert "Cạnh tranh (trừ điểm) <b>0</b>" in html
+    assert "Cạnh tranh (trừ điểm) <b>0%</b>" in html
     assert "So sánh 2 khu vực" in html
     assert 'class="active"' in html
 

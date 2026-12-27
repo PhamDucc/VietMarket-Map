@@ -51,6 +51,7 @@
     geocoder: null,       // điều khiển WeGeocoder của WeMap SDK
     grid: null,           // lưới 250 m đang bật: { cells, total, picked }
     gridRun: 0,           // bỏ kết quả lưới về muộn sau khi đã đổi bộ lọc
+    checks: {},           // kết quả bước Xác minh của điểm A: { mã mục: "ok" | "issue" }
     routeRun: 0,          // bỏ kết quả chỉ đường về muộn sau khi điểm đã đổi
   };
 
@@ -600,6 +601,14 @@
     delete $("#site-zones").dataset.stale;
   }
 
+  /** Danh sách kiểm tra thuộc về đúng điểm A lúc lập, nên A đổi thì bỏ cả kết quả đã ghi. */
+  function clearChecks() {
+    htmx.trigger("#site-checks-form", "htmx:abort");
+    state.checks = {};
+    $("#site-checks").replaceChildren();
+    delete $("#site-checks").dataset.stale;
+  }
+
   function setPicking(which) {
     state.picking = which;
     $$("[data-pick]").forEach((b) => {
@@ -627,6 +636,7 @@
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
       clearZones();
+      clearChecks();
     }
     clearRoute();
     renderDistance();
@@ -748,6 +758,14 @@
     });
     for (const name of ["recs", "zones", "route"])
       $("#site-" + name + "-form").addEventListener("change", () => markStale("#site-" + name));
+    // Ngành hàng quyết định đối thủ nào nằm trong danh sách kiểm tra
+    $('#site-recs-form [name="category"]').addEventListener("change", () => markStale("#site-checks"));
+    $("#site-checks").addEventListener("change", (e) => {
+      const { check } = e.target.dataset;
+      if (!check) return;
+      if (e.target.value) state.checks[check] = e.target.value;
+      else delete state.checks[check];
+    });
     $("#site-recs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-use]");
       const li = btn?.closest("[data-site]");
@@ -783,6 +801,8 @@
         state.zones = readGeo("#site-zones");
         updateSiteLayers();
         if (state.zones.features.length) fitSites(state.zones.features.map((f) => f.geometry.coordinates));
+      } else if (t.id === "site-checks") {
+        for (const el of $$("#site-checks [data-check]")) el.value = state.checks[el.dataset.check] || "";
       } else if (t.classList.contains("site-route-slot") && t.isConnected) showRoute(readGeo("#site-route"));
     });
   }
@@ -804,6 +824,7 @@
     p.pins = $$('#rank-results [name="pin"]').filter((x) => x.type === "hidden" || x.checked).map((x) => x.value);
     for (const [key, selector] of Object.entries(PROJECT_FIELDS)) p[key] = $(selector).value;
     p.radius_m = Number(p.radius_m);
+    p.checks = state.checks;
     return p;
   }
 
@@ -826,6 +847,10 @@
   function showProject(p) {
     const points = [p.a, p.b].filter(Boolean);
     if (p.a) setPoint("a", p.a);
+    if (p.a && Object.keys(p.checks || {}).length) {
+      state.checks = { ...p.checks };
+      $("#site-checks-form").requestSubmit();
+    }
     if (p.b) setPoint("b", p.b);
     if (p.ward) selectArea(p.ward, { fly: Boolean(state.local) || !points.length });
     if (points.length) fitSites(points);

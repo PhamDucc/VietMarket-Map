@@ -198,6 +198,12 @@ dt { color: var(--muted); }
 .weights .btn { justify-self: start; }
 .weights-now { margin: var(--s3) 0; font-size: 12px; color: var(--muted); }
 .weights-now b { color: var(--ink); font-weight: 500; }
+.weights label[hidden] { display: none; }
+.rank-summary { margin: var(--s4) 0 0; }
+.rank-group { margin: var(--s5) 0 0; }
+.rank-reason { margin: 2px 0 0 36px; font-size: 13px; }
+.rank-unknown { margin-top: var(--s5); }
+.rank-unknown > summary { min-height: 32px; font-weight: 600; color: var(--accent); }
 .rank-list { list-style: none; margin: var(--s2) 0 0; padding: 0; }
 .rank-list > li { padding: 10px 0; border-top: 1px solid var(--line); }
 .rank-list > li.active { margin: 0 calc(-1 * var(--s4)); padding: 10px var(--s4); background: var(--selected); }
@@ -251,10 +257,11 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 #site-route-form label { grid-column: 1 / -1; }
 .site-form.htmx-request .btn, #site-route-form[aria-busy="true"] .btn { opacity: .55; pointer-events: none; }
 .site-form.htmx-request::after { content: "Đang tính…"; align-self: center; font-size: 13px; color: var(--muted); }
-#site-recs:empty::before, #site-zones:empty::before, #site-route:empty::before { font-size: 13px; color: var(--muted); }
+#site-recs:empty::before, #site-zones:empty::before, #site-route:empty::before, #site-checks:empty::before { font-size: 13px; color: var(--muted); }
 #site-recs:empty::before { content: "Chưa có gợi ý. Chọn xã, phường trên bản đồ rồi bấm Gợi ý địa điểm."; }
 #site-zones:empty::before { content: "Chưa tính. Cần có cửa hàng A."; }
 #site-route:empty::before { content: "Chưa có tuyến. Cần có cả A và B."; }
+#site-checks:empty::before { content: "Chưa lập. Cần có cửa hàng A."; }
 .site-form.htmx-request + div:empty::before { content: none !important; }
 [data-stale] > * { opacity: .7; }
 [data-stale]::before { content: "Lựa chọn đã đổi. Kết quả dưới đây thuộc lần chạy trước, bấm lại để cập nhật."; display: block; margin: var(--s2) 0; padding-left: 10px; border-left: 2px solid var(--warn-mark); font-size: 13px; color: var(--warn); }
@@ -277,6 +284,17 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .zone-5 { background: #1f4f86; }
 .zone-10 { background: #5b8dc4; }
 .zone-15 { background: #98b7dc; }
+.check-list { list-style: none; margin: var(--s2) 0; padding: 0; }
+.check-list li { position: relative; padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.check-list h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.check-list p { margin: var(--s1) 0 0; font-size: 13px; }
+.check-list details { margin-top: var(--s1); font-size: 13px; }
+.check-list details ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.check-list summary { padding: var(--s1) 0; color: var(--accent); }
+.check-result { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2); font-size: 12px; color: var(--muted); }
+.check-result .input { width: auto; margin: 0; font-size: 14px; color: var(--ink); }
+.check-list li:has(option:checked:not([value=""]))::before { content: ""; position: absolute; top: var(--s3); bottom: var(--s3); left: -10px; width: 3px; background: var(--accent); }
+.check-list li:has(option[value="issue"]:checked)::before { background: var(--warn-mark); }
 .site-steps { margin: var(--s2) 0; padding-left: 22px; font-size: 13px; }
 #site-route summary { padding: var(--s1) 0; color: var(--accent); }
 

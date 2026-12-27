@@ -224,6 +224,7 @@ def index(request: Request, api: Api, settings: SettingsDep, project: str = "") 
             "error": project_error,
             "weights": meta["weights"] if meta else {},
             "weight_labels": meta["weight_labels"] if meta else {},
+            "unused_weights": meta["unused_weights"] if meta else [],
             "weight_short": meta["weight_short_labels"] if meta else {},
         },
         headers=headers,
@@ -323,6 +324,21 @@ def ui_isochrones(
         zones = _collection([(b["geometry"], {"minutes": b["minutes"]}) for b in bands])
     ctx = {"r": r, "error": error, "zones": zones}
     return templates.TemplateResponse(request, "partials/isochrones.html", ctx)
+
+
+@router.post("/ui/site-checks", response_class=HTMLResponse)
+def ui_site_checks(
+    request: Request,
+    api: Api,
+    lng: Annotated[float | None, Form()] = None,
+    lat: Annotated[float | None, Form()] = None,
+    category: Annotated[str, Form()] = "cafe",
+) -> Html:
+    """Bước Xác minh: việc cần kiểm tra tại chỗ quanh cửa hàng A."""
+    r, error = None, "Chọn vị trí cửa hàng (A) trước."
+    if lng is not None and lat is not None:
+        r, error = api.analyze("locations/checklist", {"lng": lng, "lat": lat, "category": category})
+    return templates.TemplateResponse(request, "partials/site_checks.html", {"r": r, "error": error})
 
 
 @router.post("/ui/route", response_class=HTMLResponse)

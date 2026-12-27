@@ -42,7 +42,8 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 - Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
-  - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 4 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Bằng chứng nhu cầu`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**.
+  - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 3 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**. Không có thanh nhu cầu trực tiếp vì nhóm không khảo sát khách hàng.
+    - Danh sách chia ba nhóm: **Nên khảo sát tiếp** (từ 60 điểm), **Điểm dưới 60** và **Chưa đủ dữ liệu** (đóng sẵn, bấm để mở). Nhóm cuối không phải là điểm thấp. Mốc 60 do nhóm tự đặt, chưa được kiểm định.
     - Tích chọn **So sánh** trên 2–5 địa bàn để mở bảng so sánh trực tiếp.
     - Mở mục **Độ ổn định** để xem số địa bàn luôn giữ nhóm đầu khi thay đổi từng trọng số đang dùng `±20%` (tính đồng thời hạng tốt nhất, thấp nhất và số lần vào nhóm đầu).
   - **Đường phố và ngõ:** phóng gần vào một phường (khung nhìn tối đa `0,13°` mỗi trục), mở mục **Đường phố và ngõ**, tích **Hiện đường trong vùng nhìn** và chọn **Ngõ, ngách và hẻm** (ngõ màu cam, đường khác màu xám). Có thể tìm theo tên đường trong vùng nhìn.

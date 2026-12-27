@@ -1,0 +1,37 @@
+{% macro rank_row(r, labels, selected, pins) %}
+<li class="{{ 'active' if r.geo_code == selected else '' }}">
+  <div class="rank-head">
+    <span class="pos">{{ r.rank if r.eligible else "–" }}</span>
+    <button type="button" class="name" data-select-area="{{ r.geo_code }}">{{ r.name }}</button>
+    {% if r.eligible %}<span class="score">{{ r.score | fmt(1) }}</span>{% endif %}
+  </div>
+  {% if r.eligible %}<div class="meter" aria-hidden="true"><i style="width: {{ [[r.score, 0] | max, 100] | min }}%"></i></div>{% endif %}
+  <div class="rank-sub">
+    <span>{{ r.recommendation }}</span>
+    <span class="conf {{ confidence_tone(r.confidence_label) }}"
+          title="Độ tin cậy {{ (r.confidence * 100) | round | int }}%">tin cậy {{ r.confidence_label }}</span>
+    {% if r.rank_change %}
+    <span class="delta">{{ "▲" if r.rank_change > 0 else "▼" }} {{ r.rank_change | abs }} so với mặc định</span>
+    {% endif %}
+  </div>
+  <p class="rank-reason">{{ r.reason }}</p>
+  <div class="rank-foot">
+  <details class="why">
+    <summary>Vì sao?</summary>
+    <ul>
+      {% for k, v in r.contributions.items() %}
+      <li><span>{{ labels[k] }}</span><b class="{{ 'neg' if v < 0 else 'up' }}">{{ "+" if v > 0 else "" }}{{ v | fmt(1) }} điểm</b></li>
+      {% endfor %}
+      {% for k in r.missing %}
+      <li class="missing"><span>{{ labels[k] }}</span><b>thiếu dữ liệu</b></li>
+      {% endfor %}
+    </ul>
+    {% if r.flags %}
+    <ul class="flags">{% for f in r.flags %}<li>{{ f }}</li>{% endfor %}</ul>
+    {% endif %}
+  </details>
+  <label class="pin"><input type="checkbox" name="pin" value="{{ r.geo_code }}"
+         {% if r.geo_code in pins %}checked{% endif %}> So sánh</label>
+  </div>
+</li>
+{% endmacro %}

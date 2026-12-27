@@ -1,6 +1,7 @@
+{% from "partials/rank_row.html" import rank_row with context %}
 {% if denied %}{% include "partials/upgrade.html" %}{% endif %}
-<p class="weights-now">Trọng số đang dùng:
-  {% for k, v in weights.items() %}{{ short_labels[k] }} <b>{{ v | int }}</b>{% if not loop.last %} · {% endif %}{% endfor %}
+<p class="weights-now">Tỷ trọng đang dùng:
+  {% for k, v in shares.items() %}{{ short_labels[k] }} <b>{{ v | fmt }}%</b>{% if not loop.last %} · {% endif %}{% endfor %}
 </p>
 
 {% if stability and stability.eligible %}
@@ -30,8 +31,8 @@
   <div class="table-scroll"><table>
     <thead><tr><th></th>{% for r in pinned %}<th>{{ r.name }}</th>{% endfor %}</tr></thead>
     <tbody>
-      <tr><td>Hạng</td>{% for r in pinned %}<td>{{ r.rank }}</td>{% endfor %}</tr>
-      <tr><td>Điểm</td>{% for r in pinned %}<td>{{ r.score | fmt(1) }}</td>{% endfor %}</tr>
+      <tr><td>Hạng</td>{% for r in pinned %}<td>{{ r.rank if r.eligible else "chưa xếp" }}</td>{% endfor %}</tr>
+      <tr><td>Điểm</td>{% for r in pinned %}<td>{% if r.eligible %}{{ r.score | fmt(1) }}{% else %}chưa đủ dữ liệu{% endif %}</td>{% endfor %}</tr>
       <tr><td>Tin cậy</td>{% for r in pinned %}<td>{{ r.confidence_label }}</td>{% endfor %}</tr>
       <tr><td>Dân số</td>{% for r in pinned %}<td>{{ r.raw.size | fmt }}</td>{% endfor %}</tr>
       <tr><td>Tiếp cận /km²</td>{% for r in pinned %}<td>{{ r.raw.access | fmt(1) }}</td>{% endfor %}</tr>
@@ -43,43 +44,32 @@
 <p class="hint">Chọn thêm ít nhất một khu vực (tối đa {{ max_compare }}) để so sánh.</p>
 {% endif %}
 
-<ol class="rank-list">
-  {% for r in results %}
-  <li class="{{ 'active' if r.geo_code == selected else '' }}">
-    <div class="rank-head">
-      <span class="pos">{{ r.rank }}</span>
-      <button type="button" class="name" data-select-area="{{ r.geo_code }}">{{ r.name }}</button>
-      <span class="score">{{ r.score | fmt(1) }}</span>
-    </div>
-    <div class="meter" aria-hidden="true"><i style="width: {{ [[r.score, 0] | max, 100] | min }}%"></i></div>
-    <div class="rank-sub">
-      <span>{{ r.recommendation }}</span>
-      <span class="conf {{ confidence_tone(r.confidence_label) }}"
-            title="Độ tin cậy {{ (r.confidence * 100) | round | int }}%">tin cậy {{ r.confidence_label }}</span>
-      {% if r.rank_change %}
-      <span class="delta">{{ "▲" if r.rank_change > 0 else "▼" }} {{ r.rank_change | abs }} so với mặc định</span>
-      {% endif %}
-    </div>
-    <div class="rank-foot">
-    <details class="why">
-      <summary>Vì sao?</summary>
-      <ul>
-        {% for k, v in r.contributions.items() %}
-        <li><span>{{ labels[k] }}</span><b class="{{ 'neg' if v < 0 else 'up' }}">{{ "+" if v > 0 else "" }}{{ v | fmt(1) }} điểm</b></li>
-        {% endfor %}
-        {% for k in r.missing %}
-        <li class="missing"><span>{{ labels[k] }}</span><b>thiếu dữ liệu</b></li>
-        {% endfor %}
-      </ul>
-      {% if r.flags %}
-      <ul class="flags">{% for f in r.flags %}<li>{{ f }}</li>{% endfor %}</ul>
-      {% endif %}
-    </details>
-    <label class="pin"><input type="checkbox" name="pin" value="{{ r.geo_code }}"
-           {% if r.geo_code in pins %}checked{% endif %}> So sánh</label>
-    </div>
-  </li>
-  {% endfor %}
-</ol>
+{% if results %}
+{% set limit = summary.threshold | fmt %}
+<p class="rank-summary"><b>{{ summary.ahead }}</b> nơi nên khảo sát tiếp, <b>{{ summary.below }}</b> nơi điểm dưới {{ limit }}, <b>{{ summary.unknown }}</b> nơi chưa đủ dữ liệu.</p>
+<p class="hint">Mốc {{ limit }} do nhóm tự đặt để rút gọn danh sách, chưa được kiểm định. Điểm so các nơi với nhau, nên dưới mốc không có nghĩa là nơi xấu.</p>
+
+<h3 class="rank-group">Nên khảo sát tiếp ({{ summary.ahead }})</h3>
+{% if summary.ahead %}
+<ol class="rank-list">{% for r in results if r.status == "ahead" %}{{ rank_row(r, labels, selected, pins) }}{% endfor %}</ol>
+{% else %}
+<p class="hint">Không nơi nào đạt {{ limit }} điểm với trọng số này. Xem các nơi điểm cao nhất ở nhóm dưới.</p>
+{% endif %}
+
+{% if summary.below %}
+<h3 class="rank-group">Điểm dưới {{ limit }} ({{ summary.below }})</h3>
+<ol class="rank-list">{% for r in results if r.status == "below" %}{{ rank_row(r, labels, selected, pins) }}{% endfor %}</ol>
+{% endif %}
+
+{% if summary.unknown %}
+{% set unknown = results | selectattr("status", "equalto", "unknown") | list %}
+{% set codes = unknown | map(attribute="geo_code") | list %}
+<details class="rank-unknown" {% if selected in codes or pins | select("in", codes) | list %}open{% endif %}>
+  <summary>Chưa đủ dữ liệu để kết luận ({{ summary.unknown }})</summary>
+  <p class="hint">Các nơi này không bị chấm điểm thấp, chỉ là chưa có số liệu để so sánh.</p>
+  <ol class="rank-list">{% for r in unknown %}{{ rank_row(r, labels, selected, pins) }}{% endfor %}</ol>
+</details>
+{% endif %}
+{% endif %}
 
 {% if results %}<p class="hint">{{ disclaimer }}</p>{% endif %}

@@ -281,7 +281,8 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
 - [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
 - [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
-- [ ] Đủ luồng 4 bước Chọn – Khám phá – So sánh – Xác minh: phần chọn nhóm khách và ngân sách đã có nhưng nằm trong Studio; còn thiếu bước Xác minh (việc cần kiểm tra tại chỗ) và sự liền mạch giữa các bước.
+- [x] Bước **Xác minh**: tab Vị trí lập 6 điều cần kiểm tra ở điểm A từ dữ liệu quanh đó, ghi kết quả từng mục và lưu cùng dự án.
+- [ ] Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh liền mạch: đã có đủ bốn phần, nhưng chọn nhóm khách và ngân sách còn nằm trong Studio.
 - [x] Hiện địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse(...)` của WeMap; bản đồ nội bộ chỉ có tọa độ. Đã ghi vào `/privacy`. Mỗi lần đặt điểm tốn một lượt gọi WeMap.
 
 **Xong khi:** mỗi mục có ảnh chụp và dòng tương ứng trong `mapping-bao-cao.md` đã cập nhật.
@@ -312,11 +313,14 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 
 ### 7.1 Làm cho điểm số thuyết phục
 
-Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xuất", 55 "Thiếu dữ liệu", 5 "Đối chiếu nguồn thứ cấp". Người dùng không nhận được đề xuất rõ ràng nào.
+Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên khảo sát tiếp, 66 nơi điểm dưới 60, 55 nơi chưa đủ dữ liệu. Cầu Giấy hạng 11/71 với 55,7 điểm, thuộc nhóm dưới 60.
 
-- [ ] Xem lại ngưỡng và cách gọi tên nhãn. Không hạ ngưỡng chỉ để có kết quả đẹp; ghi lý do chọn ngưỡng.
-- [ ] Chỉ tiêu nhu cầu trực tiếp luôn trống vì không phát phiếu: bỏ khỏi thanh trọng số, hoặc ghi rõ là không dùng. Không thay bằng số tự đặt.
-- [ ] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận".
+- [x] Xem lại ngưỡng và cách gọi tên nhãn. Giữ mốc 60; đổi "Không đề xuất" thành "Điểm dưới ngưỡng 60", mỗi nơi có một dòng lý do.
+  - Mốc 60 do nhóm tự đặt để rút gọn danh sách, chưa được kiểm định; giao diện ghi rõ điều này.
+  - Số nơi đạt mốc: 55 điểm có 11 nơi, 60 điểm có 5 nơi, 65 điểm có 3 nơi. Không hạ mốc để Cầu Giấy lọt vào danh sách.
+- [x] Chỉ tiêu nhu cầu trực tiếp: ẩn thanh trọng số khi không địa bàn nào có số liệu, kèm dòng giải thích. Tỷ trọng thật là 40/33/27% và hiện trên màn hình.
+- [x] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận". Cả 55 nơi chưa đủ dữ liệu là do OSM chưa ghi quán cà phê nào.
+- [ ] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
 - [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. Khác `PLAN.md` (±10 điểm phần trăm, top 10) nên cần sửa kế hoạch theo mã.
 - [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 

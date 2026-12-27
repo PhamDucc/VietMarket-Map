@@ -22,6 +22,8 @@ DEFAULT_WEIGHTS: dict[str, float] = {"size": 30.0, "access": 25.0, "demand": 25.
 POSITIVE = ("size", "access", "demand")
 ALL_INDICATORS = ("size", "access", "demand", "competition")
 
+# Mốc tự đặt để rút gọn danh sách xem trước, chưa kiểm định bằng kết quả kinh doanh. Điểm là so sánh tương đối
+# (min-max trong tập đủ dữ liệu) nên dưới mốc không có nghĩa là nơi xấu.
 PRIORITY_MIN_SCORE = 60.0
 PRIORITY_MIN_CONFIDENCE = 0.6
 NO_DEMAND_SCENARIO_FLAG = "Chưa có dữ liệu nhu cầu trực tiếp. Tạm loại chỉ tiêu này cho toàn bộ địa bàn."
@@ -37,6 +39,25 @@ SHORT_LABELS = {
     "access": "Tiếp cận",
     "demand": "Bằng chứng nhu cầu",
     "competition": "Cạnh tranh (trừ điểm)",
+}
+
+STRONG = {
+    "size": "đông dân",
+    "access": "nhiều trường, văn phòng, bến xe trên km²",
+    "demand": "nhu cầu ghi nhận cao",
+    "competition": "ít quán cà phê trên km²",
+}
+WEAK = {
+    "size": "dân số ít hơn nơi khác",
+    "access": "ít trường, văn phòng, bến xe trên km²",
+    "demand": "nhu cầu ghi nhận thấp",
+    "competition": "đã có nhiều quán cà phê trên km²",
+}
+ABSENT = {
+    "size": "chưa có dân số",
+    "access": "chưa có số trường, văn phòng, bến xe trên km²",
+    "demand": "chưa có nhu cầu ghi nhận trực tiếp",
+    "competition": "dữ liệu chưa ghi quán cà phê nào, không có nghĩa là không có đối thủ",
 }
 
 Area = Mapping[str, Any]
@@ -127,14 +148,36 @@ def _round_contributions(raw_contrib: Mapping[str, float]) -> tuple[float, dict[
     return (score, rounded)
 
 
-def _recommendation(eligible: bool, missing: Sequence[str], score: float, conf: float) -> str:
+def _recommendation(eligible: bool, missing: Sequence[str], score: float, conf: float) -> tuple[str, str]:
+    """(nhóm, nhãn). Tách điểm thấp với chưa đủ dữ liệu: nơi thiếu dữ liệu không bị coi là kém."""
     if not eligible:
-        return "Thiếu dữ liệu, chưa xếp hạng"
+        return "unknown", "Chưa đủ dữ liệu để kết luận"
     if score < PRIORITY_MIN_SCORE:
-        return "Không đề xuất (điểm thấp)"
+        return "below", f"Điểm dưới ngưỡng {PRIORITY_MIN_SCORE:.0f}"
     if missing or conf < PRIORITY_MIN_CONFIDENCE:
-        return "Đối chiếu nguồn thứ cấp"
-    return "Ưu tiên đối chiếu nguồn bổ sung"
+        return "ahead", "Nên khảo sát tiếp, số liệu chưa chắc"
+    return "ahead", "Nên khảo sát trước"
+
+
+def _reason(
+    status: str, shares: Mapping[str, float], contrib: Mapping[str, float], absent: Sequence[str]
+) -> str:
+    """Yếu tố quyết định nhất: đóng góp nhiều điểm nhất, hoặc làm mất nhiều điểm nhất so với mức tối đa."""
+    if status == "unknown":
+        return "Lý do: " + "; ".join(ABSENT[k] for k in absent) + "."
+    if status == "ahead":
+        return f"Mạnh nhất: {STRONG[max(contrib, key=lambda k: contrib[k])]}."
+    return f"Mất điểm nhiều nhất: {WEAK[max(contrib, key=lambda k: shares[k] - contrib[k])]}."
+
+
+def scenario_shares(areas: Sequence[Area], weights: Mapping[str, float] | None = None) -> dict[str, float]:
+    """Phần trăm thật sự của từng chỉ tiêu, cộng lại bằng 100. Bỏ nhu cầu trực tiếp khi cả tập chưa có số liệu."""
+    w = resolve_weights(weights)
+    others = {k: v for k, v in w.items() if k != "demand"}
+    if sum(others.values()) > 0 and all(raw_indicators(a)["demand"] is None for a in areas):
+        w = others
+    total = sum(w.values())
+    return {k: 100.0 * v / total for k, v in w.items()}
 
 
 def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None) -> list[dict[str, Any]]:
@@ -150,6 +193,7 @@ def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None)
     )
     scenario_keys = other_active if no_demand_scenario else requested_keys
     scenario_total = sum(w[k] for k in scenario_keys)
+    shares = {k: 100.0 * (w[k] / scenario_total) for k in scenario_keys}
 
     eligible_codes = [
         a["geo_code"] for a in areas if all(raw[a["geo_code"]][k] is not None for k in scenario_keys)
@@ -171,7 +215,7 @@ def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None)
                 if nv is None:
                     continue
                 factor = (1.0 - nv) if k == "competition" else nv
-                raw_contrib[k] = 100.0 * (w[k] / scenario_total) * factor
+                raw_contrib[k] = shares[k] * factor
             score, contrib = _round_contributions(raw_contrib)
         else:
             score, contrib = 0.0, {}
@@ -202,7 +246,8 @@ def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None)
 
         conf_rounded = round(max(0.0, min(1.0, conf)), 2)
         label = "cao" if conf_rounded >= 0.75 else "trung bình" if conf_rounded >= 0.5 else "thấp"
-        rec = _recommendation(is_eligible, missing, score, conf_rounded)
+        status, rec = _recommendation(is_eligible, missing, score, conf_rounded)
+        absent = [k for k in scenario_keys if raw[c][k] is None]
 
         out.append(
             {
@@ -212,7 +257,9 @@ def score_all(areas: Sequence[Area], weights: Mapping[str, float] | None = None)
                 "score": score,
                 "confidence": conf_rounded,
                 "confidence_label": label,
+                "status": status,
                 "recommendation": rec,
+                "reason": _reason(status, shares, contrib, absent),
                 "contributions": contrib,
                 "base": base,
                 "missing": missing,
