@@ -891,3 +891,15 @@ def test_links_between_map_and_studio(page: Page, live_server: str) -> None:
     page.goto(live_server + "/#a=1,2&ward=abc")
     page.wait_for_selector("#local-areas path", state="attached")
     expect(page.locator("#site-a")).to_have_text("chưa chọn")
+
+
+def test_missing_directory_keeps_linked_ward(page: Page, live_server: str) -> None:
+    """Bản công khai không có danh bạ: mở trang không tự bật lớp cũ, vì việc đó kéo khung nhìn khỏi phường."""
+    page.route("**/api/v1/expansion/summary", lambda r: r.fulfill(json={"available": False}))
+    page.goto(live_server + "/#ward=TEST-A")
+    expect(page.locator("#profile h2")).to_have_text("Khu mẫu Á")
+    view = page.locator("#local-map svg").get_attribute("viewBox")
+    page.evaluate("window.defaultDirectory()")
+    expect(page.locator("#market-status")).to_contain_text("Chưa có dữ liệu mở rộng")
+    expect(page.locator("#company-layers input:checked")).to_have_count(0)
+    assert page.locator("#local-map svg").get_attribute("viewBox") == view
