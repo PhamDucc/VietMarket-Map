@@ -349,7 +349,8 @@ def test_grid_cell_is_saved_to_account(page: Page, live_server: str) -> None:
     page.select_option("#cg-school", "400")
     page.select_option("#cg-cell", "00166-2-7")
     page.click("#cg-save")
-    expect(page.locator("#cg-message")).to_contain_text("vào tài khoản")
+    # Chờ đúng thông báo đã lưu: dòng có sẵn trên trang cũng chứa chữ "vào tài khoản"
+    expect(page.locator("#cg-message")).to_contain_text("Đã lưu 00166-2-7 vào tài khoản")
     assert page.evaluate("localStorage.getItem('vietmarket.caugiay.v1')") is None
     page.goto(live_server + "/projects")
     page.click('h2 a:has-text("00166-2-7")')
