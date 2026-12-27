@@ -655,14 +655,11 @@
     const p = state.points[which];
     $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
     if (which === "a") {
-<<<<<<< HEAD
       const link = $("#site-studio");
       link.hidden = !p;
       if (p) link.href = "/studio#sites&" + new URLSearchParams({
         category: $('#site-recs-form [name="category"]').value, site: p + ",Cửa hàng A" });
-=======
       document.dispatchEvent(new CustomEvent("point-a",{detail:p}));
->>>>>>> origin/main
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
       clearZones();
@@ -969,7 +966,6 @@
     $("#tab-site").checked = true;
   }
 
-<<<<<<< HEAD
   function compareAreas(codes) {
     $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
     addPins(codes);
@@ -1024,7 +1020,8 @@
       state.map?.jumpTo({ center: [c.x, c.y], zoom: 14.5 });
       pickCell(c.id);
     } else if (link.firm && link.at) focusOn(link.at);
-=======
+  }
+
   function restoreViewport(vp) {
     if (!vp || !Array.isArray(vp.center) || vp.center.length !== 2) return false;
     const [lng, lat] = vp.center;
@@ -1130,7 +1127,6 @@
     }
     panel.open = true;
     if (await window.prepareMarket?.()) await finish();
->>>>>>> origin/main
   }
 
   function showProject(p) {
@@ -1398,12 +1394,8 @@
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-<<<<<<< HEAD
       if (busy() || clusterAt(e.point) || companyHit(e.point)) return;
-=======
-      if (busy() || companyHit(e.point)) return;
       if (map.getLayer?.("research") && map.queryRenderedFeatures(e.point, {layers:["research"]}).length) return;
->>>>>>> origin/main
       const cell = cellAt(e.point);
       if (cell) { popup.remove(); pickCell(cell.id); return; }
       const f = e.features && e.features[0];
@@ -1572,8 +1564,6 @@
   initMap();
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
-<<<<<<< HEAD
-  // Lớp doanh nghiệp tắt lúc mở trang: cụm của nó nằm đè lên cụm quán cà phê ở trung tâm
   const link = project ? null : readLink();
   if (link?.compare.length > 1) {
     // Điền trước khi HTMX gửi lượt xếp hạng đầu, nếu không kết quả lượt đó xóa mất danh sách
@@ -1585,13 +1575,11 @@
     // Bấm nút trên xóa ô tìm, nên điền mã hồ sơ sau; dữ liệu tải xong thì lọc theo ô này
     $("#company-query").value = link.firm;
     showLayers($("#company-layers"));
-=======
-  if (mode === "all") $("#company-city").click();
+  }
   window.setupResearch?.(state,selectArea);
   document.addEventListener("supply-reset",()=>{clearZones();state.markers.sites.forEach(s=>s.marker?.remove());state.markers.sites=[];updateSiteLayers();});
-  if (!mode && !project && !location.search.includes("layer=") && $("#company-layers[data-city-default]")) {
+  if (!mode && !project && !link?.firm && !location.search.includes("layer=") && $("#company-layers[data-city-default]")) {
     document.addEventListener("market-areas-ready",()=>window.defaultDirectory?.(),{once:true});
->>>>>>> origin/main
   }
   renderDrawButtons();
   loadData().then(() => {

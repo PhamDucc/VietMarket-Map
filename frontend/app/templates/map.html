@@ -108,7 +108,7 @@
     <details class="group">
       <summary>Danh bạ gốc theo mức đối chiếu</summary><p class="hint">Mở lớp gốc sẽ tắt lớp mở rộng để tránh đếm hai lần.</p>
       <a class="btn small" href="/?map={{ 'offline' if offline_sdk else ('online' if has_token else 'local') }}&amp;companies=off&amp;layer=coverage">Xem thêm mốc đề xuất trên toàn thành phố</a>
-      <div id="company-layers">
+      <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
         <div class="btn-row">
           <button type="button" id="company-city" class="btn small">Hiện toàn thành phố</button>
           <button type="button" id="company-clear" class="btn small">Tắt hết</button>

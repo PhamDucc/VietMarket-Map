@@ -41,8 +41,6 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
                     page.wait_for_timeout(550)
                     page.screenshot(path=shots / (name + ".png"))
 
-<<<<<<< HEAD
-=======
             page.goto(origin + "/")
             page.wait_for_function(
                 "()=>document.querySelector('#market-enabled').checked && document.querySelector('#market-layer').value==='coverage' && document.querySelector('#market-pins button')"
@@ -63,7 +61,6 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
             page.wait_for_timeout(400)
             note = page.locator("#supply-note").inner_text()
             assert "điểm trong cụm" in note or "hồ sơ theo ngõ" in note, note
->>>>>>> origin/main
             page.goto(origin + "/?companies=all")
             assert page.evaluate("APP_CONFIG.offlineSdk && !APP_CONFIG.wemapToken")
             assert page.input_value("#map-engine") == "offline"

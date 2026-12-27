@@ -841,22 +841,21 @@ const basis = {
   keyword_conflict: "Tên đa nghĩa",
   unknown: "Chưa rõ",
 };
-<<<<<<< HEAD
 function firmPlace(r) {
   const cell = el("span", [r.guide_tier || r.tier, r.location_note,
+    r.shift_m == null ? "" : "Dịch chuyển " + fmt(r.shift_m) + " m, chưa duyệt",
     r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
     r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6),
   ].filter(Boolean).join(" · "));
   if (r.longitude != null)
     cell.append(el("br"), mapLink("Xem trên bản đồ", { firm: r.site_id, at: [r.longitude, r.latitude] }));
   return cell;
-=======
+}
 function directoryLink(r){
   if(!r.mapped_id)return r.site_id;
   const link=el("a",r.site_id);
   link.href="/?"+new URLSearchParams({companies:"off",layer:"coverage",market_id:r.site_id});
   return link;
->>>>>>> origin/main
 }
 let lookupVersion = 0;
 async function loadCompanies() {
@@ -932,14 +931,7 @@ async function loadCompanies() {
       r.industry,
       basis[r.basis] + (r.evidence ? " · " + (Array.isArray(r.evidence) ? r.evidence.join(", ") : r.evidence) : ""),
       role[r.role],
-<<<<<<< HEAD
       firmPlace(r),
-=======
-      [r.guide_tier || r.tier, r.location_note,r.shift_m!=null?"Dịch chuyển "+fmt(r.shift_m)+" m, chưa duyệt":"",
-        r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
-        r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6)
-      ].filter(Boolean).join(" · "),
->>>>>>> origin/main
     ]),
   );
   $("prev").disabled = companyPage === 0;
@@ -1017,13 +1009,9 @@ function showAlerts() {
   $("watch").replaceChildren(
     ...saved.map((entry, i) => {
       const label = [...$("category").options].find((o) => o.value === entry.category)?.text;
-<<<<<<< HEAD
       const p = el("p"), name = el("span");
-      name.append(mapLink(entry.name, { ward: entry.ward }), ", ngành " + label.toLowerCase());
+      name.append(mapLink(entry.name, { ward: entry.ward }), ", ngành " + label.toLowerCase() + " · " + sourceName(entry.supply));
       p.append(name);
-=======
-      const p = el("p", entry.name + ", ngành " + label.toLowerCase()+" · "+sourceName(entry.supply));
->>>>>>> origin/main
       p.append(
         button("Bỏ theo dõi", () => {
           put(
@@ -1099,16 +1087,11 @@ run(async () => {
     if(["merged","strict"].includes(url.get("supply"))) $("market-source").value=url.get("supply");
     if(url.has("firm"))$("firm").value=url.get("firm").slice(0,100);
     await refresh();
-<<<<<<< HEAD
     const linked = LINK.wards.find((code) => chosen.has(code));
     if (linked) {
       $("ward").value = linked;
       renderSignal();
     }
-=======
-    const view=location.hash.slice(1);
-    if(["review","demand","sites","alerts"].includes(view))document.querySelector('[data-tab="'+view+'"]').click();
->>>>>>> origin/main
   } finally {
     await openLinked();  // tổng quan lỗi thì vẫn mở được phương án đã lưu
   }
