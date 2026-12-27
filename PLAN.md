@@ -286,8 +286,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 4.8 Kiểm chứng bằng cửa hàng chuỗi (Đăng: dữ liệu, Ánh: tính toán) ⭐
 - [ ] Cửa hàng 2–3 chuỗi trong phường từ thẻ OSM `brand` + thực địa.
-- [ ] Tạm loại khỏi lớp đối thủ, tính lại S, đo % nằm trong top 20% ô (mốc ngẫu nhiên 20%).
-- [ ] Script trong `pipelines/` hoặc `app/services/validation.py`; ghi kết quả, diễn giải.
+- [x] Tạm loại khỏi lớp đối thủ, tính lại điểm, đo % nằm trong top 20% ô (mốc ngẫu nhiên 20%).
+- [x] Script `pipelines/coffee_holdout.py`, `customer_validation.py`, `chain_benchmark.py`; kết quả và diễn giải ở `docs/customer-study.md`.
 
 ### 4.9 Đưa nhu cầu khách hàng vào sản phẩm (Tú) ⭐
 - [ ] So mức giá trong thực đơn chuỗi với mức chi trong báo cáo thị trường.

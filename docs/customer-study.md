@@ -33,6 +33,24 @@ Từ 7.601 bản ghi, tách tên khớp Highlands Coffee, The Coffee House, Phú
 
 Nếu cần tìm nơi tập trung chuỗi hiện có, ưu tiên mật độ dân số theo kết quả này. Mô hình đa tiêu chí có tính đến cạnh tranh, phù hợp để so sánh đánh đổi. Chưa có bằng chứng dự báo doanh thu. Đây là phép kiểm tra cùng thời điểm, có thể sót biến thể tên, trùng điểm và lệch độ phủ. Phép thử lưới 250 m riêng tại Cầu Giấy cũng yếu, chỉ 1/10 điểm trong vùng ưu tiên chiếm 23,3% diện tích được xếp hạng.
 
+### Vì sao mô hình thua cách xếp theo dân số
+
+Tính lại với từng phần của điểm, trên cùng 124 địa bàn và cùng lấy 25 nơi đầu. Bốn cách xếp chốt trước khi chạy và báo đủ cả bốn (27/12/2026).
+
+| Cách xếp | Bản ghi chuỗi trong nhóm đầu | Tỷ lệ |
+|---|---:|---:|
+| Mô hình đang dùng | 145/251 | 57,8% |
+| Bỏ phần trừ điểm cạnh tranh | 176/251 | 70,1% |
+| Chỉ tiếp cận (trường, văn phòng, bến xe trên km²) | 181/251 | 72,1% |
+| Chỉ quy mô khách (số dân) | 106/251 | 42,2% |
+| Chỉ mức ít cạnh tranh | 0/251 | 0% |
+
+- **Điều phép thử cho thấy:** bỏ điểm trừ cạnh tranh thì mô hình gần bằng cách xếp theo mật độ dân số (177/251). Phần thua gần như chỉ do điểm trừ này. Ví dụ, phường Hoàn Kiếm có nhiều bản ghi chuỗi nhất (19) nhưng chỉ xếp hạng 30 vì đã có 386 quán khác trên km².
+- **Cách hiểu của nhóm, chưa được chứng minh:** chuỗi thường mở ở nơi đông và chấp nhận cạnh tranh, còn mô hình ưu tiên nơi còn ít quán cho người mới mở.
+- **Không đổi trọng số theo kết quả này.** Vị trí chuỗi không phải là doanh thu. Chỉnh trọng số cho khớp vị trí chuỗi sẽ biến mô hình thành công cụ tìm nơi đã có nhiều quán.
+- **Mô hình vẫn hơn mức chia đều:** 25 nơi đầu chiếm 8,4% diện tích và 30,2% dân số của các địa bàn được xếp, nhưng chứa 57,8% bản ghi chuỗi.
+- **Lưới Cầu Giấy có quá ít mẫu để kết luận:** nếu 10 điểm chuỗi rải ngẫu nhiên theo diện tích, trung bình có 2,3 điểm rơi vào nhóm 17 ô đầu, và khả năng chỉ có 0 hoặc 1 điểm là khoảng 28%. Kết quả 1/10 chưa đủ để nói mô hình kém hơn hay tốt hơn ngẫu nhiên.
+
 ## Tái lập
 
 Dùng dữ liệu bản Hà Nội và các trường research, personas, balance của API cà phê. Đối chiếu mã nguồn trong backend/pipelines/customer_*.py. Giao diện hiển thị riêng 2.352 bản ghi cần đối chiếu và hai địa bàn chưa ghi nhận quán. Không cộng thêm các bản ghi cà phê vào tổng doanh nghiệp pháp nhân.

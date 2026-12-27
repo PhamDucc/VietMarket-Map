@@ -336,9 +336,10 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 
 **Cả hai phép thử, mô hình đều thua mốc so sánh.** Đây là câu dễ bị hỏi nhất khi bảo vệ.
 
-- [ ] Viết phần giải thích: chuỗi thường mở ở nơi đông và cạnh tranh cao, còn mô hình trừ điểm cạnh tranh; mẫu ở Cầu Giấy chỉ có 10 điểm; vị trí chuỗi không phải là doanh thu. Nêu đây là cách hiểu của nhóm, chưa được chứng minh.
-- [ ] Không gọi điểm là "dự báo" ở giao diện, slide hay báo cáo; dùng "sàng lọc sơ bộ".
-- [ ] Nếu còn thời gian: thử bỏ trọng số cạnh tranh và ghi lại kết quả. Không chỉnh trọng số cho tới khi đẹp rồi báo như kết quả độc lập.
+- [x] Viết phần giải thích: [customer-study.md](customer-study.md#vì-sao-mô-hình-thua-cách-xếp-theo-dân-số), và mục "Vì sao mô hình thua cách xếp theo dân số?" trong Studio.
+- [x] Thử bỏ phần trừ điểm cạnh tranh: 145 lên 176/251, gần bằng mật độ dân số (177). Phần thua gần như chỉ do điểm trừ này. Giữ nguyên trọng số.
+- [x] Rà giao diện và tài liệu: không chỗ nào gọi điểm là "dự báo". Tab Xếp hạng ghi "sàng lọc sơ bộ".
+- [ ] Đưa bảng và phần giải thích vào báo cáo, slide; cũng không dùng chữ "dự báo" ở đó.
 
 ### 7.3 Xác minh thực địa
 
@@ -426,7 +427,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 | --- | --- |
 | Hệ thống này là thương mại điện tử ở chỗ nào? | Luồng gói dịch vụ, thanh toán (mục 3) |
 | Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md), cộng giá gói và bảng so sánh còn thiếu (3.5) |
-| Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Phần giải thích ở 7.2 và độ ổn định ở 7.1 |
+| Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Bỏ điểm trừ cạnh tranh thì mô hình ngang cách xếp theo dân số (7.2). Nhóm giữ điểm trừ vì người mới mở quán cần tránh nơi đã nhiều quán. Thêm độ ổn định ở 7.1 |
 | Khách hàng cần gì, sao không khảo sát? | Bảng nhu cầu – mong muốn có nguồn (mục 4), kèm giới hạn của nguồn thứ cấp |
 | Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |
 | WeMap dùng vào những việc gì? | Bản đồ nền, tìm địa chỉ, chỉ đường ô tô; nêu rõ phần nào dùng OSM |

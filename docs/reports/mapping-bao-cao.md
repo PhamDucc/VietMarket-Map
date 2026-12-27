@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B, bước Xác minh, tách nhóm và nêu lý do ở tab Xếp hạng; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B, bước Xác minh, tách nhóm và nêu lý do ở tab Xếp hạng, giải thích kết quả kiểm chứng bằng chuỗi; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -123,7 +123,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 5 | Reverse geocoding địa chỉ | ✅ địa chỉ gần điểm A, B qua `weGeoCoderProvider(...).reverse`; thử với WeMap thật 27/12 | `map.js` (`showAddress`) | Ảnh tab Vị trí có địa chỉ và khoảng cách A–B |
 | 6 | WeRouting chỉ đường đi bộ từ điểm hút khách | 🟡 đi bộ, xe máy chạy trên mạng OSM nội bộ vì khóa WeMap hiện chỉ có tuyến ô tô; điểm đi do người dùng chấm, chưa có danh sách 3 điểm hút khách gần nhất | `/ui/route`, `partials/route.html`, `map.js` | Ảnh chụp 6 |
 | 7 | Gom cụm điểm, click cụm để phóng to | ❌ | — | — |
-| 8 | Kiểm chứng bằng cửa hàng chuỗi (top 20% ô) | ❌ 📝 | — | Kết quả [x]% |
+| 8 | Kiểm chứng bằng cửa hàng chuỗi (top 20%) | ✅ lưới Cầu Giấy: 1/10 điểm trên 23,3% diện tích, mẫu quá nhỏ; toàn Hà Nội: 145/251 (57,8%), thua mật độ dân số (177/251) do điểm trừ cạnh tranh | `coffee_holdout.py`, `customer_validation.py`, `chain_benchmark.py`, [customer-study.md](../customer-study.md) | Ảnh Studio, tab Nhu cầu và giá, mục "Vì sao mô hình thua" |
 | 9 | Kết quả khảo sát sơ bộ | ⛔ thay bằng bảng nhu cầu – mong muốn từ nguồn thứ cấp (chưa làm) | `docs/viec-can-lam.md` mục 4 | Bảng có nguồn |
 | 10 | Kiểm thử 10 ca | 🟡 đã tự động hóa: đổi trọng số đổi hạng, đếm trong vùng, nhãn thiếu dữ liệu, tìm kiếm, so sánh | `backend/tests/`, `frontend/tests/` | Bảng Đạt/Chưa |
 | 11–12 | Phân công, vướng mắc, kế hoạch tuần 5 | 📝 | báo cáo | — |

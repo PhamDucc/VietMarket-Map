@@ -76,6 +76,7 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
    - Quan sát bản đồ lưới SVG (Bắc ở trên; xanh đậm là điểm cao, xám là thiếu dữ liệu, nét đứt là tín hiệu yếu, viền cam là ô đang chọn). Bấm trực tiếp vào một ô phù hợp hoặc chọn trong danh sách **Ô phù hợp** để đọc điểm, độ tin cậy và **3 điểm hút khách gần nhất**.
    - **Lưu và mở lại phương án:** bấm **Lưu phương án** để lưu mã ô cùng bộ lọc vào trình duyệt (tối đa 20 phương án), sau đó chọn lại trong hộp **Mở phương án đã lưu**.
    - Đọc mục **Kiểm chứng trên chuỗi đã tách** (72/82 ô đủ tín hiệu; nhóm 17 ô đầu tính cả đồng hạng chiếm 23,3% diện tích chứa 1/10 điểm chuỗi kiểm tra) và dòng độ ổn định top 5 toàn Hà Nội.
+   - Ở phần kiểm tra trên nhiều địa bàn, mở **Vì sao mô hình thua cách xếp theo dân số?** để xem từng phần của điểm ảnh hưởng thế nào.
 3. **Phần dưới tab `#demand` (Nhu cầu nền & đơn hàng tổng hợp):**
    - Xem **Chỉ số nhu cầu theo địa bàn** (60% dân số + 40% POI bổ trợ), thử nhập **Giao dịch tổng hợp** theo tháng dạng `ma_xa,so_don` (không nhập thông tin cá nhân; cần ít nhất 5 cặp hợp lệ biến thiên để tính tương quan Spearman), và so sánh **Giá dự kiến (đ)** ở mục **Giá đồ uống tham khảo**.
 

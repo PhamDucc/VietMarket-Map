@@ -45,7 +45,7 @@ def test_holdout(monkeypatch):
     rows = [ward(i) for i in range(1, 7)]
     points = {w["code"]: [{"name": "Cộng Cà Phê"}, {"name": "Độc lập"}] for w in rows}
 
-    def score(areas):
+    def score(areas, weights=None):
         assert all(a["n_cafe"] == 1 for a in areas)
         return [dict(a, eligible=True, score=i, rank=len(areas) - i) for i, a in enumerate(areas)]
 
@@ -54,3 +54,27 @@ def test_holdout(monkeypatch):
     assert r["sample"] == 6 and r["top"] == r["density_hits"] == r["hits"] == 2
     points["1"].clear()
     assert validate(rows, points) is None
+
+
+def test_holdout_variants_isolate_the_competition_penalty():
+    # Chuỗi nằm ở nơi đông, dễ tiếp cận và nhiều quán khác nhất; mỗi nơi đều 1 km².
+    rows = [
+        dict(
+            ward(i),
+            area=1,
+            population=1000 * i,
+            education=i,
+            office=i,
+            transit=i,
+            count=i * i + (4 if i == 6 else 0),
+        )
+        for i in range(1, 7)
+    ]
+    points = {w["code"]: [{"name": "Độc lập"}] * int(w["code"]) ** 2 for w in rows}
+    points["6"] = points["6"] + [{"name": "Highlands Coffee"}] * 4
+    r = validate(rows, points)
+    hits = {v["name"]: v["hits"] for v in r["variants"]}
+    assert r["sample"] == 4 and len(hits) == 4
+    assert hits["Bỏ phần trừ điểm cạnh tranh"] == hits["Chỉ quy mô khách"] == hits["Chỉ tiếp cận"] == 4
+    assert hits["Chỉ mức ít cạnh tranh"] == 0
+    assert r["area_pct"] == round(100 * r["top"] / 6, 1) and 0 < r["population_pct"] <= 100
