@@ -1,6 +1,7 @@
 """Gọi JSON API của backend qua HTTP. Mọi số liệu frontend hiển thị đều lấy từ đây."""
 
 import copy
+import logging
 from collections.abc import Iterator
 from typing import Any
 from urllib.parse import quote
@@ -8,6 +9,8 @@ from urllib.parse import quote
 import httpx
 
 from app.config import get_settings
+
+log = logging.getLogger(__name__)
 
 
 class BackendError(Exception):
@@ -35,9 +38,18 @@ def _denial(r: httpx.Response) -> dict[str, Any] | None:
 class BackendClient:
     _token = ""
 
-    def __init__(self, base_url: str, timeout: float = 30.0, transport: httpx.BaseTransport | None = None):
+    def __init__(
+        self,
+        base_url: str,
+        timeout: float = 30.0,
+        transport: httpx.BaseTransport | None = None,
+        internal_key: str = "",
+    ):
         self._http = httpx.Client(
-            base_url=base_url.rstrip("/") + "/api/v1", timeout=timeout, transport=transport
+            base_url=base_url.rstrip("/") + "/api/v1",
+            timeout=timeout,
+            transport=transport,
+            headers={"X-Internal-Key": internal_key} if internal_key else {},
         )
 
     def for_token(self, token: str) -> "BackendClient":
@@ -59,6 +71,9 @@ class BackendClient:
             r = self._http.request(method, path, headers={**self._headers(), **kw.pop("headers", {})}, **kw)
         except httpx.HTTPError as e:
             raise BackendError(f"Không kết nối được backend: {e}") from e
+        if r.headers.get("X-Rejected") == "internal-key":
+            log.error("Backend từ chối khóa nội bộ: INTERNAL_API_KEY ở hai ứng dụng phải giống nhau")
+            raise BackendError("Trang chưa kết nối được với máy chủ dữ liệu.")
         if r.status_code >= 500:
             raise BackendError(f"Backend lỗi {r.status_code} khi gọi {path}")
         if denied := _denial(r):
@@ -232,7 +247,8 @@ def get_api() -> Iterator[BackendClient]:
     global _client
     if _client is None:
         s = get_settings()
-        _client = BackendClient(s.backend_url, s.backend_timeout)
+        key = s.internal_api_key.get_secret_value() if s.internal_api_key else ""
+        _client = BackendClient(s.backend_url, s.backend_timeout, internal_key=key)
     yield _client
 
 

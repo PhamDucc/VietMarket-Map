@@ -175,6 +175,8 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ## 5. P0: Triển khai trực tuyến trên Vercel
 
+**Phần mã đã chuẩn bị xong** và đã thử trên máy trong điều kiện giống Vercel. Còn lại là việc cần tài khoản của nhóm: làm theo [deploy-vercel.md](deploy-vercel.md). Link mong muốn: `https://vietmarketmap.vercel.app`.
+
 Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Docker Compose và không có sẵn PostGIS**. Docker Compose vẫn dùng để phát triển trên máy.
 
 | Phần | Nơi chạy | Ghi chú |
@@ -182,61 +184,58 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 | `frontend/` | Dự án Vercel thứ nhất | Địa chỉ công khai duy nhất đưa cho người xem |
 | `backend/` | Dự án Vercel thứ hai, cùng repo | Chỉ nhận yêu cầu từ frontend |
 | PostGIS | Neon, vùng Singapore | Gói miễn phí 1 GB; database hiện 115 MB |
-| Tệp trong `data/` mà backend đọc lúc chạy | Kho tệp riêng tư, ví dụ Vercel Blob | Khoảng 15 MB, **chưa tính 5 tệp của các lớp mới**; không đưa lên Git |
+| Tệp trong `data/` mà backend đọc lúc chạy | Kho tệp riêng tư, ví dụ Vercel Blob | 14 tệp, 40 MB sau khi nén; không đưa lên Git |
 
 ### 5.1 Đối chiếu với giới hạn của Vercel
 
-Số đo trên máy ngày 25/12/2026, trước khi có các lớp mới; đo lại sau khi có đủ dữ liệu; giới hạn lấy từ tài liệu Vercel và Neon cùng ngày.
+Đo lại ngày 27/12/2026 với đủ dữ liệu, trong môi trường giả Vercel trên máy.
 
 | Hạng mục | Đang có | Giới hạn | Kết luận |
 | --- | --- | --- | --- |
 | Thư viện backend (không gồm dev) | 274 MB | 500 MB cho Python | Đủ |
-| RAM backend | khoảng 200 MB | 2 GB (Hobby) | Đủ khi chạy nhẹ; chưa đo lúc tính vùng phục vụ |
+| RAM backend | cao nhất 303 MB khi tính vùng phục vụ | 2 GB (Hobby) | Đủ |
 | `/api/v1/regions` | 3,1 MB | 4,5 MB mỗi phản hồi | Đủ nhưng sát, nên giảm |
 | `/api/v1/pois` (8.000 điểm) | 1,9 MB | 4,5 MB | Đủ |
-| `/api/v1/roads?limit=10000` | 5,0 MB | 4,5 MB | **Vượt** khi gọi thẳng với `limit` tối đa; giao diện chỉ xin 1.500 đường mỗi lần nên không vượt |
-| Truyền dữ liệu từ database | khoảng 5 MB mỗi lần mở bản đồ (ước tính từ hai dòng trên) | 5 GB/tháng (Neon miễn phí) | Khoảng 1.000 lượt mở là hết, phải có bộ nhớ đệm |
+| `/api/v1/roads` (tối đa 8.000 đường) | 3,7 MB | 4,5 MB | Đủ, đã hạ mức tối đa từ 10.000 |
+| Truyền dữ liệu từ database | khoảng 5 MB mỗi lần mở bản đồ (ước tính từ hai dòng trên) | 5 GB/tháng (Neon miễn phí) | Đã cho CDN giữ một ngày các dữ liệu dùng chung |
 
 ### 5.2 Làm trước: thử nhanh để biết có đi tiếp được không
 
 - [ ] **Quyền repo:** repo thuộc tài khoản cá nhân `PhamDucc`. Theo tài liệu Vercel, chỉ chủ repo tạo được dự án từ repo cá nhân, cộng tác viên thì không. Chủ repo tạo dự án, hoặc chuyển repo. Nếu repo để riêng tư, gói Hobby chỉ triển khai commit của chính chủ tài khoản Vercel.
 - [ ] Đọc điều khoản gói Hobby xem có cho dùng với sản phẩm bán gói dịch vụ không; các trang tài liệu đã xem không nêu rõ.
-- [ ] **Thử `rasterio` trên Vercel.** Thư viện này cần `libexpat1`; Dockerfile đang cài riêng, còn Vercel có thể không có. `isochrones.py` nạp `rasterio` ngay lúc khởi động nên thiếu là cả backend không chạy.
-- [ ] Nếu `rasterio` lỗi: chỉ nạp khi tính vùng phục vụ, rồi thay `rasterize`/`shapes` bằng cách khác.
+- [x] Vùng phục vụ không còn dùng `rasterio` (thư viện cần `libexpat1`, Vercel có thể không có). Thay bằng `services/raster.py`; so 8 vùng trên mạng đường thật, lệch nhiều nhất 0,002% diện tích.
 - [ ] Đặt hạn cho bước thử này. Không qua được thì dùng **phương án dự phòng**: frontend trên Vercel, backend và PostGIS chạy Docker trên một máy chủ có HTTPS.
 
 ### 5.3 Database trên Neon
 
-- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 16. Neon dùng PostGIS 3.3, máy đang dùng 3.4: chạy thử toàn bộ truy vấn.
+- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 17 (PostGIS 3.5; máy đang dùng 3.4). Chưa thử truy vấn trên bản này.
 - [ ] Chạy `alembic upgrade head` bằng **địa chỉ kết nối trực tiếp** (không có `-pooler`). Không chạy migration mỗi lần ứng dụng khởi động như Docker đang làm.
-- [ ] Sao dữ liệu từ máy: `pg_dump --data-only`, bỏ `alembic_version` và `spatial_ref_sys`; nạp xong thì `REFRESH MATERIALIZED VIEW area_stats`.
+- [ ] Sao dữ liệu từ máy theo [deploy-vercel.md](deploy-vercel.md#1-database-trên-neon). Lệnh đã thử trên database tạm với tài khoản thường: đủ dòng, đủ trigger, không mang theo tài khoản người dùng.
 - [ ] So số dòng từng bảng với database trên máy, rồi chạy `python -m tests.accept_hanoi` trỏ vào Neon.
-- [ ] Ứng dụng dùng **địa chỉ có `-pooler`**; giảm `DB_POOL_MAX` xuống 1–2, đặt `prepare_threshold=None` trong `session.py` để tránh lỗi câu lệnh chuẩn bị sẵn qua pooler.
-- [ ] Neon miễn phí ngủ sau 5 phút không dùng: kiểm tra pool tự nối lại, và lần mở đầu tiên không báo lỗi.
+- [x] Kết nối hợp với pooler: không dùng câu lệnh chuẩn bị sẵn, không giữ sẵn kết nối, tự nối lại khi bị ngắt. Đã thử qua PgBouncer.
+- [ ] Đặt `DATABASE_URL` là **địa chỉ có `-pooler`**, `DB_POOL_MAX=2`; xem lần mở đầu sau khi Neon ngủ.
 - [ ] Dùng tài khoản database riêng cho ứng dụng, chỉ có quyền cần thiết.
 - [ ] Sao lưu trước buổi demo, thử khôi phục một lần.
 
 ### 5.4 Backend trên Vercel
 
 - [ ] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
-- [ ] Thêm `backend/vercel.json`: vùng `sin1` (gần Neon và người dùng), `excludeFiles` bỏ `tests/`.
-- [ ] **Tệp dữ liệu:** `data/` nằm trong `.gitignore` nên Vercel không có. Đưa các tệp dưới đây lên kho riêng tư; khi cần thì tải về `/tmp/data` và đặt `DATA_DIR=/tmp/data`. Ngoài `/tmp`, ổ đĩa trên Vercel chỉ đọc.
-  - `processed/`: `market_expansion.sqlite`, `company_coverage.sqlite`, `outlets.sqlite`, `coffee.json`, `alley_audit.json`. Đo dung lượng trước: `/tmp` có trần 500 MB và tải lâu thì lần mở đầu chậm.
-  - `raw/hanoi_network.npz`, `raw/hanoi_osm.json`: vùng phục vụ và chỉ đường.
-  - `exports/hanoi/`: `ten_cu_tham_khao.csv`, `Loi_vao_ngo.geojson`, `ward_crosswalk.json`, `lane_audit.csv`; thêm `registry_delta.json` nếu có.
-- [ ] Đặt `COVERAGE_AUTO_SYNC=0`: tác vụ đồng bộ chạy nền mỗi 120 giây không hợp với Vercel.
-- [ ] Hai tệp `raw/` phải cùng kỳ; thiếu tệp thì báo rõ, không làm sập cả ứng dụng.
-- [ ] **Font PDF:** mã đang tìm DejaVu Sans trong hệ thống. Đưa tệp font kèm giấy phép vào repo và ưu tiên đọc từ đó, nếu không xuất PDF sẽ báo lỗi 503.
-- [ ] Hạ `limit` tối đa của `/roads` để phản hồi dưới 4,5 MB; giảm số chữ số tọa độ hoặc đơn giản hóa ranh giới ở `/regions`.
-- [ ] **Khóa nội bộ:** backend trên Vercel có địa chỉ công khai. Frontend gửi kèm một khóa bí mật trong header; backend từ chối yêu cầu thiếu khóa. Trên production, tắt `/docs` và `/openapi.json`.
+- [x] `backend/vercel.json`: vùng `sin1`, tối đa 60 giây, bỏ `tests/`.
+- [x] **Tệp dữ liệu:** `python -m pipelines.publish_data` gom và nén tệp; backend tự tải về `/tmp/data` khi cần (`core/datafiles.py`).
+- [ ] Tạo kho Vercel Blob riêng tư và tải gói lên. Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
+- [x] Tác vụ đồng bộ chạy nền tự tắt trên Vercel.
+- [x] Thiếu tệp hoặc kho không trả lời thì báo rõ, không làm sập ứng dụng; tệp tải về được đối chiếu mã SHA-256.
+- [x] Font PDF DejaVu Sans kèm giấy phép nằm trong `backend/app/assets/`.
+- [x] Hạ `limit` tối đa của `/roads` còn 8.000. `/regions` 3,1 MB nên giữ nguyên.
+- [x] **Khóa nội bộ** `INTERNAL_API_KEY`: backend từ chối yêu cầu thiếu khóa và ẩn `/docs`, `/openapi.json`. Trên Vercel mà quên đặt khóa thì từ chối tất cả.
 - [ ] Giới hạn đăng nhập và lượt dùng đã lưu trong database. Phần lượt gọi WeMap thì chưa: bộ nhớ của từng phiên bản chạy không dùng chung (`wemap_budget.py` đang đếm trong bộ nhớ).
 
 ### 5.5 Frontend trên Vercel
 
 - [ ] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; kiểm tra CSS và JS ở `/static` tải được.
-- [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend; `BackendClient` gửi khóa nội bộ. Tăng `BACKEND_TIMEOUT` nếu lần khởi động đầu vượt 30 giây.
-- [ ] Đổi `Cache-Control` sang `public, s-maxage` cho dữ liệu công khai ít đổi. Hiện là `private, max-age=120`, chỉ trình duyệt nhớ nên mỗi người mở trang vẫn tải từ database. **Không** lưu đệm trang có đăng nhập, dự án, đơn hàng.
-- [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Đặt `CLIENT_IP_HEADER` theo header địa chỉ thật của Vercel, nếu không mọi người dùng chung một hạn mức đăng nhập.
+- [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend, `BACKEND_TIMEOUT=55`. `BackendClient` đã gửi khóa nội bộ.
+- [x] CDN giữ một ngày các dữ liệu dùng chung (`PUBLIC_DATA` trong `routes.py`). Trang có đăng nhập, dự án, đơn hàng không được lưu đệm (có test).
+- [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Địa chỉ người dùng tự lấy từ `x-real-ip` khi chạy trên Vercel.
 
 ### 5.6 Biến môi trường và bảo mật
 
@@ -244,8 +243,8 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 
 | Dự án | Biến |
 | --- | --- |
-| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `DATA_DIR`, `COVERAGE_AUTO_SYNC`, `PLANS_ENFORCED`, khóa kho tệp, khóa nội bộ (tên biến chốt khi viết mã) |
-| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `WEMAP_ACCESS_TOKEN`, `CLIENT_IP_HEADER`, khóa nội bộ |
+| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `INTERNAL_API_KEY`, `DATA_STORE_URL`, `BLOB_READ_WRITE_TOKEN` |
+| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `INTERNAL_API_KEY`, `WEMAP_ACCESS_TOKEN`, `CONTACT_EMAIL` |
 | Khi có thanh toán | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `PUBLIC_URL` (đặt ở backend) |
 
 - [ ] Bản xem thử (Preview) dùng database riêng, ví dụ một nhánh Neon; không ghi vào dữ liệu demo.

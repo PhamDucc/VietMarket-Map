@@ -6,8 +6,10 @@ from pathlib import Path
 import psycopg
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://vmm:vmm@localhost:5433/vmm")
-# Mặc định là thư mục data/ ở gốc repo (cạnh backend/); trong Docker đặt DATA_DIR=/data
-DATA_DIR = Path(os.getenv("DATA_DIR") or Path(__file__).resolve().parents[3] / "data")
+# Mặc định là thư mục data/ ở gốc repo (cạnh backend/); trong Docker đặt DATA_DIR=/data.
+# Trên Vercel chỉ /tmp ghi được: app.core.datafiles tải tệp cần dùng về đó
+_DEFAULT = "/tmp/data" if os.getenv("VERCEL") else Path(__file__).resolve().parents[3] / "data"
+DATA_DIR = Path(os.getenv("DATA_DIR") or _DEFAULT)
 RAW_DIR = DATA_DIR / "raw"
 
 SOURCES: dict[str, dict[str, str | None]] = {

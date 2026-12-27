@@ -9,14 +9,13 @@ from typing import Any, Literal
 from zipfile import BadZipFile
 
 import numpy as np
-import shapely as sh
 from fastapi import HTTPException
-from rasterio.features import rasterize, shapes
-from rasterio.transform import from_origin
 from shapely.affinity import affine_transform
-from shapely.geometry import mapping, shape
+from shapely.geometry import mapping
 
+from app.core.datafiles import ready
 from app.services.market_area import check_center, metrics
+from app.services.raster import region, touched_cells
 from pipelines.load.common import RAW_DIR
 
 Mode = Literal["walk", "motorbike"]
@@ -52,8 +51,8 @@ def read_graph(path: Path, changed: int, snapshot: str) -> tuple[np.ndarray, np.
 
 def network() -> tuple[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     try:
-        path = RAW_DIR / "hanoi_network.npz"
-        stamp = json.loads((RAW_DIR / "hanoi_osm.json").read_text("utf8"))["snapshot"]
+        path = ready(RAW_DIR / "hanoi_network.npz")
+        stamp = json.loads(ready(RAW_DIR / "hanoi_osm.json").read_text("utf8"))["snapshot"]
         return stamp, read_graph(path, path.stat().st_mtime_ns, stamp)
     except (OSError, ValueError, TypeError, KeyError, BadZipFile, EOFError) as e:
         raise HTTPException(
@@ -173,27 +172,18 @@ def bands(
         else arrivals(*nearby(data, center, mode, limit), limit, direction=direction)
     )
     radius = math.ceil((limit * (WALK_SPEED if mode == "walk" else MAX_SPEED) + SNAP) / CELL) + 4
-    transform = from_origin(-radius * CELL, radius * CELL, CELL, CELL)
     union = np.zeros((2 * radius, 2 * radius), dtype=np.uint8)
     zones = []
     for minute in sorted(minutes):
         lines, meters = reached(points, lengths, costs, times, minute * 60)
         if not len(lines):
             raise HTTPException(422, "Không có tuyến đi tiếp theo chiều cho phép.")
-        # Rasterize only visited links, preserving holes instead of a convex hull.
-        mask = rasterize(
-            [mapping(sh.multilinestrings(lines))],
-            out_shape=union.shape,
-            transform=transform,
-            all_touched=True,
-            dtype="uint8",
-            default_value=1,
-        )
+        # Mark only visited links, preserving holes instead of a convex hull.
+        mask = touched_cells(lines, radius, CELL)
         for x in (-1, 0, 1):
             for y in (-1, 0, 1):
                 union[1:-1, 1:-1] |= mask[1 + x : 2 * radius - 1 + x, 1 + y : 2 * radius - 1 + y]
-        polygons = [shape(g) for g, _ in shapes(union, mask=union, transform=transform)]
-        area = sh.union_all([p if p.is_valid else p.buffer(0) for p in polygons])
+        area = region(union, radius, CELL)
         ll = affine_transform(area, [1 / SCALE[0], 0, 0, 1 / SCALE[1], lng, lat])
         zones.append({"minutes": minute, "road_length_m": round(meters, 1), "geometry": mapping(ll)})
     return {

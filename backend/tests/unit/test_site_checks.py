@@ -13,7 +13,12 @@ def items(*args):
 
 
 def test_checklist_quotes_the_data():
-    places = [place("cafe", 40.4, None), place("education", 90), place("cafe", 1250, verified=True), place("food", 9)]
+    places = [
+        place("cafe", 40.4, None),
+        place("education", 90),
+        place("cafe", 1250, verified=True),
+        place("food", 9),
+    ]
     roads = [
         {"name": None, "highway": "service", "oneway": "yes", "distance": 3},
         {"name": "Phố Mẫu", "highway": "primary_link", "oneway": None, "distance": 25},
@@ -34,7 +39,10 @@ def test_missing_data_is_not_read_as_no_competition():
     assert "chưa chắc là chưa có đối thủ" in got["competition"]["evidence"]
     assert "Chưa có dữ liệu dân số" in got["residents"]["evidence"]
     assert "không ghi đường nào" in got["access"]["evidence"]
-    assert "chưa điểm nào được xác minh" in items([place("food", 5)], [], None, "food")["competition"]["evidence"]
+    assert (
+        "chưa điểm nào được xác minh"
+        in items([place("food", 5)], [], None, "food")["competition"]["evidence"]
+    )
 
 
 def test_projects_accept_every_check():

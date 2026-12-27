@@ -26,7 +26,7 @@ def with_geometry(level: str | None = None, parent: str | None = None) -> list[R
         params.append(parent)
     return query(
         f"""
-        SELECT o.*, ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003))::json AS geometry
+        SELECT o.*, ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003), 6)::json AS geometry
         FROM area_overview o JOIN admin_units a USING (geo_code)
         WHERE {" AND ".join(where)}
         ORDER BY o.name""",

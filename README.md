@@ -305,6 +305,8 @@ curl -X POST http://localhost:8000/api/v1/scoring/rank \
 
 ## Triển khai
 
+Đưa lên Vercel và Neon: làm theo [docs/deploy-vercel.md](docs/deploy-vercel.md). Các bước dưới đây dành cho máy chủ riêng.
+
 `docker-compose.yml` hiện phục vụ **phát triển**: dùng `uvicorn --reload` và gắn mã nguồn từ máy vào container. Khi đưa lên máy chủ thật, cần:
 
 1. Build image từ `backend/Dockerfile` và `frontend/Dockerfile`. CMD mặc định của các image này không dùng `--reload`, và backend tự chạy migration khi khởi động.

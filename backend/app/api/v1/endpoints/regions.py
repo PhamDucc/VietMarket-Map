@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.core.datafiles import ready
 from app.db.session import query
 from app.schemas.regions import ProfileOut
 from app.services import regions as svc
@@ -67,7 +68,7 @@ def legacy_names(q: str = Query(min_length=2, max_length=100)) -> dict[str, Any]
     if len(key) < 2:
         raise HTTPException(422, "Tên cũ quá ngắn")
     try:
-        with (DATA_DIR / "exports/hanoi/ten_cu_tham_khao.csv").open(encoding="utf-8-sig") as f:
+        with ready(DATA_DIR / "exports/hanoi/ten_cu_tham_khao.csv").open(encoding="utf-8-sig") as f:
             rows = [
                 {
                     "former": r["don_vi_cu"],
@@ -92,7 +93,7 @@ def legacy_names(q: str = Query(min_length=2, max_length=100)) -> dict[str, Any]
 @router.get("/alley-entrances")
 def alley_entrances(site_id: str = Query(min_length=1, max_length=100)) -> dict[str, Any]:
     try:
-        raw = json.loads((DATA_DIR / "exports/hanoi/Loi_vao_ngo.geojson").read_text("utf-8-sig"))
+        raw = json.loads(ready(DATA_DIR / "exports/hanoi/Loi_vao_ngo.geojson").read_text("utf-8-sig"))
         features = []
         for f in raw["features"]:
             p = f["properties"]

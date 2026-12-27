@@ -5,6 +5,7 @@ import re
 from collections import Counter, defaultdict
 from typing import Any
 
+from app.core.datafiles import ready
 from app.db.session import query
 from app.repositories.company_index import DIRECTORY, REFERENCES
 from app.services.address_parts import clean, fold
@@ -19,7 +20,7 @@ def group_key(address: str) -> str:
 
 
 def lane_hints(records: list[Row]) -> None:
-    path = DATA_DIR / "exports/hanoi/lane_audit.csv"
+    path = ready(DATA_DIR / "exports/hanoi/lane_audit.csv")
     if not path.is_file():
         return
     index = {r["site_id"]: r for r in records}

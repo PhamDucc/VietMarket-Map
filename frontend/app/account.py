@@ -82,7 +82,10 @@ def safe_next(value: str) -> str:
 
 
 def client_ip(request: Request) -> str:
-    header = get_settings().client_ip_header
+    s = get_settings()
+    header = s.client_ip_header or (
+        "x-real-ip" if s.vercel else ""
+    )  # Vercel ghi đè header này, không giả được
     value = request.headers.get(header, "").split(",")[0].strip() if header else ""
     return (value or (request.client.host if request.client else "unknown"))[:64]
 

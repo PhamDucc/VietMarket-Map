@@ -8,6 +8,7 @@ from pathlib import Path
 import shapely
 from shapely.geometry import shape
 
+from app.core.datafiles import ready
 from pipelines.load.common import RAW_DIR
 
 NUMBERED = "((layer='base' AND method IN ('A','V','preferred')) OR (layer='additional' AND method IN ('address','consensus','brand','unit','shared','precise','preferred')))"
@@ -26,7 +27,7 @@ def polygons(path: Path, mtime: int, size: int):
 
 def audit(db: sqlite3.Connection, path: Path = BOUNDARIES):
     try:
-        st = path.stat()
+        st = ready(path).stat()
         geoms = polygons(path, st.st_mtime_ns, st.st_size)
     except (OSError, ValueError, TypeError, KeyError, shapely.errors.ShapelyError):
         geoms = {}

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
+from app.core.datafiles import ready
 from pipelines.load.common import DATA_DIR
 
 
@@ -13,7 +14,7 @@ def load(path: Path, mtime: int, size: int):
 
 
 def read(name: str):
-    path = DATA_DIR / "processed" / name
+    path = ready(DATA_DIR / "processed" / name)
     s = path.stat()
     return load(path, s.st_mtime_ns, s.st_size)
 

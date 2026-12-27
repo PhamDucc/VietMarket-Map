@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from app.core.datafiles import ready
 from app.db.session import query
 from app.repositories.company_index import DIRECTORY
 from app.services.address_parts import clean, suffix, unique_names
@@ -20,6 +21,7 @@ SAMPLE_SIZE = 5
 def historic_names() -> dict[str, str]:
     path = DATA_DIR / "exports/hanoi/ward_crosswalk.json"
     try:
+        ready(path)
         data = json.loads(path.read_text("utf-8"))
         if not isinstance(data, dict) or data.get("version") != "VN-2025":
             raise ValueError("Unexpected boundary version")

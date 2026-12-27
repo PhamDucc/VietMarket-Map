@@ -10,7 +10,7 @@ def feature_page(sql: str, values: list[Any], limit: int, offset: int) -> dict[s
         f"""WITH items AS MATERIALIZED ({sql}), page AS (
             SELECT * FROM items ORDER BY id LIMIT %s OFFSET %s)
          SELECT (SELECT count(*) FROM items) AS total, COALESCE(jsonb_agg(
-             jsonb_build_object('type','Feature','geometry',ST_AsGeoJSON(page.geom)::jsonb,
+             jsonb_build_object('type','Feature','geometry',ST_AsGeoJSON(page.geom,7)::jsonb,
              'properties',to_jsonb(page)-'geom') ORDER BY page.id),'[]'::jsonb) AS features FROM page""",
         [*values, limit, offset],
     )

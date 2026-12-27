@@ -23,13 +23,23 @@ def open_pool(url: str | None = None) -> None:
     if _pool is not None:
         return
     s = get_settings()
-    _pool = ConnectionPool(
-        url or s.database_url,
-        min_size=1,
-        max_size=s.db_pool_max,
-        kwargs={"row_factory": dict_row},
-        open=False,
-    )
+    kwargs: dict[str, Any] = {"row_factory": dict_row}
+    if s.vercel:
+        # Đi qua PgBouncer (địa chỉ -pooler của Neon): không giữ câu lệnh chuẩn bị sẵn. Máy chủ có thể bị
+        # tạm dừng giữa hai yêu cầu và database có thể ngủ, nên không giữ sẵn kết nối và thử lại trước khi dùng.
+        _pool = ConnectionPool(
+            url or s.database_url,
+            min_size=0,
+            max_size=s.db_pool_max,
+            max_idle=60,
+            check=ConnectionPool.check_connection,
+            kwargs=kwargs | {"prepare_threshold": None},
+            open=False,
+        )
+    else:
+        _pool = ConnectionPool(
+            url or s.database_url, min_size=1, max_size=s.db_pool_max, kwargs=kwargs, open=False
+        )
     _pool.open(wait=True, timeout=30)
 
 

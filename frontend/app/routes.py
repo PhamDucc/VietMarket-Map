@@ -393,12 +393,18 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     if r.status_code in (401, 403) and "text/html" in request.headers.get("accept", ""):
         return RedirectResponse("/pricing?feature=export", 303)  # bấm link tải tệp khi chưa có quyền
     headers = {}
-    if r.status_code == 200 and path in {"regions", "pois", "roads"}:
-        headers["Cache-Control"] = "private, max-age=120"
+    if r.status_code == 200 and (path in PUBLIC_DATA or re.fullmatch(r"coffee/(?:[0-9]{5}|grid)", path)):
+        # Giống nhau với mọi người xem: CDN giữ một ngày, triển khai lại là có bản mới. Trình duyệt chỉ nhớ
+        # các lớp bản đồ lớn, để dữ liệu vừa nạp lại hiện ngay ở những phần khác.
+        keep = 120 if path in {"regions", "pois", "roads"} else 0
+        headers["Cache-Control"] = f"public, max-age={keep}, s-maxage=86400"
     return Response(
         r.content, status_code=r.status_code, media_type=r.headers.get("content-type"), headers=headers
     )
 
+
+# Không phụ thuộc người đăng nhập. Không thêm đường dẫn có kiểm tra gói hoặc dữ liệu riêng vào đây
+PUBLIC_DATA = frozenset({"regions", "pois", "roads", "expansion", "expansion/summary", "coffee"})
 
 READ_ROUTES = frozenset(
     {

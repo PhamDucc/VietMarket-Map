@@ -215,7 +215,7 @@ def watch(stop: Event) -> None:
 
 @contextmanager
 def automatic_sync():
-    if os.getenv("TEST_DATABASE_URL") or os.getenv("COVERAGE_AUTO_SYNC", "1") == "0":
+    if os.getenv("TEST_DATABASE_URL") or os.getenv("VERCEL") or os.getenv("COVERAGE_AUTO_SYNC", "1") == "0":
         yield
         return
     stop = Event()
