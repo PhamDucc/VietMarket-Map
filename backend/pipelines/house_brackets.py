@@ -8,7 +8,7 @@ from pipelines.location_match import Pin, meters
 from pipelines.spatial_evidence import tight
 
 
-def along_road(site, key, roads, evidence):
+def along_road(site, key, roads, evidence, *, split=False):
     if key.sub or not key.house.isdigit() or int(key.house) > 1999:
         return None
     ways = roads.lines.get((key.alley, key.street))
@@ -38,6 +38,19 @@ def along_road(site, key, roads, evidence):
     if not near:
         return None
     merged = sh.line_merge(sh.union_all([g for _, g in near]))
+    if split and merged.geom_type == "MultiLineString":
+        # Both observations must support exactly one continuous carriageway.
+        plausible = [
+            line
+            for line in merged.geoms
+            if all(
+                scale(line, xfact=103960, yfact=110720, origin=xy).distance(sh.Point(xy)) <= 30
+                for xy in (p.xy, q.xy)
+            )
+        ]
+        if len(plausible) != 1:
+            return None
+        merged = plausible[0]
     if merged.geom_type != "LineString" or not merged.is_simple or merged.is_ring:
         return None
     path = scale(merged, xfact=103960, yfact=110720, origin=(0, 0))

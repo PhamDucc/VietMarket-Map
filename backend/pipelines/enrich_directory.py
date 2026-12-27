@@ -28,8 +28,9 @@ LABELS = {
 COARSE = set(LABELS) - {"precise", "preferred"}
 
 
-def enrich(run, roads, raw):
+def enrich(run, roads, raw, index):
     from pipelines.location_confidence import GUIDES, Match, baseline
+    from pipelines.registry_recovery import recover_missing
 
     run.before = partition(run)
     roads = supplement(roads, raw)
@@ -89,3 +90,4 @@ def enrich(run, roads, raw):
                 run.preferred[sid] = updated
             else:
                 run.new[sid] = updated
+    recover_missing(run, roads, extra, index)

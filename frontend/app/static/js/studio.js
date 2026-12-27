@@ -316,8 +316,8 @@ async function refresh(next = study) {
     ...[
       ["Địa bàn", rows.length],
       ["Dân số năm 2025", total("population")],
-      ["Điểm trong địa bàn · "+sourceName(study.supply), total("pois")],
-      ["Điểm cùng ngành", total("competitors")],
+      ["Điểm OSM trong địa bàn", total("pois")],
+      ["Điểm cùng ngành · "+sourceName(study.supply), total("competitors")],
     ].map(([label, n]) => {
       const tile = el("div", null, "tile");
       tile.append(el("dt", label), el("dd", fmt(n)));
