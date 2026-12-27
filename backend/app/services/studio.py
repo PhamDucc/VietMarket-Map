@@ -7,9 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.db.session import query
 from app.services.market_area import WARD_SQL, Category, check_center, metrics
+from app.services.market_insight import insights
 from app.services.menu import prices
 from app.services.order_validation import order_validation
 from app.services.segments import segments
+from app.services.supply import LABEL, Source, replace_supply, within
 
 
 class Input(BaseModel):
@@ -22,6 +24,7 @@ class Orders(Input):
 
 
 class Study(Input):
+    supply: Source = Field("osm", exclude_if=lambda v: v == "osm")
     category: Category = "cafe"
     period: str | None = Field(None, pattern=r"^20\d\d-(0[1-9]|1[0-2])$")
     transactions: list[Orders] = Field(default_factory=list, max_length=126)
@@ -45,6 +48,7 @@ class Site(Input):
 class Comparison(Input):
     sites: list[Site] = Field(min_length=2, max_length=8)
     radius: int = Field(default=500, ge=100, le=3000, strict=True)
+    supply: Source = Field("osm", exclude_if=lambda v: v == "osm")
     category: Category = "cafe"
 
     @model_validator(mode="after")
@@ -65,7 +69,10 @@ def compare(plan: Comparison) -> list[dict[str, Any]]:
     metrics(zones)
     for zone, site in zip(zones, plan.sites, strict=True):
         counts = zone.pop("counts")
-        zone.pop("geometry")
+        extra = within(zone.pop("geometry"), plan.supply, plan.category)
+        zone["outlets"] = extra.get("outlets")
+        if counts and "cafes" in extra:
+            counts["cafe"] = extra["cafes"]
         pop = zone["population_estimate"]
         n = counts[plan.category] if counts else None
         zone.update(
@@ -102,7 +109,7 @@ def observations(category: Category) -> list[dict[str, Any]]:
 
 def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
     orders = {t.ward: t.orders for t in study.transactions}
-    if not rows or not any(r["counts"] for r in rows):
+    if not rows or not any(r.get("osm_pois", r["counts"]) for r in rows):
         raise HTTPException(503, "Chưa nạp đủ địa giới và POI Hà Nội.")
     if set(orders) - {r["ward"] for r in rows}:
         raise HTTPException(422, "Mã xã/phường giao dịch không thuộc bộ dữ liệu.")
@@ -111,15 +118,16 @@ def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
         ids = (row.pop("competitors") or {}).get(study.category, [])
         n = counts.get(study.category, 0)
         pop = row["population"]
-        signals = segments(study.category, counts)
+        pois = row.pop("osm_pois", sum(counts.values()))
+        signals = segments(study.category, counts if pois else {})
         row.update(
             competitors=n,
             competitor_ids=ids,
-            per_10k=round(10000 * n / pop, 2) if pop and counts else None,
-            per_km2=round(n / row["area_km2"], 2) if row["area_km2"] and counts else None,
+            per_10k=round(10000 * n / pop, 2) if pop and pois else None,
+            per_km2=round(n / row["area_km2"], 2) if row["area_km2"] and pois else None,
             segments=signals,
             signals=sum(signals.values()),
-            pois=sum(counts.values()),
+            pois=pois,
             orders=orders.get(row["ward"]),
         )
     peak_pop = max(r["population"] or 0 for r in rows) or 1
@@ -157,4 +165,11 @@ def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def dashboard(study: Study) -> dict[str, Any]:
-    return estimate(study, observations(study.category))
+    if study.supply != "osm" and study.category != "cafe":
+        raise HTTPException(422, "Nguồn hợp nhất chỉ dùng cho cà phê.")
+    rows = observations(study.category)
+    replace_supply(rows, study.supply)
+    result = estimate(study, rows)
+    insights(rows)
+    result.update(supply=study.supply, supply_label=LABEL[study.supply])
+    return result
