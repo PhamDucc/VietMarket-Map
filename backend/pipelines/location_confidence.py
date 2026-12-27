@@ -276,5 +276,5 @@ def reconcile(
         run.audit[sid] = Decision(reason, action, target, evidence)
         if action != "review":
             del run.held[sid]
-    enrich(run, corridors, raw)
+    enrich(run, corridors, raw, index)
     return run

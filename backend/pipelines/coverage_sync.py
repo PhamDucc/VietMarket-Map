@@ -94,7 +94,7 @@ def fingerprint(rows: Rows, root: Path) -> str:
         for name in ("extra_osm.jsonl.gz", "extra_places.jsonl.gz", "gadm41_VNM_3.json.zip")
     ]
     payload = [
-        "coverage-222",
+        "coverage-241",
         rows,
         [stamp(root / p) for p in INPUTS],
         [stamp(p) if p.exists() else None for p in optional],
