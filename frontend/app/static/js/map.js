@@ -46,6 +46,7 @@
     picking: null,        // "a" | "b" khi đang chờ người dùng chấm điểm
     points: { a: null, b: null },  // A: cửa hàng, B: điểm đi; [kinh độ, vĩ độ]
     markers: { a: null, b: null, sites: [] },
+    rings: EMPTY,         // vòng 400 m, 800 m đường thẳng quanh điểm A
     zones: EMPTY,
     route: EMPTY,
     geocoder: null,       // điều khiển WeGeocoder của WeMap SDK
@@ -189,7 +190,8 @@
       if (state.grid.cells.some(isWeak)) row("", "Ô ít tín hiệu, kém tin cậy", "weak");
     } else if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)", "nodata");
     if (state.zones.features.length)
-      Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
+      Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút", "zone"));
+    if (state.rings.features.length) row("", "Vòng 400 m, 800 m quanh A", "ring");
     if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
     if (state.points.a && state.points.b) row("", "Đường thẳng A–B", "dash");
     // Bản đồ nội bộ vẽ điểm không có chữ nên cần chú giải; bản WeMap ghi A, B, số ngay trên điểm
@@ -283,6 +285,7 @@
   function ensureSiteLayers(map) {
     if (map.getSource("site-zones")) return;
     map.addSource("site-zones", { type: "geojson", data: state.zones });
+    map.addSource("site-rings", { type: "geojson", data: state.rings });
     map.addSource("site-route", { type: "geojson", data: state.route });
     map.addSource("site-straight", { type: "geojson", data: straightLine() });
     const color = ["match", ["get", "minutes"], ...Object.entries(ZONE_COLORS).flatMap(([m, c]) => [Number(m), c]),
@@ -292,6 +295,8 @@
       paint: { "fill-color": color, "fill-opacity": 0.45 } }, under);
     map.addLayer({ id: "site-zones-line", type: "line", source: "site-zones",
       paint: { "line-color": color, "line-width": 2 } }, under);
+    map.addLayer({ id: "site-rings", type: "line", source: "site-rings",
+      paint: { "line-color": ROUTE_COLOR, "line-width": 1.5, "line-opacity": 0.8 } }, under);
     map.addLayer({ id: "site-straight", type: "line", source: "site-straight",
       paint: { "line-color": "#202B28", "line-width": 2, "line-dasharray": [2, 2] } });
     map.addLayer({ id: "site-route-casing", type: "line", source: "site-route",
@@ -640,10 +645,11 @@
     updatePaint();
     if (state.grid) updateGrid();
     const straight = straightLine();
-    state.local?.sites(state.zones, state.route, ZONE_COLORS,
+    state.local?.sites(state.zones, state.rings, state.route, ZONE_COLORS,
       state.markers.sites.map((s) => s.at), state.points, straight);
     if (!state.ready) return;
     state.map.getSource("site-zones")?.setData(state.zones);
+    state.map.getSource("site-rings")?.setData(state.rings);
     state.map.getSource("site-route")?.setData(state.route);
     state.map.getSource("site-straight")?.setData(straight);
   }
@@ -727,12 +733,14 @@
   function setPoint(which, at) {
     state.points[which] = at && at.map((v) => Number(v.toFixed(6)));
     const p = state.points[which];
+    $("#panel-site").toggleAttribute("data-has-" + which, Boolean(p));
     $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
     if (which === "a") {
       const link = $("#site-studio");
       link.hidden = !p;
       if (p) link.href = "/studio#sites&" + new URLSearchParams({
         category: $('#site-recs-form [name="category"]').value, site: p + ",Cửa hàng A" });
+      state.rings = EMPTY;
       document.dispatchEvent(new CustomEvent("point-a",{detail:p}));
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
@@ -845,6 +853,11 @@
 
   function bindSites() {
     if (!$("#panel-site")) return;
+    document.addEventListener("point-rings", (e) => {
+      state.rings = { type: "FeatureCollection", features: e.detail.map((r) => ({
+        type: "Feature", properties: { radius: r.radius_m }, geometry: r.geometry })) };
+      updateSiteLayers();
+    });
     $$("[data-pick]").forEach((b) => b.addEventListener("click", () => {
       if (state.drawing) clearDraw();
       setPicking(state.picking === b.dataset.pick ? null : b.dataset.pick);

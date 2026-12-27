@@ -292,6 +292,9 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 #site-zones:empty::before { content: "Chưa tính. Cần có cửa hàng A."; }
 #site-route:empty::before { content: "Chưa có tuyến. Cần có cả A và B."; }
 #site-checks:empty::before { content: "Chưa lập. Cần có cửa hàng A."; }
+[data-has-a] #site-zones:empty::before { content: "Chưa tính. Bấm Tính vùng phục vụ."; }
+[data-has-a][data-has-b] #site-route:empty::before { content: "Chưa có tuyến. Bấm Chỉ đường."; }
+[data-has-a] #site-checks:empty::before { content: "Chưa lập. Bấm Lập danh sách."; }
 .site-form.htmx-request + div:empty::before { content: none !important; }
 [data-stale] > * { opacity: .7; }
 [data-stale]::before { content: "Lựa chọn đã đổi. Kết quả dưới đây thuộc lần chạy trước, bấm lại để cập nhật."; display: block; margin: var(--s2) 0; padding-left: 10px; border-left: 2px solid var(--warn-mark); font-size: 13px; color: var(--warn); }
@@ -346,6 +349,7 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .legend-rows i.dot { width: 10px; margin: 0 9px 0 3px; border-radius: 50%; box-shadow: none; }
 .legend-rows i.weak { background: none; box-shadow: none; border: 1.5px dashed var(--muted); }
 .legend-rows i.dash { height: 0; margin-bottom: 4px; border-top: 2px dashed var(--ink); box-shadow: none; }
+.legend-rows i.ring { width: 10px; margin: 0 9px 0 3px; border: 1.5px solid #b5482f; border-radius: 50%; box-shadow: none; }
 .legend-rows i.line { height: 4px; margin-bottom: 3px; box-shadow: none; }
 .map-loading, .map-error, .banner { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 7px 14px; border: 1px solid #b9c4bc; border-radius: var(--radius); background: var(--surface); font-size: 13px; }
 .map-loading { top: 72px; color: var(--muted); }
@@ -579,8 +583,11 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .stage:has(.mapboxgl-popup .cell-card) .legend > :not(:last-child),
   .stage:has(.mapboxgl-popup .cell-card) .mapboxgl-ctrl-scale { display: none; }
   .stage:has(.mapboxgl-popup .cell-card) .legend > :last-child { margin: 0; }
-  /* Đang xem tuyến: bỏ thang màu để chú giải không che điểm A, B */
-  .legend:has(i.line) > :is(strong, small, .legend-scale), .legend:has(i.line) .legend-rows > :has(i.weak, i.nodata) { display: none; }
+  /* Đã đặt điểm A, đang xem tuyến hoặc vùng phục vụ: chú giải thành dải mỏng sát đáy, bỏ thang màu để không che kết quả */
+  .legend:has(i.line, i.zone, i.ring) { left: 0; bottom: 0; width: auto; max-width: calc(100% - 52px); padding: 4px var(--s2); }
+  .legend:has(i.line, i.zone, i.ring) > :is(strong, small, .legend-scale), .legend:has(i.line, i.zone, i.ring) .legend-rows > :has(i.weak, i.nodata) { display: none; }
+  .legend:has(i.line, i.zone, i.ring) .legend-rows { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+  .stage:has(.legend :is(i.line, i.zone, i.ring)) .mapboxgl-ctrl-scale { display: none; }
   .local-toolbar { right: var(--s2); }
   .local-toolbar button { min-height: 40px; }
 }
