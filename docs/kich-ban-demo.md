@@ -41,7 +41,7 @@ Trang: <https://vietmarketmap.vercel.app>. Đây là kịch bản chính cho bu�
 
 **Muốn bước 8 bám sát Cầu Giấy:** sau khi lên Pro, chạy lại gợi ý ở tab Vị trí rồi bấm **So sánh các điểm này trong Phân tích**. Cách này hợp câu chuyện hơn; khi tập hãy ghi lại số hiện ra để thay vào lời nói.
 
-**Nếu được hỏi về lưới 250 m** (Phân tích → Nhu cầu và giá): Cầu Giấy có 82 ô, 72 ô đủ tín hiệu, ô cao nhất 83,7 điểm.
+**Nếu được hỏi về lưới 250 m** (Phân tích → Nhu cầu và giá): Cầu Giấy có 82 ô, 72 ô đủ tín hiệu, ô cao nhất 83,7 điểm. Bấm **Xem ô trên bản đồ**, rồi bấm một điểm hút khách trong thẻ: bản đồ vẽ luôn tuyến WeMap từ điểm đó tới ô.
 
 ## Hạn chế phải nói
 

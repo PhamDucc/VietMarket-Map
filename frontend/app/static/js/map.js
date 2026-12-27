@@ -185,9 +185,9 @@
     };
     if (state.grid) {
       const missing = state.grid.cells.filter((c) => c.score === null).length;
-      if (missing) row(NO_DATA, "Không đủ dữ liệu để chấm (" + fmt(missing) + " ô)");
+      if (missing) row(NO_DATA, "Không đủ dữ liệu để chấm (" + fmt(missing) + " ô)", "nodata");
       if (state.grid.cells.some(isWeak)) row("", "Ô ít tín hiệu, kém tin cậy", "weak");
-    } else if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)");
+    } else if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)", "nodata");
     if (state.zones.features.length)
       Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
     if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
@@ -374,25 +374,40 @@
     add("strong", "Ô " + c.id);
     add("p", cellLabel(c));
     add("p", fmt(c.near) + " điểm hút khách trong 400 m, " + fmt(c.other) + " quán cà phê trong ô (không tính "
-      + "chuỗi tách riêng để kiểm chứng). Trường gần nhất: " + (c.school === null ? "chưa có dữ liệu" : fmt(c.school) + " m") + ".");
+      + "chuỗi tách riêng để kiểm chứng). Trường gần nhất: " + (c.school === null ? "chưa có dữ liệu" : fmt(c.school) + " m") + ".")
+      .className = "cell-detail";
+    // Ô thành cửa hàng A, bỏ chế độ chọn điểm đang dở và chuyển sang tab Vị trí
+    const place = () => {
+      setPicking(null);
+      $("#tab-site").checked = true;
+      setPoint("a", [c.x, c.y]);
+      closeCell();
+    };
     if (c.nearest.length) {
+      add("p", "Bấm một điểm để xem đường từ đó tới ô:");
       const list = add("ul", "");
       for (const a of c.nearest) {
         const li = document.createElement("li");
         const kind = CATS.find((k) => k.id === a.category)?.label || a.category;
-        li.textContent = (a.name === a.category ? kind + " chưa có tên" : a.name) + ", " + fmt(a.distance) + " m";
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "link";
+        go.textContent = (a.name === a.category ? kind + " chưa có tên" : a.name) + ", " + fmt(a.distance) + " m";
+        go.addEventListener("click", () => {
+          place();
+          setPoint("b", [a.x, a.y]);
+          const form = $("#site-route-form");
+          form.requestSubmit();
+          form.closest(".step").scrollIntoView({ block: "start" });
+        });
+        li.append(go);
         list.append(li);
       }
     }
     const use = add("button", "Đặt cửa hàng (A) ở ô này");
     use.type = "button";
     use.className = "btn small";
-    use.addEventListener("click", () => {
-      setPicking(null);
-      $("#tab-site").checked = true;
-      setPoint("a", [c.x, c.y]);
-      closeCell();
-    });
+    use.addEventListener("click", place);
     const link = add("a", "Xem ô trong Phân tích");
     link.href = "/studio#demand&" + new URLSearchParams({ cell: c.id });
     return box;
@@ -418,7 +433,12 @@
     state.grid.picked = id;
     updateGrid();
     if (state.local) state.local.card(cellCard(c));
-    else state.cellPopup.setLngLat([c.x, c.y]).setDOMContent(cellCard(c)).addTo(state.map);
+    else {
+      state.cellPopup.setLngLat([c.x, c.y]).setDOMContent(cellCard(c)).addTo(state.map);
+      // Màn hẹp: thẻ nằm ở nửa dưới khung bản đồ, đưa ô vừa chọn lên nửa trên
+      if (window.matchMedia("(max-width: 700px)").matches)
+        state.map.easeTo({ center: [c.x, c.y], offset: [0, -state.map.getContainer().clientHeight * 0.3] });
+    }
   }
 
   async function loadGrid(zoomTo) {

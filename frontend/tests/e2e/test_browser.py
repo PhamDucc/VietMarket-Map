@@ -423,7 +423,8 @@ def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
             "score": 85.5,
             "confidence": "Tham khảo",
         }
-        return row | {"nearest": [{"name": "Trường mẫu", "category": "education", "distance": 120}]} | extra
+        near = {"name": "Trường mẫu", "category": "education", "distance": 120, "x": x + 0.002, "y": y}
+        return row | {"nearest": [near]} | extra
 
     cells = [cell(0), cell(1, score=None, confidence="Thiếu điểm hút khách", school=None, nearest=[])]
     holdout = {"sample": 10, "hits": 1, "hit_pct": 10, "area_pct": 23.3, "top": 1, "ranked": 1}
@@ -452,7 +453,22 @@ def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
     assert "max_cafes=0" in asked[-1]
     page.click('[data-cell="00166-0-7"]')
     expect(page.locator("#local-popup")).to_contain_text("Điểm 85,5")
-    page.click("#local-popup .cell-card button")
+    # Bấm điểm hút khách: ô là cửa hàng A, điểm đó là điểm đi B, chỉ đường luôn
+    sent = []
+
+    def route_result(route: Route) -> None:
+        sent.append(dict(parse_qsl(route.request.post_data or "")))
+        route.fulfill(content_type="text/html", body="<p>Tuyến thử</p>")
+
+    page.route("**/ui/route", route_result)
+    page.click('#local-popup .cell-card li button:has-text("Trường mẫu, 120 m")')
+    expect(page.locator("#tab-site")).to_be_checked()
+    expect(page.locator("#site-b")).to_contain_text("105.792")
+    expect(page.locator("#site-route")).to_contain_text("Tuyến thử")
+    assert len(sent) == 1, sent
+    expect(page.locator("#local-popup")).to_be_hidden()
+    page.click('[data-cell="00166-0-7"]')
+    page.click("#local-popup .cell-card > button")
     expect(page.locator("#tab-site")).to_be_checked()
     expect(page.locator("#site-a")).to_contain_text("105.7912")
     page.uncheck("#grid-enabled")
