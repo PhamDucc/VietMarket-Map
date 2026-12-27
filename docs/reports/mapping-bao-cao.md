@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -47,7 +47,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 4.1 | Ghi "chưa có dữ liệu", "ước tính", "cấp tỉnh" tại chỉ số | 🟡 có "chưa có dữ liệu", "ước tính"; chưa có "cấp tỉnh" | `partials/area_profile.html`, `services/regions.py` (`data_notes`) | Ảnh hồ sơ phường chưa có dân số |
 | 4.2 | Tìm địa danh: tên mới, mã địa bàn, có/không dấu | ✅ | `GET /api/v1/search/places`, `/ui/search` | Ảnh gõ "ha dong" ra "Hà Đông" |
 | 4.2 | Tìm theo tên cũ | ⛔ cần bảng đối chiếu cũ–mới | — | — |
-| 4.2 | Tìm theo tiêu chí | ❌ (tuần 4) | — | — |
+| 4.2 | Tìm theo tiêu chí | ✅ lọc ô lưới Cầu Giấy (tuần 4) | `api/v1/endpoints/coffee.py`, `map.html` | Ảnh trước và sau khi lọc |
 | 4.2 | Tìm theo vùng phục vụ | ✅ vẽ đa giác; vùng 5/10/15 phút quanh một điểm (vòng 400/800 m mới có API) | `survey/count`, `market/isochrones` | Ảnh tab Vị trí |
 | 4.3 | Điểm cơ hội, giải thích, đổi trọng số, độ tin cậy, nhãn "khảo sát tiếp" | ✅ theo xã/phường, chuẩn hóa min-max (tuần 4 chuyển sang lưới 250 m) | `backend/app/services/scoring.py`, `partials/ranking.html` | Ảnh tab Xếp hạng + "Vì sao?" + sau khi đổi trọng số |
 | 4.3 | Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh | 🟡 chưa có bước Chọn ngành hàng/khách/ngân sách và bước Xác minh | — | — |
@@ -91,14 +91,14 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 5 | API `GET /regions?level=&parent=` | ✅ | `backend/app/api/v1/endpoints/regions.py` | Ảnh Swagger |
 | 5 | API `GET /regions/{geo_code}/profile` kèm năm, đơn vị, nguồn | ✅ | như trên | Ảnh Swagger |
 | 5 | API `GET /pois?bbox=&category=` | ✅ | `backend/app/api/v1/endpoints/pois.py` | Ảnh Swagger |
-| 5 | Fill layer 34 tỉnh tô theo dân số; click → hồ sơ + `flyTo` | ❌ chưa có dữ liệu tỉnh (click + `flyTo` đã có cho xã/phường) | — | Ảnh chụp 1 |
+| 5 | Fill layer 34 tỉnh tô theo dân số; click → hồ sơ + `flyTo` | ✅ chọn cấp "Tỉnh, thành phố", chỉ số Dân số | `pipelines/province_population.py`, `map.js` | Ảnh chụp 1 |
 | 5 | Circle layer quán/trường/văn phòng/xe buýt theo `category` | ✅ | `map.js` lớp `pois-circle` | Ảnh chụp 2 |
 | 5 | WeGeocoder | ✅ | `map.js` | — |
-| 6 | Ranh giới 34 tỉnh | ❌ | — | — |
+| 6 | Ranh giới 34 tỉnh | ✅ | `pipelines.admin` | Ảnh bản đồ cả nước |
 | 6 | Ranh giới phường Cầu Giấy | 🟡 có trong dữ liệu OSM khi nạp; nguồn/giấy phép cần xác nhận | `pipelines.run osm` | — |
-| 6 | Dân số cấp tỉnh (Cục Thống kê) | ❌ | — | — |
+| 6 | Dân số cấp tỉnh (Cục Thống kê) | ✅ 34 tỉnh và cả nước, kỳ 2025, nhãn tham chiếu | `pipelines/province_population.py` | 35 dòng nạp được |
 | 6 | Dân số lưới WorldPop, nhãn "ước tính" | ✅ cộng theo phường | `pipelines.run worldpop` | Số ô/phường nạp được |
-| 6 | Quán đồ uống OSM + xác minh thực địa | 🟡 có dữ liệu OSM; xác minh ❌ 📝 | `pipelines.run osm`, cột `verified` | [x]/[y] quán đã xác minh |
+| 6 | Quán đồ uống OSM + xác minh thực địa | 🟡 đối chiếu trực tuyến xong; không đi thực địa nên báo cáo không ghi là "đã xác minh" | `pipelines/cafe_evidence.py`, [doi-chieu-truc-tuyen.md](../doi-chieu-truc-tuyen.md), `pipelines/field_check.py`, cột `verified`, [thuc-dia.md](../thuc-dia.md) | [x]/[y] quán đã xác minh |
 | 6 | Trường, văn phòng, điểm xe buýt | ✅ | `pipelines.run osm` | Số điểm theo loại |
 | 7 | Kiểm tra WeRouting có vùng thời gian không; bán kính 400/800 m | 🟡 📝 thử 25/12/2026: provider của SDK chỉ có `getRoute`, không có vùng thời gian; Route API v2 với `profile=foot`, `motorcycle` trả 400 "Available profiles: [car]". Bán kính 400/800 m mới có API | `locations/analyze` | Kết quả thử ở cột bên |
 | 8 | Bảng hỏi 11 câu, phát phiếu, ≥ 100 phiếu | ⛔ không còn trong kế hoạch, dùng nguồn thứ cấp | `docs/customer-survey.md`, `docs/research-hanoi.md` | — |
@@ -108,15 +108,15 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
-| 2 | Lưới 250 m, ba chỉ số Q, A, C cho từng ô | ❌ | — | — |
+| 2 | Lưới 250 m, ba chỉ số Q, A, C cho từng ô | 🟡 82 ô Cầu Giấy, có điểm hút khách và cạnh tranh; không có dân số theo ô | `pipelines/coffee_grid.py`, `coffee_score.py` | Ảnh lớp lưới + thẻ một ô |
 | 2 | Chuẩn hóa percentile rank; `S = 0,40Q + 0,33A − 0,27C`; phần đóng góp từng chỉ số | 🟡 công thức, trọng số, phần đóng góp đã có nhưng theo phường và min-max | `backend/app/services/scoring.py` | — |
 | 2 | Điểm tin cậy 3 tiêu chí (kế hoạch mới, bỏ số phiếu); nhãn "Cần khảo sát thêm" cho top 20% tin cậy thấp | 🟡 có điểm tin cậy dạng khác (độ đủ dữ liệu + tỷ lệ xác minh) | `scoring.py` | — |
 | 2 | Phân tích độ nhạy ±10 điểm % | 🟡 có so sánh hạng với trọng số mặc định; chưa có kịch bản ±10% | `rank_with_sensitivity` | Bảng kết quả độ nhạy |
 | 3 | Tìm địa danh (WeGeocoder + `unaccent`) | ✅ | `search/places`, `map.js` | — |
-| 3 | Tìm theo tiêu chí (`GET /search` lọc ô) | ❌ | — | — |
+| 3 | Tìm theo tiêu chí (lọc ô) | ✅ `GET /api/v1/coffee/grid?max_cafes=&school_m=`, không có `/search` riêng | `api/v1/endpoints/coffee.py`, `map.js` | Ảnh trước và sau khi lọc |
 | 3 | Tìm theo vùng phục vụ (điểm + bán kính hoặc đa giác) | ✅ đa giác, và điểm + 5/10/15 phút | `survey/count`, `market/isochrones` | — |
-| 4 | Ba cột, lưới tô theo S, chú giải ghi công thức | 🟡 ba cột ✅; lưới ❌ | `map.html` | Ảnh chụp 3 |
-| 4 | Ô tin cậy thấp viền nét đứt | ❌ | — | — |
+| 4 | Ba cột, lưới tô theo S, chú giải ghi công thức | ✅ theo công thức trong mã (60% hút khách, 40% ít cạnh tranh); đã thử trên nền WeMap trực tuyến 27/12, chưa chụp ảnh | `map.html`, `map.js`, `local-map.js` | Ảnh chụp 3 |
+| 4 | Ô tin cậy thấp viền nét đứt | ✅ trên bản đồ và trong Studio | `map.js`, `local-map.js`, `cells.js` | Ảnh phóng gần ranh phường |
 | 4 | So sánh tối đa 5, cập nhật khi kéo trọng số | ✅ theo phường | `partials/ranking.html` | Ảnh chụp 4 |
 | 4 | WeStyleSelector, thêm lại layer | ✅ | `map.js` | — |
 | 5 | Marker kéo thả, `POST /api/v1/locations/analyze`, vòng 400/800 m, Popup `setDOMContent` | 🟡 Marker kéo thả ✅; `locations/analyze` có API, chưa vẽ vòng 400/800 m và Popup trên bản đồ | `map.js` (mục phân tích vị trí), `partials/site_panel.html` | Ảnh chụp 5 |

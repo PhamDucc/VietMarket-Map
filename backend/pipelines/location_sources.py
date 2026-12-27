@@ -5,14 +5,14 @@ from collections import defaultdict
 from collections.abc import Iterable
 
 from pipelines.location_keys import Address, parse
-from pipelines.location_match import XY, Pin, businesses, pins
+from pipelines.location_match import XY, Pin, businesses, pins, published
 
 Index = dict[Address, list[Pin]]
 
 
 def addresses(db: sqlite3.Connection) -> list[Pin]:
     refs = pins(db, "address")
-    if len(refs) != 28100:
+    if len(refs) != published(db, "address"):
         raise ValueError("Missing address batch")
     return businesses(db) + refs
 

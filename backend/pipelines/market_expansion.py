@@ -37,7 +37,10 @@ LAYOUT = (
     "address",
 )
 EXCLUDED = {12: "ENRICHMENT", 13: "POSSIBLE_DUPLICATE", 14: "REJECTED"}
+# Nhật ký để trong bộ nhớ: SQLite không tạo được tệp -journal trên thư mục Docker gắn từ Windows.
+# Tệp luôn dựng ở chỗ tạm rồi mới thay vào nên không mất an toàn.
 SCHEMA = """
+PRAGMA journal_mode=MEMORY;
 CREATE TABLE records(
  id TEXT PRIMARY KEY, batch INTEGER, layer TEXT, category TEXT, subtype TEXT,
  name TEXT, address TEXT, ward TEXT, ward_name TEXT, lon REAL, lat REAL,

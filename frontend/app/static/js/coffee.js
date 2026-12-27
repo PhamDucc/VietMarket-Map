@@ -17,6 +17,7 @@
   const wardRowsEl = byId("coffee-ward-rows");
   const detailHeadingEl = byId("coffee-detail-heading");
   const detailMetaEl = byId("coffee-detail-meta");
+  const checkEl = byId("coffee-check");
   const detailStatusEl = byId("coffee-detail-status");
   const gapBoxEl = byId("coffee-gap-box");
   const gapEl = byId("coffee-gap");
@@ -264,6 +265,15 @@
     pricesEl.replaceChildren(fragment);
   }
 
+  function renderCheck(check) {
+    const osm = check?.osm;
+    const named = (osm?.total || 0) - (osm?.unnamed || 0);
+    checkEl.textContent = !check
+      ? "Đối chiếu nguồn: chưa có dữ liệu."
+      : "Đối chiếu nguồn: " + fmtNum(osm?.second || 0) + "/" + fmtNum(named) +
+        " quán OSM có tên được nguồn khác ghi cùng tên trong 80 m. Chưa xác minh tại chỗ.";
+  }
+
   async function selectWard(code, scrollToDetail) {
     if (!code) return;
     selectedCode = code;
@@ -299,6 +309,7 @@
     window.customerResearch?.select(null);
     gapBoxEl.hidden = true;
     gapEl.textContent = "";
+    checkEl.textContent = "";
     segmentsEl.replaceChildren();
     pricesEl.replaceChildren();
 
@@ -320,6 +331,7 @@
         gapBoxEl.hidden = false;
       }
       window.customerResearch?.select(data,code);
+      renderCheck(data?.check);
       renderSegments(data?.segments);
       renderPrices(data?.prices);
       setStatus(

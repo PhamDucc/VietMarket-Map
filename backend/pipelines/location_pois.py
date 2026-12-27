@@ -3,7 +3,7 @@
 import sqlite3
 from collections import Counter
 
-from pipelines.location_match import Pin, pins
+from pipelines.location_match import Pin, pins, published
 from pipelines.location_sources import addresses
 
 LAYERS = ("food", "retail", "education", "health", "offices", "residential", "access")
@@ -12,8 +12,8 @@ LAYERS = ("food", "retail", "education", "health", "offices", "residential", "ac
 def catalogue(db: sqlite3.Connection) -> tuple[list[Pin], dict[str, int]]:
     data = addresses(db)
     extra = [p for key in LAYERS for p in pins(db, key)]
-    if len(extra) != 62320:
-        raise ValueError("Expected six POI groups including both building classes")
+    if len(extra) != sum(published(db, key) for key in LAYERS):
+        raise ValueError("Missing POI batch")
     data.extend(extra)
     if len({p.rid for p in data}) != len(data):
         raise ValueError("Repeated input identifier")

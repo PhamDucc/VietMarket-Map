@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.services.coffee_cache import snapshot
+from app.services.coffee_cache import cross_check, grid_snapshot, snapshot
 from app.services.coffee_pdf import pdf
 from app.services.plans import require
 from pipelines.chain_benchmark import benchmark as chain_check
@@ -44,8 +44,8 @@ def study():
 
 @router.get("/grid")
 def cells(max_cafes: int = Query(100, ge=0, le=1000), school_m: int = Query(0, ge=0, le=5000)):
-    d = snapshot()
-    return dict(cells=matches(d["cells"], max_cafes, school_m), holdout=d["holdout"])
+    d = grid_snapshot()
+    return dict(cells=matches(d["cells"], max_cafes, school_m), total=len(d["cells"]), holdout=d["holdout"])
 
 
 @router.get("/report.pdf", dependencies=[Depends(require("export"))])
@@ -67,6 +67,7 @@ def detail(code: str):
         prices=benchmark(),
         gap=gap(row),
         points=d["points"].get(code, []),
+        check=cross_check(code),
         personas=profiles(row),
         balance=compare_supply(row, d["wards"]),
     )

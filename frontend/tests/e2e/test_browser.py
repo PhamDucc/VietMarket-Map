@@ -359,6 +359,63 @@ def test_grid_cell_is_saved_to_account(page: Page, live_server: str) -> None:
     expect(page.locator("#cg-school")).to_have_value("400")
 
 
+def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
+    """Lưới trên bản đồ (dữ liệu giả): lọc gọi lại API, bấm ô xem chi tiết, đặt điểm A, tắt lớp."""
+
+    def cell(i: int, **extra: object) -> dict:
+        x, y = 105.79 + i * 0.0024, 21.03
+        ring = [[x, y], [x + 0.0024, y], [x + 0.0024, y + 0.0022], [x, y + 0.0022], [x, y]]
+        row = {"id": f"00166-{i}-7", "x": x + 0.0012, "y": y + 0.0011, "near": 8, "other": i, "school": 120}
+        row |= {
+            "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "score": 85.5,
+            "confidence": "Tham khảo",
+        }
+        return row | {"nearest": [{"name": "Trường mẫu", "category": "education", "distance": 120}]} | extra
+
+    cells = [cell(0), cell(1, score=None, confidence="Thiếu điểm hút khách", school=None, nearest=[])]
+    holdout = {"sample": 10, "hits": 1, "hit_pct": 10, "area_pct": 23.3, "top": 1, "ranked": 1}
+    asked = []
+
+    def answer(route: Route) -> None:
+        asked.append(route.request.url)
+        found = cells[:1] if "max_cafes=0" in route.request.url else cells
+        route.fulfill(json={"cells": found, "total": 2, "holdout": holdout})
+
+    page.route("**/api/v1/coffee/grid?*", answer)
+    page.goto(live_server)
+    expect(page.locator("#local-areas path")).to_have_count(2)
+    page.click("#grid-panel summary")
+    page.check("#grid-enabled")
+    expect(page.locator("#local-grid path")).to_have_count(2)
+    expect(page.locator("#local-grid path.weak")).to_have_count(1)
+    expect(page.locator("#legend")).to_contain_text("Không đủ dữ liệu để chấm (1 ô)")
+    expect(page.locator("#grid-check")).to_contain_text("1/10 điểm chuỗi")
+    page.click('[data-cell="00166-1-7"]')
+    expect(page.locator("#local-popup")).to_contain_text("chưa chấm điểm")
+    expect(page.locator("#local-popup")).to_contain_text("chưa có dữ liệu")
+    page.fill("#grid-cafes", "0")
+    page.locator("#grid-cafes").blur()
+    expect(page.locator("#grid-status")).to_contain_text("1/2 ô phù hợp")
+    assert "max_cafes=0" in asked[-1]
+    page.click('[data-cell="00166-0-7"]')
+    expect(page.locator("#local-popup")).to_contain_text("Điểm 85,5")
+    page.click("#local-popup .cell-card button")
+    expect(page.locator("#tab-site")).to_be_checked()
+    expect(page.locator("#site-a")).to_contain_text("105.7912")
+    page.uncheck("#grid-enabled")
+    expect(page.locator("#local-grid path")).to_have_count(0)
+    expect(page.locator("#legend")).not_to_contain_text("Điểm ô")
+
+
+def test_grid_layer_reports_missing_data(page: Page, live_server: str) -> None:
+    page.route("**/api/v1/coffee/grid?*", lambda r: r.fulfill(status=503, json={"detail": "x"}))
+    page.goto(live_server)
+    page.click("#grid-panel summary")
+    page.check("#grid-enabled")
+    expect(page.locator("#grid-status")).to_have_text("Máy chủ chưa có dữ liệu lưới Cầu Giấy.")
+
+
 def test_visitor_is_invited_to_sign_in_and_upgrade(page: Page, live_server: str) -> None:
     page.goto(live_server)
     page.click('label[for="tab-rank"]')

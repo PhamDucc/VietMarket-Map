@@ -29,6 +29,7 @@ def build(root: Path = DATA_DIR):
     with TemporaryDirectory(dir=folder) as temp:
         path = Path(temp) / target.name
         with closing(sqlite3.connect(path.as_uri(), uri=True)) as db:
+            db.execute("PRAGMA journal_mode=MEMORY")  # xem ghi chú ở SCHEMA của company_coverage
             for schema, src in zip(("directory", "market"), sources, strict=True):
                 db.execute(f"ATTACH DATABASE ? AS {schema}", (src.resolve().as_uri() + "?mode=ro",))
             db.execute("BEGIN")

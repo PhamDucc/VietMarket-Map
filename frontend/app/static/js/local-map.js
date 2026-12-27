@@ -1,6 +1,6 @@
 // Local rendering for the main page when no WeMap token is configured.
 // Reuse the exact feature groups and label renderer from company-layers.js.
-window.localCompanyMap = (selectArea) => {
+window.localCompanyMap = (selectArea, pickCell) => {
   "use strict";
   const get = (id) => document.getElementById(id);
   const svg = get("local-map").querySelector("svg");
@@ -57,7 +57,9 @@ window.localCompanyMap = (selectArea) => {
     lines.style.display = unit > 45 ? "none" : "";
   }
   function fit(code) {
-    const target = byCode.get(code) || (byCode.size ? shapes : dots);
+    fitTo(byCode.get(code) || (byCode.size ? shapes : dots));
+  }
+  function fitTo(target) {
     const b = target.getBBox();
     view({ x: b.x - b.width * 0.05, y: b.y - b.height * 0.05, width: b.width * 1.1, height: b.height * 1.1 });
   }
@@ -101,8 +103,9 @@ window.localCompanyMap = (selectArea) => {
   svg.onpointerup = svg.onpointercancel = () => { start = null; };
   svg.onclick = (event) => {
     if (moved || event.detail > 1) return;
-    const { key, code } = event.target.dataset;
+    const { key, code, cell } = event.target.dataset;
     popup.hidden = !key;
+    if (cell) return pickCell(cell);
     if (key) {
       showGroup(key, popup.querySelector("div"));
       popup.scrollTop = 0;
@@ -147,6 +150,31 @@ window.localCompanyMap = (selectArea) => {
         .map((f) => "M" + project(f.geometry.coordinates).join(",") + "h0.01").join("");
       if (d) group.append(node("path", { d, stroke: color, "stroke-linecap": "round" }));
     }
+  }
+  // Lưới 250 m: colour là hàm trả màu theo điểm của ô, zoomTo để canh khung vào lưới.
+  function grid(fc, colour, opacity, picked, zoomTo) {
+    const group = get("local-grid");
+    group.style.fillOpacity = opacity;
+    group.replaceChildren(...fc.features.map(({ geometry: g, properties: p }) => {
+      const rings = g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+      const path = node("path", { d: rings.map((r) => line(r) + "Z").join(""), fill: colour(p.score),
+        "fill-rule": "evenodd", "data-cell": p.id,
+        class: (p.weak ? "weak" : "") + (p.id === picked ? " selected" : "") });
+      const title = node("title", {});
+      title.textContent = p.label;
+      path.append(title);
+      return path;
+    }));
+    // Ô đang chọn vẽ sau cùng để viền không bị ô bên cạnh che
+    const top = group.querySelector(".selected");
+    if (top) group.append(top);
+    if (zoomTo && fc.features.length) fitTo(group);
+  }
+  function card(content) {
+    popup.hidden = !content;
+    if (!content) return;
+    popup.querySelector("div").replaceChildren(content);
+    popup.scrollTop = 0;
   }
   // Kết quả phân tích vị trí: vùng phục vụ, tuyến đường, điểm gợi ý và hai điểm A, B.
   function sites(zones, route, colors, spots, points) {
@@ -196,5 +224,5 @@ window.localCompanyMap = (selectArea) => {
     const height = detail ? 850 : Math.max(60, box.height / 3);
     view({ x: x - width / 2, y: y - height / 2, width, height });
   }
-  return { areas, highlight, pois, sites, fit, focusPoint, project, bounds: () => viewport };
+  return { areas, highlight, pois, sites, grid, card, fit, focusPoint, project, bounds: () => viewport };
 };

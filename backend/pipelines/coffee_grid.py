@@ -1,9 +1,18 @@
+"""Lưới 250 m phường Cầu Giấy. Chạy riêng tệp này để có lưới khi máy chưa có gói phân tích đầy đủ."""
+
 import json
+import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from shapely.geometry import mapping, shape
 
-from pipelines.location_match import meters
+from pipelines.coffee_confidence import explain
+from pipelines.coffee_holdout import validate
+from pipelines.coffee_input import osm_points
+from pipelines.coffee_score import score
+from pipelines.load.common import DATA_DIR
+from pipelines.location_match import Geography, meters
 
 
 def grid(root: Path, anchors):
@@ -28,3 +37,24 @@ def grid(root: Path, anchors):
             )
         )
     return cells
+
+
+def build(root: Path = DATA_DIR) -> dict:
+    """Ghi processed/coffee_grid.json: cùng cách tính với coffee_sync, không cần các tệp SQLite."""
+    _, anchors = osm_points(root, Geography(root / "raw", {}))
+    cells = explain(score(grid(root, anchors)))
+    report = dict(cells=cells, holdout=validate(root, cells))
+    target = root / "processed/coffee_grid.json"
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        path = Path(tmp) / target.name
+        path.write_text(
+            json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf8"
+        )
+        path.replace(target)
+    return report
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    result = build()
+    print(len(result["cells"]), "ô ·", result["holdout"])

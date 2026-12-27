@@ -1,5 +1,6 @@
 """Refresh a provisioned Hanoi coverage index from a consistent, read-only PostGIS view."""
 
+import argparse
 import hashlib
 import json
 import logging
@@ -155,6 +156,26 @@ def refresh(conn: psycopg.Connection[dict[str, Any]], root: Path, stop: Event | 
     return "published"
 
 
+def provision(conn: psycopg.Connection[dict[str, Any]], root: Path = DATA_DIR) -> dict[str, Any]:
+    """Dựng company_coverage.sqlite lần đầu từ PostGIS, khi máy chưa có tệp do nhóm bàn giao."""
+    target = root / "processed" / COVERAGE_INDEX.name
+    if target.exists():
+        raise SystemExit("Đã có company_coverage.sqlite, máy chủ tự cập nhật tệp này.")
+    rows = read_registry(conn)
+    if not rows:
+        raise SystemExit("Chưa nạp danh bạ công ty vào database.")
+    key = fingerprint(rows, root)
+    with closing(sqlite3.connect((root / INPUTS[0]).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        run = reconcile(root, None, db, registry=as_registry(rows))
+    with TemporaryDirectory(dir=target.parent) as d:
+        new = Path(d) / target.name
+        with closing(sqlite3.connect(new)) as db:
+            report = store(db, run, sync=dict(fingerprint=key, updated_at=datetime.now(UTC).isoformat()))
+        if not publish(new, target, None):
+            raise SystemExit("Tệp vừa được tiến trình khác tạo.")
+    return report
+
+
 def sync_once(root: Path = DATA_DIR, stop: Event | None = None) -> str:
     if not all((root / p).is_file() for p in (*INPUTS, "processed/" + COVERAGE_INDEX.name)):
         return "unprovisioned"
@@ -207,5 +228,16 @@ def automatic_sync():
         worker.join(timeout=5)
 
 
+def main() -> None:
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--provision", action="store_true", help="dựng tệp lần đầu khi máy chưa có")
+    if not cli.parse_args().provision:
+        print(sync_once())
+        return
+    with psycopg.connect(get_settings().database_url, autocommit=True, row_factory=dict_row) as conn:
+        report = provision(conn)
+    print({k: report[k] for k in ("active", "previous", "display", "new", "upgrades", "verified", "methods")})
+
+
 if __name__ == "__main__":
-    print(sync_once())
+    main()
