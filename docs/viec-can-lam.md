@@ -256,7 +256,8 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 ### 5.7 Kiểm tra sau khi triển khai
 
 - [x] Mã Vercel đã vào `main`, CI đạt (PR #13). Từ nay chỉ gộp vào `main` khi CI đạt, vì `main` là nhánh triển khai production.
-- [ ] `/health` của backend báo tốt khi có khóa; gọi thẳng API không có khóa thì bị từ chối.
+- [ ] `/health` của backend báo tốt khi có khóa.
+- [x] Gọi thẳng API không có khóa thì bị từ chối (thử 28/12: mã 403).
 - [ ] Mở link bằng cửa sổ ẩn danh, trên 4G và trên điện thoại; bản đồ WeMap hiện đủ nền, không lỗi 401/403.
 - [ ] Đi hết kịch bản mục 10: hồ sơ, xếp hạng, gợi ý, vùng phục vụ, chỉ đường, PDF và Excel.
 - [ ] Đo lần mở đầu sau khi để yên hơn 5 phút và lần mở tiếp theo; ghi vào báo cáo.
@@ -369,9 +370,9 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
 - [ ] Giảm thời gian tải địa giới: đã nén gzip và cho trình duyệt nhớ 120 giây; còn thiếu đơn giản hóa ranh giới theo mức thu phóng (3 MB trước khi nén).
 - [ ] Đo và ghi thời gian phản hồi của hồ sơ, tìm kiếm, phân tích vị trí.
-- [ ] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung.
+- [x] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung (`frontend/app/security.py`). Mọi kịch bản e2e tự hỏng nếu CSP chặn thứ gì.
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
-- [ ] Test trên máy đọc phải token thật trong `.env` khi biến môi trường để trống, làm sai vài test. Sửa để test luôn tách khỏi `.env`.
+- [x] Test không còn đọc `.env` của máy (`tests/conftest.py` ở cả hai ứng dụng).
 - [ ] `mypy` trong Docker trên Windows báo "Bus error": đã có cách tránh (`--cache-dir=/tmp/mypy`), nên đặt sẵn trong cấu hình.
 - [ ] Chạy thử README và [submission.md](submission.md) trên một máy sạch; mỗi thành viên tự chạy được một lần.
 - [ ] Thêm giấy phép mã nguồn (`LICENSE`), tách với giấy phép dữ liệu.
@@ -405,22 +406,13 @@ Một tài khoản đang có 251/270 commit (tính cả commit gộp).
 - [ ] Từ nay mỗi người commit phần mình làm bằng tài khoản của mình, qua PR.
 - [ ] Không sửa lịch sử Git để làm đẹp số liệu.
 
-## 10. Kịch bản demo đề xuất
+## 10. Kịch bản demo
 
-Kể theo một nhân vật: *một bạn trẻ muốn mở quán cà phê mang đi ở Cầu Giấy*.
+Kịch bản chính, viết theo trang thật: [kich-ban-demo.md](kich-ban-demo.md).
 
-1. Vào trang giới thiệu, đăng ký tài khoản miễn phí.
-2. Xem bản đồ Hà Nội, tìm "cau giay" không dấu, mở hồ sơ phường.
-3. Mở Studio, tab Nhu cầu và giá: khách ở đây cần gì, muốn gì; lọc lưới 250 m tối đa 3 quán, trường trong 400 m.
-4. Bấm tính năng Pro, được mời nâng cấp, thanh toán bằng VNPay sandbox.
-5. Nhận gợi ý địa điểm, mở "Vì sao?".
-6. Chọn một điểm, xem vùng phục vụ 5/10/15 phút.
-7. Chỉ đường bằng WeMap.
-8. So sánh hai vị trí, đổi trọng số để thấy hạng thay đổi.
-9. Lưu dự án, xuất PDF, đăng xuất rồi đăng nhập để mở lại.
-10. Nói rõ hạn chế và việc cần kiểm tra tại chỗ.
-
-Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong `.env`. [user-guide.md](user-guide.md) có một kịch bản khác, dài hơn và thiên về dữ liệu: chọn một kịch bản chính trước khi tập.
+- [x] Viết các bước, số liệu sẽ thấy, hạn chế phải nói và cách xử lý khi lỗi.
+- [ ] Tập trọn một lần trên trang thật, bấm giờ.
+- [ ] Quay video dự phòng.
 
 ## 11. Câu hỏi nên chuẩn bị
 
@@ -460,7 +452,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 
 - [ ] Link trực tuyến mở được trên máy lạ và điện thoại.
 - [ ] Luồng đăng ký → thanh toán → dùng Pro → lưu → xuất PDF chạy trọn.
-- [ ] Trang điều khoản, bảo mật, hoàn tiền mở được từ chân trang trên link trực tuyến.
+- [x] Trang điều khoản, bảo mật, hoàn tiền mở được từ chân trang trên link trực tuyến.
 - [ ] Không còn dữ liệu demo hoặc số liệu không có nguồn.
 - [ ] Không có token, mật khẩu, dữ liệu danh bạ nội bộ trong Git, ảnh, slide, video.
 - [ ] CI xanh, README đúng, bảng nghiệm thu đủ.

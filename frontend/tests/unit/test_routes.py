@@ -604,6 +604,7 @@ def test_server_error_page_hides_details(client):
         page = c.get("/pricing", headers=PAGE)
         data = c.get("/api/v1/regions")
     assert page.status_code == data.status_code == 500
+    assert "frame-ancestors" in page.headers["content-security-policy"]
     assert "Trang đang gặp lỗi" in page.text and "Thử lại" in page.text
     assert "bi-mat" not in page.text + data.text and data.json()["detail"] == "Máy chủ gặp lỗi."
 
@@ -615,3 +616,27 @@ def test_backend_down_page_offers_retry(down):
 
 def test_guide_is_open_for_visitors(client):
     assert re.search(r'<details class="guide"\s+open>', client.get("/?map=local").text)
+
+
+def test_security_headers_on_every_response(client):
+    page = client.get("/", headers=PAGE)
+    policy = page.headers["content-security-policy"]
+    nonce = re.search(r"'nonce-([^']+)'", policy)
+    assert nonce and f'<script nonce="{nonce[1]}">window.APP_CONFIG' in page.text
+    script_src = next(p for p in policy.split("; ") if p.startswith("script-src"))
+    assert "unsafe" not in script_src
+    # Mỗi lần mở một mã mới
+    assert nonce[1] not in client.get("/", headers=PAGE).headers["content-security-policy"]
+
+    for path in ("/studio", "/khong-co", "/ui/khong-co", "/health", "/static/css/app.css"):
+        r = client.get(path, headers=PAGE)
+        assert r.headers["x-content-type-options"] == "nosniff", path
+        assert r.headers["x-frame-options"] == "SAMEORIGIN", path
+        assert ("content-security-policy" in r.headers) == r.headers["content-type"].startswith(
+            "text/html"
+        ), path
+    # Trang tự đặt chính sách chặt hơn thì giữ nguyên
+    check = client.get("/wemap-check").headers
+    assert (
+        "default-src 'none'" in check["content-security-policy"] and check["referrer-policy"] == "no-referrer"
+    )

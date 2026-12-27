@@ -3,7 +3,7 @@
 
 {% block head %}
 <link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
-<script>window.APP_CONFIG = {{ app_config | tojson }};</script>
+<script nonce="{{ request.state.csp_nonce }}">window.APP_CONFIG = {{ app_config | tojson }};</script>
 {% endblock %}
 
 {% block body %}

@@ -11,7 +11,11 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+
 TEST_DB = os.getenv("TEST_DATABASE_URL")
+# Khóa thật trong .env của máy không được lọt vào test
+Settings.model_config["env_file"] = None
 
 # Cấu hình ứng dụng phải trỏ vào database test trước khi app được import.
 if TEST_DB:

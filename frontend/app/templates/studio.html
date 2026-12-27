@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="{{ asset('css/coffee.css') }}">
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}">
 <link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
-<script>window.STUDIO_MAP = {{ site_map | tojson }};</script>
+<script nonce="{{ request.state.csp_nonce }}">window.STUDIO_MAP = {{ site_map | tojson }};</script>
 {% endblock %}
 
 {% block body %}
