@@ -553,6 +553,25 @@ def test_only_shared_data_is_cached_by_the_cdn():
     assert not {"projects", "scoring/secondary.csv", "companies/candidates"} & PUBLIC_DATA
 
 
+@pytest.mark.parametrize(
+    ("path", "body", "cached"),
+    [
+        ("expansion/summary", {"available": False}, False),
+        ("expansion/summary", {"total": 5, "available": True}, True),
+        ("regions", {"type": "FeatureCollection", "features": []}, False),
+        ("regions", {"type": "FeatureCollection", "features": [{"type": "Feature"}]}, True),
+    ],
+)
+def test_missing_data_is_not_cached(path, body, cached):
+    ok = BackendClient("http://b", transport=httpx.MockTransport(lambda _: httpx.Response(200, json=body)))
+    app.dependency_overrides[get_api] = lambda: ok
+    try:
+        r = TestClient(app).get(f"/api/v1/{path}")
+    finally:
+        app.dependency_overrides.pop(get_api)
+    assert r.json() == body and ("s-maxage" in r.headers.get("Cache-Control", "")) == cached
+
+
 def test_client_ip_comes_from_vercel(monkeypatch):
     request = Request(
         {"type": "http", "headers": [(b"x-real-ip", b"203.0.113.7")], "client": ("10.0.0.1", 1)}

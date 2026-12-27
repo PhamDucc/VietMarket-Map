@@ -96,14 +96,14 @@ Bản xem thử (Preview) nên dùng một nhánh Neon riêng, không ghi vào d
 2. Mở trang bằng cửa sổ ẩn danh và điện thoại: bản đồ WeMap hiện đủ, không lỗi 401/403.
 3. Thử đăng ký, vùng phục vụ, Studio, tải PDF và Excel.
 4. VNPay: đăng ký IPN URL là `https://vietmarketmap.vercel.app/payment/ipn`, trả thử một đơn.
-5. Sửa `/privacy`: ghi Vercel và Neon là bên lưu dữ liệu, máy chủ ở Singapore; đổi `POLICY_VERSION`. **Làm trước khi cho người ngoài đăng ký.**
+5. `/privacy` đã ghi Vercel và Neon, máy chủ ở Singapore, log giữ 1 giờ, lịch sử khôi phục 6 giờ (theo gói miễn phí). Đổi nhà cung cấp, vùng hoặc gói thì sửa lại và đổi `POLICY_VERSION`.
 6. Xem log: không có lỗi 500, không lộ khóa.
 
 ## Giới hạn cần để ý
 
 - **Vercel Blob miễn phí:** 1 GB lưu trữ, 10 GB truyền tải mỗi tháng. Vượt mức thì **bị khóa kho 30 ngày**. Một lần khởi động dùng hết mọi tính năng tải khoảng 40 MB, tức khoảng 250 lần khởi động như vậy mỗi tháng. Theo dõi trong tuần demo.
 - **Phản hồi tối đa 4,5 MB:** lớn nhất đo được là 3,7 MB (`/roads` với 8.000 đường), `/regions` 3,1 MB.
-- **Bộ nhớ đệm:** CDN giữ địa giới, điểm, đường, lớp thị trường và cà phê một ngày. Đổi dữ liệu trên Neon thì triển khai lại để có bản mới.
+- **Bộ nhớ đệm:** CDN giữ địa giới, điểm, đường, lớp thị trường và cà phê một ngày. Đổi dữ liệu trên Neon hoặc Blob thì Redeploy **dự án giao diện** `vietmarketmap` để có bản mới. Câu trả lời "chưa có dữ liệu" không bị giữ.
 - **Neon ngủ sau 5 phút không dùng:** mở trang trước giờ demo 10 phút.
 - **WeMap phía máy chủ** (`WEMAP_BACKEND_ENABLED`) để tắt: bộ đếm lượt gọi nằm trong bộ nhớ, mỗi máy chủ đếm riêng.
 
