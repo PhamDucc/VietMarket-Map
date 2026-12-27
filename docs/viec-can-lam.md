@@ -279,9 +279,9 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
 - [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
-- [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
+- [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có nhóm khách ở tab Chọn, ngành ở tab Vị trí và trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
 - [x] Bước **Xác minh**: tab Vị trí lập 6 điều cần kiểm tra ở điểm A từ dữ liệu quanh đó, ghi kết quả từng mục và lưu cùng dự án.
-- [ ] Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh liền mạch: đã có đủ bốn phần, nhưng chọn nhóm khách và ngân sách còn nằm trong Studio.
+- [x] Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh liền mạch: tab **Chọn** nhận nhóm khách và ngân sách một ly, gợi ý phường, so sánh 5 phường đầu bằng một nút; lựa chọn theo sang hồ sơ, danh sách xác minh và dự án đã lưu. Ngành hàng cố định là cà phê mang đi.
 - [x] Hiện địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse(...)` của WeMap; bản đồ nội bộ chỉ có tọa độ. Đã ghi vào `/privacy`. Mỗi lần đặt điểm tốn một lượt gọi WeMap.
 
 **Xong khi:** mỗi mục có ảnh chụp và dòng tương ứng trong `mapping-bao-cao.md` đã cập nhật.

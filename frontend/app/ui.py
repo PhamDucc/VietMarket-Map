@@ -102,6 +102,15 @@ def confidence_tone(label: str) -> str:
 # Phường thí điểm: hồ sơ có thêm phần khách hàng cần gì, muốn gì
 PILOT_WARD = "00166"
 
+# Lựa chọn ở bước Chọn; "anchor" là tên loại điểm dùng để đếm cho nhóm đó
+START_GROUPS: list[dict[str, str]] = [
+    {"id": "office", "label": "Người làm văn phòng", "anchor": "điểm văn phòng"},
+    {"id": "education", "label": "Người học", "anchor": "trường học"},
+    {"id": "transit", "label": "Người đi lại", "anchor": "bến xe, trạm"},
+]
+START_BUDGETS = [25000, 30000, 35000, 40000, 50000, 100000]
+DEFAULT_BUDGET = 35000
+
 # Ngày của bản chính sách đang hiện. Lưu kèm tài khoản lúc đăng ký để biết người dùng đã đồng ý với bản nào
 POLICY_VERSION = "2026-12-27"
 ISSUES_URL = "https://github.com/PhamDucc/VietMarket-Map/issues"

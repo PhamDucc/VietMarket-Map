@@ -12,7 +12,7 @@ CONTEXT = {
     "office": (
         "Trước giờ làm hoặc sau bữa trưa",
         "Đặt trước theo nhóm, nhận tại một quầy",
-        "POI văn phòng không cho biết số nhân viên có mặt.",
+        "Số điểm văn phòng không cho biết số nhân viên có mặt.",
         "Thời gian từ xác nhận đến nhận đơn",
     ),
     "transit": (

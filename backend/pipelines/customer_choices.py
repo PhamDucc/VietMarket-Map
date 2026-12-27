@@ -1,9 +1,10 @@
 """Transparent, within-type area comparisons. No inferred sales or survey labels."""
 
 from bisect import bisect_left, bisect_right
-from typing import Any
+from typing import Any, Literal, get_args
 
-SEGMENTS = ("office", "education", "transit")
+Segment = Literal["office", "education", "transit"]
+SEGMENTS: tuple[Segment, ...] = get_args(Segment)
 WEIGHTS = (35, 55, 75)
 
 

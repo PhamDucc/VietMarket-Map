@@ -168,7 +168,7 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 - [ ] Bộ lọc không trộn số liệu khác năm/cấp mà không báo.
 
 ### Hỗ trợ quyết định (tuần 1 mục 4.3) ⭐
-- [ ] Luồng 4 bước: Chọn (ngành hàng, khách, ngân sách) → Khám phá → So sánh (≤ 5 phương án, đổi trọng số) → Xác minh (danh sách giả thuyết cần kiểm tra). Bước "Chọn" hiện chỉ có một ngành hàng; hiển thị dưới dạng lựa chọn cố định.
+- [x] Luồng 4 bước: Chọn (ngành hàng, khách, ngân sách) → Khám phá → So sánh (≤ 5 phương án, đổi trọng số) → Xác minh (danh sách giả thuyết cần kiểm tra). Bước "Chọn" hiện chỉ có một ngành hàng; hiển thị dưới dạng lựa chọn cố định.
 - [ ] Giải thích điểm: yếu tố làm tăng/giảm hạng, dữ liệu thiếu, đổi trọng số có đổi hạng không.
 - [ ] Nhãn "khảo sát tiếp" cho khu vực điểm cao, tin cậy thấp.
 

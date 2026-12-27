@@ -1,0 +1,38 @@
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% else %}
+<dl class="start-facts">
+  <div><dt>Cần</dt><dd>{{ r.persona.need }}</dd></div>
+  <div><dt>Muốn</dt><dd>{{ r.persona.want }}</dd></div>
+  <div><dt>Lúc mua</dt><dd>{{ r.persona.moment }}</dd></div>
+</dl>
+<p class="hint">Giả định từ nguồn thứ cấp, chưa khảo sát khách. {{ r.persona.caveat }}</p>
+
+{% set menu = r["menu"] %}
+<h3>{{ menu["items"] | length }}/{{ menu.total }} món mẫu trong {{ menu.budget | fmt }} đ</h3>
+{% if menu["items"] %}
+<details class="start-menu"><summary>Xem món và nguồn giá</summary>
+  <ul>{% for i in menu["items"] %}<li><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.brand }}, {{ i.item }}</a> <span>{{ i.amount | fmt }} đ</span></li>{% endfor %}</ul>
+</details>
+{% else %}
+<p class="hint">Món rẻ nhất trong mẫu là {{ menu.lowest | fmt }} đ.</p>
+{% endif %}
+<p class="hint">Thực đơn công khai của các chuỗi, xem ngày {{ menu.checked_on[8:10] }}/{{ menu.checked_on[5:7] }}/{{ menu.checked_on[:4] }}. Ngân sách không làm đổi thứ hạng phường.</p>
+
+<h3>Phường nên xem trước</h3>
+{% if r.areas and r.areas.top %}
+{% macro ward(a) %}<li><b>{{ a.rank }}</b><div><button type="button" class="link" data-select-area="{{ a.geo_code }}">{{ a.name }}</button><small>{{ a.access | fmt(1) }} {{ anchor }} trên km², {{ a.cafes | fmt }} quán cà phê{% if a.best != a.worst %}; <span>hạng {{ a.best }}–{{ a.worst }}</span> khi đổi trọng số{% endif %}</small></div></li>{% endmacro %}
+<ul class="start-areas">
+  {% for a in r.areas.top %}{{ ward(a) }}{% endfor %}
+  {% if r.areas.asked %}{{ ward(r.areas.asked) }}{% endif %}
+</ul>
+{% if r.areas.top | length >= 2 %}
+<p><button type="button" class="btn primary" data-compare="{{ r.areas.top | map(attribute='geo_code') | join(',') }}">So sánh {{ r.areas.top | length }} phường đầu</button></p>
+{% endif %}
+<p class="hint">Xếp trong {{ r.areas.total }} phường đủ dữ liệu theo số {{ anchor }} và dân cư trên km², cộng cho nơi ít quán trên đầu người. Dữ liệu thiếu quán có thể làm một nơi trông ít cạnh tranh. Thứ hạng này khác tab Xếp hạng. <a href="/studio#demand">Xem cách tính và các xã</a></p>
+{% elif r.areas %}
+<p class="hint">Chưa đủ phường có dữ liệu để xếp cho nhóm khách này.</p>
+{% else %}
+<p class="hint">Máy chủ chưa có dữ liệu nghiên cứu cà phê nên chưa gợi ý được phường. Vẫn xem được từng nơi ở tab Hồ sơ và Xếp hạng.</p>
+{% endif %}
+{% endif %}

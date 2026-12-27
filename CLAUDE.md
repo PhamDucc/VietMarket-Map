@@ -61,6 +61,8 @@ data/                       raw/, processed/, exports/ (không commit); gắn v�
 
 Luồng: frontend gọi `/api/v1/meta` rồi render ba cột → `map.js` lấy GeoJSON từ `/api/v1/regions`, `/api/v1/pois` **của frontend** (proxy sang backend) → chọn địa bàn thì `map.js` gọi `htmx.ajax` nạp `/ui/regions/{geo_code}/profile` (frontend gọi backend, render partial). Xếp hạng là form HTMX `POST /ui/ranking` → backend `POST /api/v1/scoring/rank`.
 
+Trang mở ở tab **Chọn** (`/ui/start` → `GET /api/v1/coffee/start`, `services/start.py`): nhóm khách và ngân sách một ly, được gửi kèm khi mở hồ sơ và lập danh sách xác minh.
+
 Tab **Vị trí** (`partials/site_panel.html`): `/ui/recommendations`, `/ui/isochrones`, `/ui/route` trả partial kèm GeoJSON trong `data-geo`; `map.js` đọc sau `htmx:afterSwap` để vẽ. Điểm A là cửa hàng, B là điểm đi; điểm đổi thì xóa kết quả cũ. Tuyến ô tô gọi `wemapgl.weRoutingProvider` ngay trong trình duyệt, chỉ khi người dùng bấm.
 
 Không có token, hoặc WeMap lỗi 401/403/429/mạng: trang chuyển sang `/?map=local` dùng `local-map.js`. Lớp bản đồ mới phải chạy được ở cả hai chế độ hoặc báo rõ là không có.

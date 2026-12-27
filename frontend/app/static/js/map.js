@@ -483,6 +483,11 @@
   }
 
   // ---------- chọn địa bàn: tô viền, bay tới, nạp hồ sơ bằng HTMX ----------
+  function loadProfile() {
+    htmx.ajax("GET", "/ui/regions/" + encodeURIComponent(state.selected) + "/profile",
+      { target: "#profile", values: { group: $('#start-form [name="group"]').value } });
+  }
+
   function selectArea(code, opts) {
     opts = opts || {};
     closeCell();
@@ -495,7 +500,7 @@
     const tab = $("#tab-profile");
     if (tab && !$("#tab-site")?.checked) tab.checked = true;
     if (window.htmx) {
-      htmx.ajax("GET", "/ui/regions/" + encodeURIComponent(code) + "/profile", { target: "#profile" });
+      loadProfile();
     }
     if (opts.fly && state.local) state.local.fit(code);
     if (opts.fly && state.map) {
@@ -810,6 +815,8 @@
   // ---------- dự án: lưu và mở lại lựa chọn (không lưu kết quả tính) ----------
   const DRAFT = "vmm.draft";
   const PROJECT_FIELDS = {
+    group: '#start-form [name="group"]',
+    budget: '#start-form [name="budget"]',
     category: '#site-recs-form [name="category"]',
     radius_m: '#site-recs-form [name="radius_m"]',
     zone_mode: '#site-zones-form [name="mode"]',
@@ -824,19 +831,24 @@
     p.pins = $$('#rank-results [name="pin"]').filter((x) => x.type === "hidden" || x.checked).map((x) => x.value);
     for (const [key, selector] of Object.entries(PROJECT_FIELDS)) p[key] = $(selector).value;
     p.radius_m = Number(p.radius_m);
+    p.budget = Number(p.budget);
     p.checks = state.checks;
     return p;
+  }
+
+  function addPins(codes) {
+    for (const code of codes) {
+      const pin = document.createElement("input");
+      pin.type = "hidden"; pin.name = "pin"; pin.value = code;
+      $("#rank-results").append(pin);
+    }
   }
 
   /** Điền form trước khi HTMX gửi lượt xếp hạng đầu tiên, nên bảng hiện ra đã đúng trọng số và danh sách so sánh. */
   function fillProject(p) {
     for (const input of $$('#rank-form input[type="range"]'))
       if (!input.disabled && input.name in p.weights) input.value = p.weights[input.name];
-    for (const code of p.pins) {
-      const pin = document.createElement("input");
-      pin.type = "hidden"; pin.name = "pin"; pin.value = code;
-      $("#rank-results").append(pin);
-    }
+    addPins(p.pins);
     for (const [key, selector] of Object.entries(PROJECT_FIELDS)) {
       const option = [...$(selector).options].find((o) => o.value === String(p[key]));
       if (option && !option.disabled) $(selector).value = option.value;
@@ -1118,6 +1130,29 @@
     if (start) start.addEventListener("click", () => { clearDraw(); setPicking(null); state.drawing = true; renderDrawButtons(); });
     if (finish) finish.addEventListener("click", finishDraw);
     if (clear) clear.addEventListener("click", clearDraw);
+
+    // Đổi nhóm khách, ngân sách: hồ sơ đang mở và danh sách xác minh đều dựa vào hai lựa chọn này
+    $("#start-form").addEventListener("change", () => {
+      markStale("#site-checks");
+      if (state.selected) loadProfile();
+    });
+    document.addEventListener("click", (e) => {
+      const next = e.target.closest("[data-tab-to]");
+      if (next) {
+        const tab = $("#" + next.dataset.tabTo);
+        tab.checked = true;
+        tab.focus({ preventScroll: true });
+        $(".panel.right").scrollTop = 0;
+      }
+      const compare = e.target.closest("[data-compare]");
+      if (compare) {
+        $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
+        addPins(compare.dataset.compare.split(","));
+        $("#tab-rank").checked = true;
+        $(".panel.right").scrollTop = 0;
+        htmx.trigger("#rank-form", "input");
+      }
+    });
 
     // Nút có data-select-area (kết quả tìm kiếm, tên trong bảng xếp hạng) được HTMX chèn vào sau,
     // nên bắt sự kiện ở document.

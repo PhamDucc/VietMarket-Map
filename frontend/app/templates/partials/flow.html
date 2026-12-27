@@ -1,0 +1,4 @@
+{# Dòng chỉ bước ở đầu mỗi tab: Chọn, Khám phá, So sánh, Xác minh #}
+{% macro flow(step, title, next_tab="", next_title="") %}
+<div class="flow"><span>Bước {{ step }}/4: {{ title }}</span>{% if next_tab %}<button type="button" class="link" data-tab-to="{{ next_tab }}">Tiếp: {{ next_title }}</button>{% endif %}</div>
+{% endmacro %}

@@ -9,6 +9,7 @@ from typing import Any
 
 from app.db.session import Row
 from app.repositories import site_checks as repo
+from app.services.start import persona
 from app.services.survey import count_in_polygon
 
 RADIUS = 400
@@ -50,7 +51,12 @@ def _road(row: Row) -> str:
 
 
 def build(
-    places: list[Row], roads: list[Row], population: float | None, category: str
+    places: list[Row],
+    roads: list[Row],
+    population: float | None,
+    category: str,
+    group: str | None = None,
+    budget: int | None = None,
 ) -> list[dict[str, Any]]:
     label = RIVALS[category]
     rivals = [p for p in places if p["category"] == category]
@@ -90,12 +96,21 @@ def build(
     else:
         access = "Dữ liệu không ghi đường nào trong 200 m."
 
+    # Nhóm khách và ngân sách ở bước Chọn là của cà phê, ngành khác không dùng
+    count_group = ask_price = ""
+    if category == "cafe" and group:
+        p = persona(group)
+        moment = p["moment"][0].lower() + p["moment"][1:]
+        count_group = f" Đếm riêng nhóm đã chọn ({p['label'].lower()}), giả định hay mua {moment}."
+    if category == "cafe" and budget:
+        ask_price = f" Ghi giá món cơ bản để so với ngân sách {_n(budget)} đ một ly."
+
     return [
         {
             "id": "competition",
             "title": "Đối thủ quanh đây có đúng như dữ liệu không?",
             "evidence": competition,
-            "how": f"Đi một vòng {RADIUS} m: ghi nơi đang mở, nơi đã đóng và nơi chưa có trong danh sách.",
+            "how": f"Đi một vòng {RADIUS} m: ghi nơi đang mở, nơi đã đóng và nơi chưa có trong danh sách.{ask_price}",
             "places": _nearest(rivals, LISTED),
         },
         {
@@ -103,7 +118,7 @@ def build(
             "title": "Có đủ khách đi qua vào giờ bán không?",
             "evidence": customers,
             "how": "Đếm người đi qua trong 15 phút ở đầu giờ sáng, giờ trưa và cuối giờ chiều; làm cả ngày "
-            "thường lẫn cuối tuần.",
+            f"thường lẫn cuối tuần.{count_group}",
             "places": _nearest(anchors, 3),
         },
         {
@@ -137,7 +152,9 @@ def build(
     ]
 
 
-def checklist(lng: float, lat: float, category: str) -> dict[str, Any] | None:
+def checklist(
+    lng: float, lat: float, category: str, group: str | None = None, budget: int | None = None
+) -> dict[str, Any] | None:
     """None nếu điểm nằm ngoài địa bàn đã nạp."""
     area = repo.catchment(lng, lat, RADIUS)
     if area is None:
@@ -147,7 +164,9 @@ def checklist(lng: float, lat: float, category: str) -> dict[str, Any] | None:
         "center": [lng, lat],
         "category": category,
         "radius_m": RADIUS,
-        "items": build(repo.places(lng, lat, RADIUS), repo.roads(lng, lat), population, category),
+        "items": build(
+            repo.places(lng, lat, RADIUS), repo.roads(lng, lat), population, category, group, budget
+        ),
         "note": "Các mục là giả thuyết từ dữ liệu mở, chưa ai xác minh tại chỗ. Khoảng cách tính theo đường thẳng.",
         "attribution": "© OpenStreetMap contributors, ODbL 1.0",
     }

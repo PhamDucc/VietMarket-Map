@@ -45,6 +45,13 @@ def test_missing_data_is_not_read_as_no_competition():
     )
 
 
+def test_customer_choice_shapes_what_to_check():
+    got = items([], [], None, "cafe", "office", 35000)
+    assert "người làm văn phòng" in got["customers"]["how"] and "trước giờ làm" in got["customers"]["how"]
+    assert "35.000 đ" in got["competition"]["how"]
+    assert items([], [], None, "food", "office", 35000) == items([], [], None, "food")
+
+
 def test_projects_accept_every_check():
     ids = [i["id"] for i in build([], [], None, "cafe")]
     assert ids == list(get_args(CheckId))

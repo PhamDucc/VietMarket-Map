@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.services.ranking import MAX_COMPARE
 from app.services.studio import Comparison
+from pipelines.customer_choices import Segment
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80, pattern=r"^[^\x00-\x1f]+$")
@@ -39,6 +40,8 @@ class MapPlan(Strict):
     kind: Literal["map"]
     ward: GeoCode | None = None
     ward_name: str = Field(default="", max_length=120)
+    group: Segment = "office"  # nhóm khách ở tab Chọn
+    budget: int = Field(default=35000, ge=15000, le=100000)  # ngân sách một ly, đồng
     weights: Weights
     pins: list[GeoCode] = Field(default_factory=list, max_length=MAX_COMPARE)
     category: Literal["cafe", "food", "retail", "finance", "health"] = "cafe"

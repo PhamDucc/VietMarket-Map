@@ -32,7 +32,7 @@ Lấy mã trên main và gói nội bộ **VietMarket-Ha-Noi-Anh156-178.zip**. S
 4. Trong lưới 250 m riêng cho Cầu Giấy, thử tối đa 3 quán ngoài mẫu chuỗi và trường cách không quá 400 m. Chọn ô, đọc ba điểm hút khách gần nhất, lưu và mở lại trên cùng trình duyệt. Lưu tối đa 20 phương án gồm mã ô và bộ lọc. Mở lại dùng dữ liệu đang cài. PDF hiển thị toàn lưới và đánh dấu ô đang chọn.
 5. **Giới hạn kiểm chứng** có 72/82 ô đủ tín hiệu. Tính cả đồng hạng, nhóm 17 ô đầu chiếm 23,3% diện tích nhưng chỉ chứa 1/10 điểm chuỗi kiểm tra. Kết quả chưa vượt mốc diện tích. Không khuyến nghị đầu tư chỉ dựa trên điểm này.
 
-Các API đọc là `/api/v1/coffee`, `/api/v1/coffee/00166`, `/api/v1/coffee/grid?max_cafes=3&school_m=400` và `/api/v1/coffee/report.pdf`. [Phương pháp, nguồn và cách cập nhật](coffee-study.md). Máy có đủ nguồn tự kiểm tra thay đổi định kỳ, máy chỉ có ZIP dùng bản chụp. Nội dung bên dưới mô tả các đợt cũ.
+Các API đọc là `/api/v1/coffee`, `/api/v1/coffee/start?group=office&budget=35000` (tab Chọn), `/api/v1/coffee/00166`, `/api/v1/coffee/grid?max_cafes=3&school_m=400` và `/api/v1/coffee/report.pdf`. [Phương pháp, nguồn và cách cập nhật](coffee-study.md). Máy có đủ nguồn tự kiểm tra thay đổi định kỳ, máy chỉ có ZIP dùng bản chụp. Nội dung bên dưới mô tả các đợt cũ.
 
 ## Bản trước · Anh/144–155
 
