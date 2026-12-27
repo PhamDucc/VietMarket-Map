@@ -161,7 +161,7 @@ def test_index_uses_meta_from_backend(client):
 
 
 def test_two_pages_share_navigation_and_styles(client):
-    """Hai trang dùng chung thanh điều hướng, token; Studio không nạp HTMX hay SDK WeMap."""
+    """Hai trang dùng chung thanh điều hướng, token; Studio không nạp HTMX, và không có khóa thì không nhắc tới SDK WeMap."""
     index, studio = client.get("/").text, client.get("/studio").text
     for html in (index, studio):
         assert 'class="topbar"' in html and "css/app.css" in html
@@ -169,6 +169,21 @@ def test_two_pages_share_navigation_and_styles(client):
     assert '<a href="/" aria-current="page">' in index
     assert '<a href="/studio" aria-current="page">' in studio
     assert "htmx" not in studio and "wemap-gl" not in studio
+
+
+def test_studio_site_map_follows_the_wemap_key(client, monkeypatch):
+    page = client.get("/studio").text
+    assert '"mode": "none"' in page and "Chưa có khóa WeMap" in page
+    opts = Settings(_env_file=None, wemap_access_token="online-test-only")
+    app.dependency_overrides[get_settings] = lambda: opts
+    r = client.get("/studio")
+    assert '"mode": "online"' in r.text and "online-test-only" in r.text and "sha384-" in r.text
+    assert "no-store" in r.headers["cache-control"]
+    assert '<script src="https://unpkg.com/wemap' not in r.text  # chỉ nạp khi mở tab Mặt bằng
+    monkeypatch.setattr("app.routes.offline_ready", lambda: True)
+    opts = Settings(_env_file=None, wemap_access_token="online-test-only", offline_sdk=True)
+    page = client.get("/studio").text
+    assert '"mode": "offline"' in page and "online-test-only" not in page and "unpkg.com/wemap" not in page
 
 
 def test_index_when_backend_down_still_renders(down):

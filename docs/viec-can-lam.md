@@ -291,7 +291,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [ ] **Giảm rối khi mở trang:** lớp thị trường mở rộng đã gom cụm và phóng to khi bấm. Hai lớp PoI và công ty gốc vẫn chưa gom cụm; bật chung với lớp mở rộng sẽ chồng lên nhau.
 - [ ] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung: có 3 tệp CSS riêng, cần xem trên khổ 390px.
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
-- [ ] **Đưa WeMap vào Studio:** trang này không có bản đồ WeMap. Tab Mặt bằng nên chọn điểm trên bản đồ WeMap.
+- [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
 - [ ] Đường dẫn qua lại: Thị trường mở rộng đã mở được đúng điểm trên bản đồ; các tab còn lại của Studio thì chưa.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
 - [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.

@@ -112,6 +112,7 @@ function tab(name) {
   }
   if (name === "review" && !companiesLoaded) run(loadCompanies)();
   if (name === "alerts") showAlerts();
+  if (name === "sites") openSiteMap();
 }
 document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 function pick(code) {
@@ -354,9 +355,165 @@ $("resetOrders").onclick = run(async () => {
   $("period").value = "";
   $("csv").value = "";
 });
+// ---------- bản đồ WeMap ở tab Mặt bằng: chỉ nạp SDK khi mở tab, để các tab khác không gọi WeMap ----------
+const MAP = window.STUDIO_MAP;
+const pins = new Map();  // hàng nhập liệu -> điểm trên bản đồ
+let siteMap = null, siteReady = false, siteOpening = false, siteTimer, placing = null;
+const rows = () => [...$("points").children];
+const field = (row, name) => row.querySelector('[name="' + name + '"]');
+function rowPoint(row) {
+  const lng = field(row, "lng").valueAsNumber, lat = field(row, "lat").valueAsNumber;
+  return lng >= 104 && lng <= 107 && lat >= 20 && lat <= 22 ? [lng, lat] : null;
+}
+function siteNote() {
+  $("site-map-note").textContent = !siteReady ? "Đang tải bản đồ…"
+    : placing ? "Bấm lên bản đồ để đặt mặt bằng " + (rows().indexOf(placing) + 1) + "."
+    : "Kéo số trên bản đồ để chỉnh vị trí. Vòng tròn là bán kính so sánh. "
+      + (MAP.mode === "online" ? "© WeMap · © OpenStreetMap contributors" : "Nền nội bộ, không gọi WeMap.");
+}
+/** Đóng bản đồ và báo lý do. Không hiện lỗi gốc vì địa chỉ trong lỗi có thể chứa khóa. Mở lại tab là thử lại. */
+function closeSiteMap(reason) {
+  clearTimeout(siteTimer);
+  const old = siteMap;
+  siteMap = placing = null;
+  siteReady = siteOpening = false;
+  pins.clear();
+  $("site-map").hidden = true;
+  syncSites();
+  $("site-map-note").textContent = reason + " Vẫn nhập được tọa độ ở dưới.";
+  try {
+    old?.remove();
+  } catch { /* SDK chưa dựng xong */ }
+}
+function loadSdk() {
+  if (window.wemapgl) return Promise.resolve();
+  const add = (tag, attrs) => new Promise((resolve, reject) => {
+    const node = Object.assign(document.createElement(tag), attrs, { crossOrigin: "anonymous", onload: resolve, onerror: reject });
+    document.head.append(node);
+  });
+  const { css, js } = MAP.sdk;
+  return Promise.all([
+    add("link", { rel: "stylesheet", href: css.url, integrity: css.integrity }),
+    add("script", { src: js.url, integrity: js.integrity }),
+  ]);
+}
+async function openSiteMap() {
+  if (MAP.mode === "none" || siteOpening) return;
+  if (siteMap) return siteMap.resize();
+  siteOpening = true;
+  siteNote();
+  $("site-map").hidden = false;
+  try {
+    await loadSdk();
+    const gl = window.wemapgl;
+    siteMap = new gl.Map({
+      ...(MAP.mode === "online"
+        ? { accessToken: MAP.token, style: "wemap://" + MAP.style + "/style.json" }
+        : { style: { version: 8, sources: {}, layers: [{ id: "paper", type: "background", paint: { "background-color": "#edf2ee" } }] } }),
+      container: "site-map",
+      center: [105.844, 21.026],
+      zoom: 13,
+      scrollZoom: false,  // con lăn chuột để cuộn trang; phóng bằng nút hoặc bấm đúp
+    });
+    siteMap.addControl(new gl.NavigationControl(), "bottom-right");
+  } catch {
+    return closeSiteMap("Không tải được WeMap SDK.");
+  }
+  const map = siteMap;
+  siteOpening = false;
+  siteTimer = setTimeout(() => closeSiteMap("WeMap chưa phản hồi."), 18000);
+  map.on("error", (ev) => {
+    if (map !== siteMap) return;
+    const status = Number(ev?.error?.status);
+    if ([401, 403, 429].includes(status)) closeSiteMap("WeMap từ chối truy cập (" + status + ").");
+    else if (!siteReady) closeSiteMap("Không kết nối được WeMap.");
+  });
+  map.on("style.load", () => {
+    if (map !== siteMap) return;
+    clearTimeout(siteTimer);
+    siteReady = true;
+    const data = { type: "FeatureCollection", features: [] };
+    if (MAP.mode === "offline") {
+      map.addSource("wards", { type: "geojson", data });
+      map.addLayer({ id: "wards", type: "line", source: "wards", paint: { "line-color": "#8a978f" } });
+      fetch("/api/v1/regions").then((r) => r.json()).then((all) => map.getSource("wards")?.setData(
+        { ...all, features: all.features.filter((f) => f.properties.level === "xa_phuong") })).catch(() => {});
+    }
+    map.addSource("rings", { type: "geojson", data });
+    map.addLayer({ id: "rings-fill", type: "fill", source: "rings", paint: { "fill-color": "#28594d", "fill-opacity": 0.12 } });
+    map.addLayer({ id: "rings-line", type: "line", source: "rings", paint: { "line-color": "#28594d", "line-width": 1.5 } });
+    syncSites();
+    fitSites();
+  });
+  map.on("click", (ev) => {
+    if (!placing) return;
+    const row = placing;
+    place(null);
+    moveSite(row, ev.lngLat);
+  });
+}
+function place(row) {
+  placing = row;
+  syncSites();
+  if (row) $("site-map").scrollIntoView({ block: "nearest" });
+}
+function moveSite(row, at) {
+  field(row, "lng").value = at.lng.toFixed(6);
+  field(row, "lat").value = at.lat.toFixed(6);
+  if (!field(row, "name").value.trim()) field(row, "name").value = "Mặt bằng " + (rows().indexOf(row) + 1);
+  invalidate();
+}
+function ring([lng, lat], metres) {
+  const dy = metres / 110720, dx = dy / Math.cos((lat * Math.PI) / 180);
+  return Array.from({ length: 65 }, (_, i) => [lng + dx * Math.cos((i * Math.PI) / 32), lat + dy * Math.sin((i * Math.PI) / 32)]);
+}
+const siteRadius = () => Math.min(3000, Math.max(0, $("radius").valueAsNumber || 0));
+/** Vẽ lại số thứ tự, điểm và vòng bán kính theo các ô nhập: ô nhập là nơi giữ dữ liệu duy nhất. */
+function syncSites() {
+  const list = rows();
+  if (placing && !list.includes(placing)) placing = null;
+  list.forEach((row, i) => {
+    row.querySelector("label").firstChild.textContent = "Mặt bằng " + (i + 1);
+    const pick = row.querySelector(".place");
+    pick.hidden = !siteReady;
+    pick.setAttribute("aria-pressed", row === placing);
+  });
+  if (!siteReady) return;
+  for (const [row, pin] of pins)
+    if (!list.includes(row) || !rowPoint(row)) {
+      pin.remove();
+      pins.delete(row);
+    }
+  const features = [];
+  list.forEach((row, i) => {
+    const at = rowPoint(row);
+    if (!at) return;
+    let pin = pins.get(row);
+    if (pin) pin.setLngLat(at);
+    else {
+      pin = new window.wemapgl.Marker({ element: el("div", null, "site-pin a"), draggable: true }).setLngLat(at).addTo(siteMap);
+      pin.on("dragend", () => moveSite(row, pin.getLngLat()));
+      pins.set(row, pin);
+    }
+    const node = pin.getElement();
+    node.textContent = i + 1;
+    node.title = field(row, "name").value;
+    features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring(at, siteRadius())] } });
+  });
+  siteMap.getSource("rings")?.setData({ type: "FeatureCollection", features });
+  siteMap.getCanvas().style.cursor = placing ? "crosshair" : "";
+  siteNote();
+}
+function fitSites() {
+  const edge = rows().map(rowPoint).filter(Boolean).flatMap((at) => ring(at, siteRadius()));
+  if (!siteReady || !edge.length) return;
+  const x = edge.map((p) => p[0]), y = edge.map((p) => p[1]);
+  siteMap.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: 32, maxZoom: 15, duration: 0 });
+}
 function invalidate() {
   comparison = null;
   $("siteResult").replaceChildren();
+  syncSites();
 }
 $("points").oninput = invalidate;
 $("radius").oninput = invalidate;
@@ -380,7 +537,11 @@ function addPoint(site = {}) {
     label.append(input);
     line.append(label);
   }
-  line.append(
+  const pick = button("Đặt trên bản đồ", () => place(placing === line ? null : line), false);
+  pick.classList.add("place");
+  const actions = el("div", null, "point-actions");
+  actions.append(
+    pick,
     button("Bỏ", () => {
       if (box.childElementCount > 2) {
         line.remove();
@@ -388,12 +549,17 @@ function addPoint(site = {}) {
       } else notify("Cần ít nhất hai mặt bằng.", true);
     }),
   );
+  line.append(actions);
   box.append(line);
   invalidate();
+  return line;
 }
 addPoint({ name: "Điểm A", lng: 105.837, lat: 21.025 });
 addPoint({ name: "Điểm B", lng: 105.851, lat: 21.027 });
-$("addSite").onclick = () => addPoint();
+$("addSite").onclick = () => {
+  const line = addPoint();
+  if (line && siteReady) place(line);  // thêm xong là chấm được ngay
+};
 function readPlan() {
   const sites = [...$("points").children].map((n) =>
     Object.fromEntries(
@@ -494,7 +660,8 @@ async function openPlan(name, p) {
   }
   $("radius").value = p.radius;
   $("points").replaceChildren();
-  p.sites.forEach(addPoint);
+  p.sites.forEach((s) => addPoint(s));
+  fitSites();
   await analyze();
 }
 const pickedPlan = () => ($("plans").value === "" ? null : savedPlans[$("plans").value]);

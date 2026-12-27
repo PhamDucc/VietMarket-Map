@@ -38,6 +38,7 @@ templates.env.globals.update(
     INDICATORS=ui.INDICATORS,
     DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
     SITE_CATS=ui.SITE_CATS,
+    wemap_sdk=ui.wemap_sdk,
     START_GROUPS=ui.START_GROUPS,
     START_BUDGETS=ui.START_BUDGETS,
     DEFAULT_BUDGET=ui.DEFAULT_BUDGET,
@@ -396,7 +397,15 @@ def studio(request: Request, api: Api, settings: SettingsDep, project: str = "")
     linked = project if PROJECT_ID.fullmatch(project) else ""
     if linked and viewer and not viewer["user"]:
         return login_then(f"/studio?project={linked}")
-    ctx = {"map_mode": mode, "viewer": viewer, "project_id": linked}
+    offline = mode == "offline"
+    online = not offline and sdk_state(settings) == "configured"
+    site_map = {
+        "mode": mode if offline else "online" if online else "none",
+        "token": settings.wemap_access_token.strip() if online else "",
+        "style": STYLES[0],
+        "sdk": ui.wemap_sdk(offline) if offline or online else None,
+    }
+    ctx = {"map_mode": mode, "viewer": viewer, "project_id": linked, "site_map": site_map}
     return templates.TemplateResponse(request, "studio.html", ctx, headers=PRIVATE)
 
 

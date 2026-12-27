@@ -136,7 +136,8 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 - [x] Tab Vị trí: có trạng thái chưa tính, đang tính, kết quả cũ khi đổi lựa chọn.
 - [x] Studio: cột công cụ bên trái, bỏ thẻ số liệu, phạm vi báo cáo ghi cạnh nút tải.
 - [x] Dưới 1100px bộ lọc thành tab "Lớp", bản đồ luôn hiện; kiểm tra ở 1440, 1280, 768, 390px.
-- [ ] Gom cụm điểm (xem 4.7) và bản đồ WeMap trong Studio.
+- [x] Bản đồ WeMap trong Studio, tab Mặt bằng.
+- [ ] Gom cụm điểm (xem 4.7).
 
 ---
 

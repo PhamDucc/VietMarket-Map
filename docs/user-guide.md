@@ -56,7 +56,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 Chọn **Nhóm ngành** ở cột trái (9 ngành OSM, mặc định `Cà phê`):
 
 1. **Tổng quan:** xem biểu đồ **Tám địa bàn cao nhất** (đổi thước đo giữa chỉ số nhu cầu, mật độ trên 10.000 dân, trên km², số đối thủ, dân số…), bấm vào từng dòng để thêm/bỏ khỏi bảng **So sánh địa bàn đã chọn**, hoặc tìm theo tên/mã 5 chữ số trong **Danh sách địa bàn**.
-2. **Mặt bằng:** nhập 2–8 tọa độ mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu cục bộ trên trình duyệt; dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
+2. **Mặt bằng:** bấm **Thêm mặt bằng** hoặc **Đặt trên bản đồ** rồi bấm lên bản đồ WeMap, kéo số để chỉnh; cũng có thể nhập tay. Chọn 2–8 mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu cục bộ trên trình duyệt; dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
 3. **Doanh nghiệp:** tra cứu hồ sơ danh bạ theo **Độ tin cậy của vị trí** và **Nguồn ngành nghề**; mục **Ưu tiên xác thực địa chỉ** mô phỏng 0–30 lượt ưu tiên ngõ nội thành mà không gọi WeMap.
 4. **Theo dõi:** chọn địa bàn ở Tổng quan, sang tab **Theo dõi** và bấm **Theo dõi địa bàn đã chọn** để ghi nhận thay đổi cục bộ trên trình duyệt (tự đối chiếu khi mở trang, bấm **Cập nhật dữ liệu** hoặc mỗi 5 phút lúc trang đang mở).
 

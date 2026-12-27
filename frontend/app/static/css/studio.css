@@ -82,6 +82,9 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
 #orders .flex { justify-content: flex-start; margin-top: var(--s3); }
 .point { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; align-items: end; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .point .btn { min-height: var(--control); }
+.point-actions { display: flex; gap: var(--s2); }
+.site-map { scroll-margin: calc(var(--topbar) + var(--s4)); height: 400px; margin-top: var(--s3); border: 1px solid var(--line); }
+.site-map .site-pin { cursor: grab; }
 #addSite { margin-top: var(--s3); }
 .actions.wide { margin: var(--s4) 0; }
 #radius { width: 110px; }
@@ -116,7 +119,8 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
   .bar { grid-template-columns: 124px minmax(0, 1fr) 48px; min-height: 40px; }
   .point { grid-template-columns: 1fr 1fr; }
   .point label:first-child { grid-column: 1 / -1; }
-  .point .btn { justify-self: start; }
+  .point-actions { grid-column: 1 / -1; }
+  .site-map { height: 300px; }
   .flex input[type="search"].input, article .flex > .input, .flex form, .flex form .input { width: 100%; }
   td .btn { min-height: 32px; }
 }

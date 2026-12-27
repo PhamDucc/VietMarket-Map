@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{{ asset('css/coffee.css') }}">
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}">
 <link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
+<script>window.STUDIO_MAP = {{ site_map | tojson }};</script>
 {% endblock %}
 
 {% block body %}
@@ -220,6 +221,8 @@
           </div>
           {% if not can(viewer, "site_compare") %}<p class="caution">So sánh mặt bằng có trong <a href="/pricing?feature=site_compare">gói Pro</a>.</p>{% endif %}
           <p>Đánh giá 2–8 địa điểm tại Hà Nội theo cùng bán kính. Hai tọa độ ban đầu là ví dụ.</p>
+          <div id="site-map" class="site-map" role="region" aria-label="Bản đồ chọn mặt bằng" hidden></div>
+          <p class="note" id="site-map-note" role="status">{% if site_map.mode == "none" %}Chưa có khóa WeMap nên không chọn được trên bản đồ. Nhập tọa độ ở dưới.{% endif %}</p>
           <form id="compare">
             <div id="points"></div>
             <button class="btn" type="button" id="addSite">Thêm mặt bằng</button>
@@ -332,7 +335,7 @@
           </p>
         </article>
       </section>
-    <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Phân tích dùng dữ liệu nội bộ, không gọi WeMap.</footer>
+    <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Số liệu phân tích lấy từ dữ liệu nội bộ{% if site_map.mode == "online" %}; WeMap chỉ vẽ nền bản đồ ở tab Mặt bằng{% endif %}.</footer>
     {% include "partials/footer.html" %}
   </main>
 </div>

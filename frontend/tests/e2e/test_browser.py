@@ -663,3 +663,65 @@ def test_market_filters_offer_only_real_sources_and_years(page: Page, live_serve
     expect(source).to_contain_text("Chỉ có: OpenStreetMap")
     expect(page.locator("#market-status")).to_contain_text("0 bản ghi")
     assert "layer=food" in asked[-1] and "source=osm" not in asked[-1]
+
+
+FAKE_SDK = """
+window.wemapgl = {
+  Map: class {
+    constructor(o) { window.fakeMap = this; this.on_ = {}; this.src = {}; this.box = document.getElementById(o.container); }
+    on(name, fn) { (this.on_[name] ||= []).push(fn); }
+    fire(name, ev) { (this.on_[name] || []).forEach((fn) => fn(ev)); }
+    addControl() {} addLayer() {} resize() {} fitBounds() {}
+    addSource(id, s) { this.src[id] = { data: s.data, setData(d) { this.data = d; } }; }
+    getSource(id) { return this.src[id]; }
+    getCanvas() { return this.box; }
+    remove() { window.fakeMap = null; this.box.replaceChildren(); }
+  },
+  NavigationControl: class {},
+  Marker: class {
+    constructor(o) { this.el = o.element; this.el.pin = this; this.on_ = {}; }
+    setLngLat(p) { this.at = Array.isArray(p) ? { lng: p[0], lat: p[1] } : p; return this; }
+    getLngLat() { return this.at; }
+    getElement() { return this.el; }
+    addTo(m) { m.box.append(this.el); return this; }
+    on(name, fn) { this.on_[name] = fn; }
+    remove() { this.el.remove(); }
+  },
+};
+"""
+
+
+def test_studio_sites_are_picked_on_the_map(page: Page, live_server: str) -> None:
+    """SDK giả: kiểm tra ô nhập và bản đồ luôn khớp nhau. Nền WeMap thật phải thử tay."""
+    page.add_init_script(FAKE_SDK)
+    page.goto(live_server + "/studio")
+    page.evaluate("Object.assign(STUDIO_MAP, { mode: 'online', token: 'x' })")
+    assert page.evaluate("window.fakeMap === undefined")
+    page.click('[data-tab="sites"]')
+    page.wait_for_function("window.fakeMap")
+    expect(page.locator(".place").first).to_be_hidden()
+    page.evaluate("fakeMap.fire('style.load')")
+    pins = page.locator("#site-map .site-pin")
+    expect(pins).to_have_text(["1", "2"])
+    # Bấm bản đồ khi chưa chọn mặt bằng thì không đổi gì
+    page.evaluate("fakeMap.fire('click', { lngLat: { lng: 105.9, lat: 21.1 } })")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    page.click("#addSite")
+    expect(page.locator("#site-map-note")).to_contain_text("đặt mặt bằng 3")
+    page.evaluate("fakeMap.fire('click', { lngLat: { lng: 105.81234567, lat: 21.0123 } })")
+    expect(pins).to_have_text(["1", "2", "3"])
+    third = page.locator("#points .point").nth(2)
+    expect(third.locator('[name="lng"]')).to_have_value("105.812346")
+    expect(third.locator('[name="name"]')).to_have_value("Mặt bằng 3")
+    page.evaluate("""() => { const p = document.querySelectorAll('#site-map .site-pin')[2].pin;
+        p.setLngLat({ lng: 105.82, lat: 21.02 }); p.on_.dragend(); }""")
+    expect(third.locator('[name="lng"]')).to_have_value("105.820000")
+    page.locator("#points .point").first.locator("text=Bỏ").click()
+    expect(pins).to_have_text(["1", "2"])
+    assert page.evaluate("fakeMap.src.rings.data.features.length") == 2
+    # WeMap từ chối: báo mã lỗi, không lộ lỗi gốc, vẫn nhập tay được
+    page.evaluate("fakeMap.fire('error', { error: { status: 403, message: 'https://x/?key=bi-mat' } })")
+    expect(page.locator("#site-map-note")).to_contain_text("WeMap từ chối truy cập (403)")
+    expect(page.locator("#site-map")).to_be_hidden()
+    expect(page.locator("#points .point")).to_have_count(2)
+    assert "bi-mat" not in page.content()
