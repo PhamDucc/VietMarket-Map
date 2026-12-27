@@ -175,7 +175,7 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ## 5. P0: Triển khai trực tuyến trên Vercel
 
-**Phần mã đã chuẩn bị xong** và đã thử trên máy trong điều kiện giống Vercel. Còn lại là việc cần tài khoản của nhóm: làm theo [deploy-vercel.md](deploy-vercel.md). Link mong muốn: `https://vietmarketmap.vercel.app`.
+**Phần mã đã chuẩn bị xong** và đã thử trên máy trong điều kiện giống Vercel. Còn lại là việc cần tài khoản của nhóm: chủ repo tạo dự án theo [tao-du-an-vercel.md](tao-du-an-vercel.md), người giữ dữ liệu làm theo [deploy-vercel.md](deploy-vercel.md). Link mong muốn: `https://vietmarketmap.vercel.app`.
 
 Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Docker Compose và không có sẵn PostGIS**. Docker Compose vẫn dùng để phát triển trên máy.
 

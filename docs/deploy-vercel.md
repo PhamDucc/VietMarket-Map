@@ -11,7 +11,7 @@ Mã đã sẵn sàng và đã thử trên máy trong điều kiện giống Verc
 
 ## Trước khi bắt đầu
 
-- **Chủ repo** (`PhamDucc`) là người tạo dự án Vercel, hoặc chuyển repo cho người sẽ tạo.
+- **Chủ repo** tạo hai dự án và kho tệp theo [tao-du-an-vercel.md](tao-du-an-vercel.md). Người giữ dữ liệu làm mục 1 và 2 dưới đây.
 - Đọc điều khoản gói Hobby xem có cho dùng với sản phẩm bán gói dịch vụ không.
 - Nhóm quyết định có đưa **danh bạ công ty** và các lớp thị trường lên mạng không. Kho tệp để riêng tư, nhưng trang web hiện các dữ liệu này cho mọi người xem. Không đưa thì xem mục "Bỏ danh bạ công ty".
 - Mật khẩu, khóa, địa chỉ database chỉ nhập vào trang Vercel hoặc terminal của mình. Không gửi qua chat, không ghi vào Git.
@@ -49,25 +49,24 @@ Backend chỉ tải tệp khi có yêu cầu cần tới, nên lần mở đầu
 docker compose exec backend python -m pipelines.publish_data
 ```
 
-Lệnh tạo `data/deploy/<phiên bản>/`, khoảng 40 MB, không gửi gì ra ngoài. Cài [Vercel CLI](https://vercel.com/docs/cli), đăng nhập, rồi tạo kho và tải lên:
+Lệnh tạo `data/deploy/<phiên bản>/`, khoảng 40 MB, không gửi gì ra ngoài. Chủ repo tạo kho và đưa cho bạn `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`. Cài [Vercel CLI](https://vercel.com/docs/cli) rồi tải lên:
 
 ```powershell
-cd backend; vercel link          # chọn dự án vietmarketmap-api (tạo trước ở mục 3)
-vercel blob create-store vietmarketmap-data --access private --region sin1
-cd ../data/deploy
+$env:BLOB_TOKEN = Read-Host "Dán BLOB_READ_WRITE_TOKEN"
+cd data/deploy
 Get-ChildItem -Recurse -File | ForEach-Object {
   $name = (Resolve-Path -Relative $_.FullName).Substring(2).Replace('\', '/')
-  vercel blob put $_.FullName --access private --pathname $name --cwd ../../backend
+  vercel blob put $_.FullName --access private --pathname $name --rw-token $env:BLOB_TOKEN
 }
 ```
 
-`DATA_STORE_URL` là `https://<mã kho>.private.blob.vercel-storage.com/<phiên bản>`.
+Gửi lại cho chủ repo `DATA_STORE_URL`. Giá trị là `https://<mã kho>.private.blob.vercel-storage.com/<phiên bản>`; mã kho là phần đầu của địa chỉ kho, xem ở `BLOB_STORE_ID` hoặc đường dẫn mà lệnh tải lên in ra.
 
 **Đổi dữ liệu về sau:** chạy lại lệnh tạo gói, tải thư mục phiên bản mới lên, đổi `DATA_STORE_URL`, triển khai lại. Bản cũ vẫn chạy với dữ liệu cũ nên quay lui được.
 
 ## 3. Hai dự án Vercel
 
-Tạo hai dự án từ cùng repo; Root Directory lần lượt là `backend` và `frontend`. Vùng `sin1` đã khai trong `vercel.json`. Trong Environment Variables, bật "Automatically expose System Environment Variables": mã dựa vào biến `VERCEL`.
+Tạo hai dự án từ cùng repo; Root Directory lần lượt là `backend` và `frontend`. Vùng `sin1` đã khai trong `vercel.json`. Trong Environment Variables, tích "Enable access to System Environment Variables": mã dựa vào biến `VERCEL`.
 
 Tạo khóa nội bộ, dùng chung cho hai dự án: `docker compose exec backend python -c "import secrets; print(secrets.token_urlsafe(32))"`
 
@@ -77,7 +76,7 @@ Tạo khóa nội bộ, dùng chung cho hai dự án: `docker compose exec backe
 | | `DB_POOL_MAX` | `2` |
 | | `INTERNAL_API_KEY` | Khóa vừa tạo |
 | | `DATA_STORE_URL` | Mục 2 |
-| | `BLOB_READ_WRITE_TOKEN` | Token của kho, xem trong trang Storage của Vercel |
+| | `BLOB_READ_WRITE_TOKEN` | Tự có nếu tích "Add a read-write token env var to this connection" khi nối kho |
 | | `PUBLIC_URL` | `https://vietmarketmap.vercel.app` |
 | | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Khóa sandbox |
 | Frontend | `BACKEND_URL` | Địa chỉ production của backend |
