@@ -39,6 +39,17 @@ def test_disconnected_overpass_and_partial_link():
     assert reached(*runs[:4], 60)[1] == pytest.approx(300)
 
 
+def test_start_skips_isolated_fragment_when_a_connected_road_is_near():
+    fragment, road = [[-20.0, 5.0], [20.0, 5.0]], [[-600.0, -40.0], [600.0, -40.0]]
+    nodes, rates = np.array([[1, 2], [3, 4]]), np.full((2, 2), 5)
+    runs = arrivals(np.array([fragment, road]), nodes, rates, 300)
+    assert runs[4] == pytest.approx(40)
+    assert reached(*runs[:4], 300)[1] > 500
+    # Đường chính xa hơn 100 m thì đành tính trên mảnh gần nhất
+    far = arrivals(np.array([fragment, [[-600.0, -140.0], [600.0, -140.0]]]), nodes, rates, 300)
+    assert far[4] == pytest.approx(5)
+
+
 def test_virtual_start_on_one_way_pays_connector():
     line = np.array([[[-100.0, 25.0], [300.0, 25.0]]])
     runs = arrivals(line, np.array([[8, 9]]), np.array([[18, 0]]), 60)

@@ -25,6 +25,7 @@ CELL = 20
 SNAP = 100
 WALK_SPEED = 5 / 3.6
 MAX_SPEED = 20 / 3.6
+CONNECTED_M = 1000  # tổng chiều dài đường nối nhau dưới mức này thì coi là mảnh lẻ
 
 
 @lru_cache(maxsize=1)
@@ -81,6 +82,32 @@ def nearby(
     return points, nodes[mask], cols[mask]
 
 
+def anchor(points: np.ndarray, nodes: np.ndarray, offsets: np.ndarray) -> int:
+    """Đoạn đường để gắn điểm vào mạng: gần nhất trong SNAP mà có nối với đường xung quanh.
+
+    OSM có những mảnh đường lẻ (sân trường, ngõ vẽ thiếu đoạn nối). Gắn vào đó thì không đi đâu được.
+    Quanh điểm chỉ toàn mảnh lẻ thì đành dùng đoạn gần nhất.
+    """
+    lengths = np.linalg.norm(points[:, 1] - points[:, 0], axis=1)
+    tried = np.zeros(len(points), dtype=bool)
+    for i in np.argsort(offsets, kind="stable").tolist():
+        if offsets[i] > SNAP:
+            break
+        if tried[i]:
+            continue
+        piece = np.zeros(len(points), dtype=bool)
+        piece[i] = True
+        while lengths[piece].sum() < CONNECTED_M:
+            wider = np.isin(nodes, nodes[piece]).any(axis=1)
+            if wider.sum() == piece.sum():
+                tried |= piece
+                break
+            piece = wider
+        else:
+            return i
+    return int(np.argmin(offsets))
+
+
 def arrivals(
     points: np.ndarray,
     nodes: np.ndarray,
@@ -97,7 +124,7 @@ def arrivals(
     t = np.clip(-(a * vec).sum(axis=1) / np.maximum(length2, 1e-12), 0, 1)
     projected = a + t[:, None] * vec
     offsets = np.linalg.norm(projected, axis=1)
-    idx = int(np.argmin(offsets))
+    idx = anchor(points, nodes, offsets)
     origin = projected[idx].copy()
     distance = float(offsets[idx])
     if distance > SNAP:
