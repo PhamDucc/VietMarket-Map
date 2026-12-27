@@ -40,6 +40,23 @@ def test_regions_geojson(client):
     assert fc["features"][0]["geometry"]["type"] in ("Polygon", "MultiPolygon")
 
 
+def test_regions_cafe_gap_hides_wards_without_recorded_cafes(client, monkeypatch):
+    # Chưa ghi nhận quán nào thì để trống, nhiều hơn mức chung thì là 0, không phải số âm
+    rows = [
+        {"geo_code": "TEST-A", "gap": 4.26, "confidence": "observed"},
+        {"geo_code": "TEST-B", "gap": 99.0, "confidence": "exploratory"},
+    ]
+    monkeypatch.setattr("app.services.regions.market_gaps", lambda _: {"results": rows})
+
+    def gaps():
+        features = client.get("/api/v1/regions", params={"level": "xa_phuong"}).json()["features"]
+        return {f["properties"]["geo_code"]: f["properties"]["cafe_gap"] for f in features}
+
+    assert gaps() == {"TEST-A": 4.3, "TEST-B": None}
+    rows[0]["gap"] = -7.0
+    assert gaps()["TEST-A"] == 0
+
+
 def test_regions_filter_by_level(client):
     assert len(client.get("/api/v1/regions", params={"level": "xa_phuong"}).json()["features"]) == 2
     assert client.get("/api/v1/regions", params={"level": "tinh"}).json()["features"] == []

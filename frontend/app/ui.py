@@ -34,6 +34,14 @@ INDICATORS: list[dict[str, str]] = [
         "note": "Số tuyệt đối; phường lớn sẽ có số cao hơn.",
         "digits": "0",
     },
+    {
+        "id": "cafe_gap",
+        "label": "Khoảng trống quán cà phê",
+        "unit": "quán",
+        "note": "Số quán còn thiếu để bằng mức chung Hà Nội theo dân số; 0 là đã bằng hoặc nhiều hơn. "
+        "Không phải nhu cầu thật. Nơi OSM chưa ghi quán nào để màu xám vì có thể thiếu dữ liệu.",
+        "digits": "1",
+    },
 ]
 DEFAULT_INDICATOR = "cafe_density"
 

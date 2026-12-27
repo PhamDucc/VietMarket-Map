@@ -653,6 +653,10 @@ def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server
     expect(page.locator(".panel.left")).to_be_hidden()
     page.click('label[for="tab-layers"]')
     expect(page.locator('input[name="indicator"]').first).to_be_visible()
+    # Dữ liệu thử không có địa giới Hà Nội nên không tính được mức chung: phải báo thiếu, không hiện 0
+    page.check('input[name="indicator"][value="cafe_gap"]')
+    expect(page.locator("#legend")).to_contain_text("Khoảng trống quán cà phê")
+    expect(page.locator("#legend")).to_contain_text("Chưa có dữ liệu (2 địa bàn)")
     expect(page.locator("#map")).to_be_visible()
     page.click('label[for="tab-rank"]')
     expect(page.locator(".panel.left")).to_be_hidden()

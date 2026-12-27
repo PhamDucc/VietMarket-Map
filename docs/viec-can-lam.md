@@ -300,7 +300,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [x] Vẽ vòng 400 m, 800 m đường thẳng quanh cửa hàng A, kèm số quán và độ dài đường ở tab Vị trí.
 - [x] Chỉ đường và vùng phục vụ không còn gắn điểm vào mảnh đường lẻ của OSM (trước đó 7/62 cặp ô và điểm hút khách ở Cầu Giấy không ra tuyến đi bộ, nay còn 1).
-- [ ] Hiện khoảng trống thị trường trên bản đồ (API `market/gaps` đã có).
+- [x] Hiện khoảng trống thị trường trên bản đồ: chọn **Khoảng trống quán cà phê** ở nhóm Tô màu địa bàn. 55 phường OSM chưa ghi quán nào để màu xám.
 - [x] Bấm điểm hút khách gần nhất ở thẻ ô lưới để chỉ đường từ đó tới ô (WeMap ô tô; bản đồ nội bộ dùng đi bộ OSM).
 - [ ] Nút quay về cấp hành chính cao hơn.
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
