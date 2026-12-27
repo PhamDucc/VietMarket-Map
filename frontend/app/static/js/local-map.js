@@ -177,7 +177,7 @@ window.localCompanyMap = (selectArea, pickCell) => {
     popup.scrollTop = 0;
   }
   // Kết quả phân tích vị trí: vùng phục vụ, tuyến đường, điểm gợi ý và hai điểm A, B.
-  function sites(zones, route, colors, spots, points) {
+  function sites(zones, route, colors, spots, points, straight) {
     const group = get("local-sites");
     group.replaceChildren();
     for (const { geometry: g, properties: p } of zones.features) {
@@ -185,6 +185,9 @@ window.localCompanyMap = (selectArea, pickCell) => {
       group.append(node("path", { d: rings.map((r) => line(r) + "Z").join(""), fill: colors[p.minutes],
         "fill-opacity": 0.45, "fill-rule": "evenodd", stroke: colors[p.minutes], "stroke-width": 1.5 }));
     }
+    for (const { geometry: g } of straight.features)
+      group.append(node("path", { d: line(g.coordinates), stroke: "#202b28", "stroke-width": 2,
+        "stroke-dasharray": "5 4", class: "straight" }));
     for (const { geometry: g } of route.features)
       group.append(node("path", { d: line(g.coordinates), stroke: "#b5482f", "stroke-width": 4 }));
     for (const [at, stroke] of [...spots.map((at) => [at, "#5b6962"]), [points.a, "#b5482f"], [points.b, "#202b28"]])

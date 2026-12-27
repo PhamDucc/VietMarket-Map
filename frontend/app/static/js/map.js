@@ -190,6 +190,7 @@
     if (state.zones.features.length)
       Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
     if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
+    if (state.points.a && state.points.b) row("", "Đường thẳng A–B", "dash");
     // Bản đồ nội bộ vẽ điểm không có chữ nên cần chú giải; bản WeMap ghi A, B, số ngay trên điểm
     if (state.local) {
       if (state.points.a) row("#b5482f", "Cửa hàng A", "dot");
@@ -272,6 +273,7 @@
     if (map.getSource("site-zones")) return;
     map.addSource("site-zones", { type: "geojson", data: state.zones });
     map.addSource("site-route", { type: "geojson", data: state.route });
+    map.addSource("site-straight", { type: "geojson", data: straightLine() });
     const color = ["match", ["get", "minutes"], ...Object.entries(ZONE_COLORS).flatMap(([m, c]) => [Number(m), c]),
       "#64748B"];
     const under = firstLabel(map) || "pois-circle";
@@ -279,6 +281,8 @@
       paint: { "fill-color": color, "fill-opacity": 0.45 } }, under);
     map.addLayer({ id: "site-zones-line", type: "line", source: "site-zones",
       paint: { "line-color": color, "line-width": 2 } }, under);
+    map.addLayer({ id: "site-straight", type: "line", source: "site-straight",
+      paint: { "line-color": "#202B28", "line-width": 2, "line-dasharray": [2, 2] } });
     map.addLayer({ id: "site-route-casing", type: "line", source: "site-route",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": "#FFFFFF", "line-width": 9 } });
@@ -538,11 +542,47 @@
     renderLegend();
     updatePaint();
     if (state.grid) updateGrid();
+    const straight = straightLine();
     state.local?.sites(state.zones, state.route, ZONE_COLORS,
-      state.markers.sites.map((s) => s.at), state.points);
+      state.markers.sites.map((s) => s.at), state.points, straight);
     if (!state.ready) return;
     state.map.getSource("site-zones")?.setData(state.zones);
     state.map.getSource("site-route")?.setData(state.route);
+    state.map.getSource("site-straight")?.setData(straight);
+  }
+
+  /** Đoạn thẳng nối A và B trên bản đồ; rỗng khi chưa đủ hai điểm. */
+  function straightLine() {
+    const { a, b } = state.points;
+    return a && b ? { type: "FeatureCollection",
+      features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [a, b] } }] } : EMPTY;
+  }
+
+  /** Khoảng cách đường chim bay A–B theo công thức haversine, bán kính Trái Đất 6.371 km. */
+  function renderDistance() {
+    const { a, b } = state.points, el = $("#site-distance");
+    el.hidden = !(a && b);
+    if (el.hidden) return;
+    const rad = Math.PI / 180;
+    const h = Math.sin((b[1] - a[1]) * rad / 2) ** 2
+      + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin((b[0] - a[0]) * rad / 2) ** 2;
+    const m = 2 * 6371000 * Math.asin(Math.sqrt(h));
+    el.textContent = "Đường thẳng A–B: " + (m < 1000 ? fmt(m) + " m"
+      : new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(m / 1000) + " km");
+  }
+
+  /** Địa chỉ gần điểm vừa đặt, hỏi WeMap. Lỗi thì giữ nguyên tọa độ, không ghi lỗi gốc vì URL có khóa. */
+  async function showAddress(which, at) {
+    if (!state.map || CFG.offlineSdk || !CFG.wemapToken) return;
+    try {
+      const provider = window.wemapgl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken });
+      const found = await provider.reverse(at, { language: "vi" });
+      if (state.points[which] !== at || !found?.address) return;  // điểm đã đổi trong lúc chờ
+      const address = found.address.replace(/, Thành phố Hà Nội(, \d+)?, Việt Nam$/, "");
+      const small = document.createElement("small");
+      small.textContent = $("#site-" + which).textContent;
+      $("#site-" + which).replaceChildren("Gần " + address + " (WeMap)", small);
+    } catch { /* đã có tọa độ */ }
   }
 
   function clearRoute() {
@@ -589,6 +629,8 @@
       clearZones();
     }
     clearRoute();
+    renderDistance();
+    if (p) showAddress(which, p);
     if (state.map) {
       let marker = state.markers[which];
       if (!p) {

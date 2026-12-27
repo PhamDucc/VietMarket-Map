@@ -180,6 +180,10 @@ dt { color: var(--muted); }
 .stats { border-bottom: 1px solid var(--line); }
 .stats + p { margin-top: var(--s4); }
 .profile h3 { margin-top: var(--s5); }
+.demand-list { list-style: none; margin: var(--s2) 0; padding: 0; }
+.demand-list li { padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.demand-list strong { font-weight: 500; }
+.demand-list span { display: block; font-size: 13px; color: var(--muted); }
 .notes { margin: var(--s3) 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
 .notes li + li { margin-top: 2px; }
 .sources { margin-top: var(--s4); font-size: 13px; }
@@ -259,6 +263,8 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .site-points li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; }
 .site-points li > span { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
 .site-points strong { display: block; font-size: 14px; font-weight: 500; color: var(--ink); }
+.site-points small { display: block; font-size: 12px; }
+.site-distance { margin: var(--s2) 0; font-weight: 500; }
 .site-pin {
   flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--ink);
   border-radius: 50%; background: #fff; color: var(--ink); font: 500 12px var(--mono); cursor: pointer;
@@ -291,6 +297,7 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .legend-rows i { display: inline-block; width: 16px; height: 10px; margin-right: 6px; box-shadow: inset 0 0 0 1px #0002; }
 .legend-rows i.dot { width: 10px; margin: 0 9px 0 3px; border-radius: 50%; box-shadow: none; }
 .legend-rows i.weak { background: none; box-shadow: none; border: 1.5px dashed var(--muted); }
+.legend-rows i.dash { height: 0; margin-bottom: 4px; border-top: 2px dashed var(--ink); box-shadow: none; }
 .legend-rows i.line { height: 4px; margin-bottom: 3px; box-shadow: none; }
 .map-loading, .map-error, .banner { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 7px 14px; border: 1px solid #b9c4bc; border-radius: var(--radius); background: var(--surface); font-size: 13px; }
 .map-loading { top: 72px; color: var(--muted); }

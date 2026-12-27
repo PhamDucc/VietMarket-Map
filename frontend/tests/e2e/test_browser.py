@@ -511,9 +511,12 @@ def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -
     expect(page.locator("#local-sites path")).to_have_count(2)
     page.locator('[data-use="a"]').first.click()
     page.locator('[data-use="b"]').last.click()
-    expect(page.locator("#local-sites path")).to_have_count(4)
-    page.click("#site-zones-form button")
     expect(page.locator("#local-sites path")).to_have_count(5)
+    # Hai điểm cách nhau 0,01 độ kinh ở vĩ độ 21,03: khoảng 1,04 km đường thẳng
+    expect(page.locator("#site-distance")).to_have_text("Đường thẳng A–B: 1,04 km")
+    expect(page.locator("#local-sites path.straight")).to_have_count(1)
+    page.click("#site-zones-form button")
+    expect(page.locator("#local-sites path")).to_have_count(6)
     assert "lng=105.81" in sent[0] and "direction=inbound" in sent[0]
     # Chú giải có thêm vùng phục vụ; đổi phương tiện thì kết quả cũ bị ghi là cũ
     expect(page.locator("#legend")).to_contain_text("Vùng phục vụ 5 phút")
@@ -525,9 +528,10 @@ def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -
     # Đổi điểm A thì vùng phục vụ cũ phải biến mất
     page.locator('[data-use="a"]').last.click()
     expect(page.locator("#site-zones")).to_be_empty()
-    expect(page.locator("#local-sites path")).to_have_count(4)
+    expect(page.locator("#local-sites path")).to_have_count(5)
     page.click("#site-clear")
     expect(page.locator("#local-sites path")).to_have_count(0)
+    expect(page.locator("#site-distance")).to_be_hidden()
 
 
 def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server: str) -> None:

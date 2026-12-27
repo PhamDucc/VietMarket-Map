@@ -1,4 +1,4 @@
-from pipelines.customer_balance import compare_supply
+from pipelines.customer_balance import compare_supply, verdict
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
 from pipelines.customer_reviews import reviews
@@ -30,6 +30,15 @@ def test_limits():
     r = reviews()
     assert len(r["venues"]) == 6 and r["comments"] == 706
     assert r["aspects"][0]["score"] == 7.72
+
+
+def test_verdict_follows_supply():
+    peers = [ward(1), ward(2), ward(4)]
+    high = verdict(compare_supply(peers[0], peers))
+    assert high.startswith("2,0 quán trên 10.000 dân, trung vị 3 phường có dữ liệu: 1,0.")
+    assert "1,0 điểm văn phòng trên km², trung vị: 2,0." in high and "Nguồn cung đã cao" in high
+    assert "có thể do dữ liệu thiếu" in verdict(compare_supply(peers[2], peers))
+    assert verdict(compare_supply(dict(ward(1), count=0), peers)).startswith("Chưa đủ dữ liệu")
 
 
 def test_holdout(monkeypatch):

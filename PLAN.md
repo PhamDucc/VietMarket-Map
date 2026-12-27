@@ -272,7 +272,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ### 4.5 Phân tích vị trí bằng Marker (Tùng: backend, Đức: `map.js`) ⭐
 - [ ] `POST /api/v1/locations/analyze {lng, lat}` → số quán 400/800 m, quán gần nhất + khoảng cách, số trường/văn phòng/điểm xe buýt 400 m, dân số ước tính 400 m, S + tin cậy của ô chứa điểm (`ST_Buffer` trên `geography`).
 - [ ] `map.js`: Marker `draggable`, `dragend` → gọi API, vẽ 2 vòng 400/800 m (fill trong suốt), Popup dùng `setDOMContent` (không `setHTML`), nút mở hồ sơ đầy đủ ở cột phải (HTMX).
-- [ ] Reverse geocoding bằng WeGeocoder (Tú); ghi đúng nếu plugin chỉ hỗ trợ qua giao diện. *Lưu ý từ Giai đoạn 0:* trong `wemap-gl.js` 0.0.4 không thấy hàm nào tên `reverseGeocode`; cần đọc trang plugin WeGeocoder hoặc gọi API geocoding của WeMap trực tiếp.
+- [x] Reverse geocoding: địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse` của WeMap SDK.
 - [ ] Ghi phiên bản SDK WeMap GL JS trên CDN đã kiểm tra.
 
 ### 4.6 WeRouting trong hồ sơ vị trí (Tú) ⭐

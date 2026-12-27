@@ -357,3 +357,33 @@ def test_static_urls_change_with_the_file(client):
         assert own and all(re.search(r"\?v=\d+$", url) for url in own), page
         assert all(client.get(url).status_code == 200 for url in own)
         assert not re.search(r"http://testserver/static/(?:css|js)/", html)
+
+
+def test_pilot_profile_shows_demand_or_says_missing():
+    area = {
+        "geo_code": "00166", "name": "Phường Cầu Giấy", "geography_version": "VN-2025", "population": None,
+        "pop_period": None, "pop_status": None, "cafe_density": 1, "area_km2": 1, "n_cafe": 1, "n_education": 1,
+        "n_office": 1, "n_transit": 1, "n_poi": 0, "n_verified": 0, "demand_index": None, "notes": [], "sources": [],
+    }  # fmt: skip
+    study = {"personas": [{"label": "Người học", "need": "Đồ uống", "want": "Giá rõ"}], "verdict": "Nguồn cung đã cao."}
+    asked = []
+
+    def backend(has_study: bool):
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path.removeprefix("/api/v1")
+            asked.append(path)
+            if path.endswith("/profile"):
+                return httpx.Response(200, json={**area, "geo_code": path.split("/")[2]})
+            return httpx.Response(200, json=study) if has_study else httpx.Response(503, json={"detail": "thiếu"})
+
+        return handler
+
+    for c in _client(backend(True)):
+        html = c.get("/ui/regions/00166/profile").text
+        assert "Cần: Đồ uống" in html and "Muốn: Giá rõ" in html and "Nguồn cung đã cao." in html
+        assert "chưa khảo sát khách" in html
+        asked.clear()
+        assert "Cần:" not in c.get("/ui/regions/00001/profile").text and asked == ["/regions/00001/profile"]
+    for c in _client(backend(False)):
+        r = c.get("/ui/regions/00166/profile")
+        assert r.status_code == 200 and "chưa có dữ liệu nghiên cứu" in r.text and "Phường Cầu Giấy" in r.text

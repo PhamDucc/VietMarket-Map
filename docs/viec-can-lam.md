@@ -165,7 +165,7 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 - [x] Hồ sơ phường Cầu Giấy có đường dẫn sang phần nghiên cứu.
 - [x] Nhận định cho Cầu Giấy: nhiều văn phòng nhưng nguồn cung quán đã cao, nên cân nhắc kỹ trước khi mở thêm.
 - [x] Ghi giới hạn của nguồn.
-- [ ] Hiện 2–3 dòng tóm tắt ngay trong hồ sơ Cầu Giấy, thay vì chỉ có đường dẫn.
+- [x] Hiện nhu cầu, mong muốn của ba nhóm khách và nhận định ngay trong hồ sơ Cầu Giấy, có ghi là giả định.
 - [ ] Đưa bảng và nhận định vào báo cáo, slide.
 - [ ] Kiểm tra điều khoản của Foody trước khi công khai phần điểm đánh giá.
 
@@ -279,10 +279,10 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Xem lại lớp lưới trên **nền WeMap trực tuyến** với token thật (27/12/2026): lưới, thẻ ô, đổi nền đều chạy; đã sửa lỗi thẻ tìm địa chỉ WeMap che thẻ ô.
 - [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
-- [ ] Đo khoảng cách đường thẳng giữa hai điểm trên bản đồ.
+- [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
 - [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
 - [ ] Đủ luồng 4 bước Chọn – Khám phá – So sánh – Xác minh: phần chọn nhóm khách và ngân sách đã có nhưng nằm trong Studio; còn thiếu bước Xác minh (việc cần kiểm tra tại chỗ) và sự liền mạch giữa các bước.
-- [ ] Hiện địa chỉ của điểm A, B vừa chấm bằng `weGeoCoderProvider(...).reverse(...)` của WeMap, thay vì chỉ có tọa độ.
+- [x] Hiện địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse(...)` của WeMap; bản đồ nội bộ chỉ có tọa độ. Đã ghi vào `/privacy`. Mỗi lần đặt điểm tốn một lượt gọi WeMap.
 
 **Xong khi:** mỗi mục có ảnh chụp và dòng tương ứng trong `mapping-bao-cao.md` đã cập nhật.
 

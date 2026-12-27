@@ -242,7 +242,9 @@ def ui_profile(request: Request, api: Api, geo_code: str) -> Html:
     p = api.profile(geo_code)
     if not p:
         raise HTTPException(404, "Không tìm thấy địa bàn")
-    return templates.TemplateResponse(request, "partials/area_profile.html", {"p": p})
+    pilot = geo_code == ui.PILOT_WARD
+    ctx = {"p": p, "pilot": pilot, "demand": api.demand(geo_code) if pilot else None}
+    return templates.TemplateResponse(request, "partials/area_profile.html", ctx)
 
 
 @router.post("/ui/ranking", response_class=HTMLResponse)

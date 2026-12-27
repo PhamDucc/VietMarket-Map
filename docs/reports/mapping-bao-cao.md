@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, nạp dữ liệu mở Overture Maps và dân số 34 tỉnh, thêm đối chiếu trực tuyến quán cà phê, phiếu thực địa 30 quán, thêm lớp lưới 250 m Cầu Giấy trên bản đồ, đã thử với WeMap trực tuyến, thêm nhu cầu khách trong hồ sơ Cầu Giấy, địa chỉ và khoảng cách đường thẳng của điểm A, B; trước đó cùng ngày thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -39,7 +39,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 3.2 | Lớp khách hàng (khảo sát) | ⛔ không còn trong kế hoạch, dùng nguồn thứ cấp | — | — |
 | 3.2 | Lớp điểm bán và đối thủ | 🟡 có điểm OSM; chưa xác minh thực địa | `pipelines.run osm` | Số điểm theo loại |
 | 3.3 | 14 lớp bổ sung (sức mua, dòng người, mặt bằng…) | ⛔ | — | — |
-| 3.4 | Phân biệt nhu cầu – mong muốn – hành vi | 📝 dùng cho bảng hỏi tuần 3 | báo cáo | — |
+| 3.4 | Phân biệt nhu cầu – mong muốn – hành vi | 🟡 📝 hồ sơ Cầu Giấy hiện nhu cầu, mong muốn của ba nhóm khách (giả định, nguồn thứ cấp); nhóm viết phần hành vi | `area_profile.html`, `customer_personas.py`, `customer_balance.py`; báo cáo | Ảnh hồ sơ Cầu Giấy |
 | 4.1 | Bố cục ba cột: lọc – bản đồ – hồ sơ; dưới 1100px bộ lọc thành tab "Lớp" | ✅ | `frontend/app/templates/map.html`, `static/css/app.css` | Ảnh toàn màn hình |
 | 4.1 | Tô màu theo số tuyệt đối hoặc tỷ lệ, không chung thang màu | ✅ | `INDICATORS` trong `frontend/app/ui.py`, `fillExpression` trong `map.js` | Ảnh hai cách tô |
 | 4.1 | Biểu đồ/bảng so sánh 2–5 khu vực | ✅ dạng bảng | `partials/ranking.html` | Ảnh bảng so sánh |
@@ -120,7 +120,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 4 | So sánh tối đa 5, cập nhật khi kéo trọng số | ✅ theo phường | `partials/ranking.html` | Ảnh chụp 4 |
 | 4 | WeStyleSelector, thêm lại layer | ✅ | `map.js` | — |
 | 5 | Marker kéo thả, `POST /api/v1/locations/analyze`, vòng 400/800 m, Popup `setDOMContent` | 🟡 Marker kéo thả ✅; `locations/analyze` có API, chưa vẽ vòng 400/800 m và Popup trên bản đồ | `map.js` (mục phân tích vị trí), `partials/site_panel.html` | Ảnh chụp 5 |
-| 5 | Reverse geocoding địa chỉ | ❌ (SDK 0.0.4 không thấy hàm `reverseGeocode`) | — | — |
+| 5 | Reverse geocoding địa chỉ | ✅ địa chỉ gần điểm A, B qua `weGeoCoderProvider(...).reverse`; thử với WeMap thật 27/12 | `map.js` (`showAddress`) | Ảnh tab Vị trí có địa chỉ và khoảng cách A–B |
 | 6 | WeRouting chỉ đường đi bộ từ điểm hút khách | 🟡 đi bộ, xe máy chạy trên mạng OSM nội bộ vì khóa WeMap hiện chỉ có tuyến ô tô; điểm đi do người dùng chấm, chưa có danh sách 3 điểm hút khách gần nhất | `/ui/route`, `partials/route.html`, `map.js` | Ảnh chụp 6 |
 | 7 | Gom cụm điểm, click cụm để phóng to | ❌ | — | — |
 | 8 | Kiểm chứng bằng cửa hàng chuỗi (top 20% ô) | ❌ 📝 | — | Kết quả [x]% |

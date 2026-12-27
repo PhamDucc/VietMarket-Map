@@ -99,6 +99,9 @@ def confidence_tone(label: str) -> str:
     return {"cao": "ok", "thấp": "bad"}.get(label, "warn")
 
 
+# Phường thí điểm: hồ sơ có thêm phần khách hàng cần gì, muốn gì
+PILOT_WARD = "00166"
+
 # Ngày của bản chính sách đang hiện. Lưu kèm tài khoản lúc đăng ký để biết người dùng đã đồng ý với bản nào
 POLICY_VERSION = "2026-12-27"
 ISSUES_URL = "https://github.com/PhamDucc/VietMarket-Map/issues"

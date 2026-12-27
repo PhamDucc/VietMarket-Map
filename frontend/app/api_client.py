@@ -176,6 +176,14 @@ class BackendClient:
         r.raise_for_status()
         return dict(r.json())
 
+    def demand(self, geo_code: str) -> dict[str, Any] | None:
+        """Nhu cầu, mong muốn và nhận định của một phường. None nếu máy chủ chưa có dữ liệu cà phê."""
+        try:
+            r = self._send("GET", f"/coffee/{geo_code}")
+        except BackendError:
+            return None
+        return dict(r.json()) if r.is_success else None
+
     def rank(self, weights: dict[str, float]) -> dict[str, Any]:
         return dict(self._json("POST", "/scoring/rank", json={"weights": weights}))
 
