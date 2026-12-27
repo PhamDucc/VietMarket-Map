@@ -111,7 +111,8 @@ def check(archive: Path, origin: str, channel: str | None) -> None:
               '/api/v1/companies/references/coverage')).json()).summary""")
             assert actual["positions"] > 0
             rendered = """n=> window.realMap?.getLayer('company-points') &&
-              realMap.queryRenderedFeatures({layers:['company-points']}).length===n"""
+              realMap.getSource('company-points').serialize().data.features.length===n &&
+              realMap.queryRenderedFeatures({layers:['company-clusters']}).length>0"""
             page.wait_for_function(rendered, arg=actual["positions"])
             assert len(styles) == 1
             # Trigger an immediate redraw before the replacement style can arrive.

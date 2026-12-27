@@ -73,6 +73,25 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
 #firms td:nth-child(3), #firms td:nth-child(7), #queue td:nth-child(2) { min-width: 220px; }
 #firms td:nth-child(4) { min-width: 150px; }
 
+/* Mục gập: mũi tên cho biết bấm được */
+main summary { position: relative; padding: var(--s1) 0 var(--s1) 18px; font-weight: 500; color: var(--accent); }
+main summary::before { content: ""; position: absolute; left: 3px; top: calc(var(--s1) + .5em); width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+main details[open] > summary::before { transform: rotate(45deg); }
+main summary:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.jump { display: flex; flex-wrap: wrap; gap: 0 var(--s4); font-size: 13px; }
+.jump a { padding: var(--s1) 0; }
+.jump ~ article, .jump ~ * article, #coffee-detail { scroll-margin-top: calc(var(--topbar) + var(--s2)); }
+
+#prices td:last-child { white-space: nowrap; }
+#cg-svg { display: block; width: 100%; background: var(--bg); }
+#cg-study > .flex { justify-content: flex-start; align-items: end; margin-top: var(--s3); }
+#cg-study > .flex .btn { min-height: var(--control); }
+#cg-state { margin: var(--s3) 0 var(--s2); font-size: 13px; color: var(--muted); }
+#cg-study :is(#cg-detail, #cg-check, #cg-stability, #cg-near) { max-width: 76ch; font-size: 13px; }
+#cg-near { padding-left: 20px; }
+#cg-message { font-size: 12px; color: var(--muted); }
+
 #signals { margin-top: var(--s4); }
 #signals strong { font-size: 32px; font-weight: 500; letter-spacing: -0.02em; margin-right: var(--s2); }
 #signals span { color: var(--muted); font-size: 13px; }
@@ -82,11 +101,16 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
 #orders .flex { justify-content: flex-start; margin-top: var(--s3); }
 .point { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; align-items: end; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .point .btn { min-height: var(--control); }
+.point-actions { display: flex; gap: var(--s2); }
+.site-map { scroll-margin: calc(var(--topbar) + var(--s4)); height: 400px; margin-top: var(--s3); border: 1px solid var(--line); }
+.site-map .site-pin { cursor: grab; }
 #addSite { margin-top: var(--s3); }
 .actions.wide { margin: var(--s4) 0; }
 #radius { width: 110px; }
 #price { width: 150px; }
-#picked .btn { margin-left: var(--s2); }
+#picked .btn, #picked a { margin-left: var(--s2); }
+#picked a { font-size: 12px; }
+.on-map { text-decoration: none; }
 #picked td:first-child { white-space: nowrap; }
 #watch p { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 #watch { margin-top: var(--s3); }
@@ -116,9 +140,20 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
   .bar { grid-template-columns: 124px minmax(0, 1fr) 48px; min-height: 40px; }
   .point { grid-template-columns: 1fr 1fr; }
   .point label:first-child { grid-column: 1 / -1; }
-  .point .btn { justify-self: start; }
+  .point-actions { grid-column: 1 / -1; }
+  .site-map { height: 300px; }
   .flex input[type="search"].input, article .flex > .input, .flex form, .flex form .input { width: 100%; }
   td .btn { min-height: 32px; }
+  .jump a { padding: 10px 0; }
+  main summary { padding: 10px 0 10px 18px; }
+  main summary::before { top: calc(10px + .5em); }
+  #cg-study > .flex { display: grid; grid-template-columns: 1fr 1fr; }
+  #cg-study > .flex .input { width: 100%; }
+  #cg-saved { grid-column: 1 / -1; order: 1; }
+  :is(#price-groups, #prices) table { min-width: 500px; }
+  :is(#price-groups, #prices) :is(td, th):first-child { position: sticky; left: 0; min-width: 104px; background: var(--surface); }
+  :is(#price-groups, #prices) th:first-child { z-index: 2; }
+  #menu > .flex label, #price { width: 100%; }
 }
 
 #industry, .rail #market-source { min-width: 0; max-width: min(100%, 20rem); }

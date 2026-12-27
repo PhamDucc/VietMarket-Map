@@ -369,7 +369,7 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .local-toolbar button { min-width: 34px; min-height: 34px; padding: 0 10px; background: none; border: 0; font-size: 13px; }
 .local-toolbar button + button { border-top: 1px solid var(--line); }
 .local-toolbar button:hover { background: var(--selected); }
-.local-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); padding: 6px var(--s3); background: var(--surface); border-top: 1px solid var(--line); font-size: 12px; }
+.local-caption { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); padding: 6px var(--s3); background: var(--surface); border-top: 1px solid var(--line); font-size: 12px; }
 .local-caption strong { font-weight: 500; }
 .local-caption span { color: var(--muted); }
 .stage:has(#local-map) .legend { bottom: 44px; }
@@ -389,6 +389,13 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 #local-dots circle.shared, #local-dots circle.sample { r: var(--shared, 300px); }
 #local-dots circle.sample { stroke: #93355f; stroke-width: 1.5; }
 #local-dots circle.ref { r: calc(var(--pin, 200px) * .75); opacity: var(--ref, .3); stroke: none; }
+#local-dots circle.grouped { visibility: hidden; }
+#local-clusters > g > g > g { transform: scale(var(--unit, 1)); }
+#local-clusters circle { cursor: pointer; stroke: #fff; stroke-width: 1.5; }
+#local-clusters circle:hover { stroke: var(--ink); stroke-width: 2.5; }
+#local-clusters text { fill: #fff; font: 600 11px var(--sans); text-anchor: middle; pointer-events: none; }
+#local-clusters-company circle { fill: #fff; stroke: #126653; stroke-width: 2; }
+#local-clusters-company text { fill: #126653; }
 #local-dots circle:hover { opacity: 1; stroke: var(--ink); stroke-width: 2; }
 #local-popup { position: absolute; z-index: 5; right: var(--s3); top: var(--s3); width: min(340px, calc(100% - 24px)); max-height: 50%; overflow: auto; overflow-wrap: anywhere; padding: var(--s3); font-size: 12px; background: var(--surface); border: 1px solid #b9c4bc; border-radius: var(--radius); }
 #local-popup > button { position: sticky; top: 0; }

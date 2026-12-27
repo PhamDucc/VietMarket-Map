@@ -161,7 +161,7 @@ def test_index_uses_meta_from_backend(client):
 
 
 def test_two_pages_share_navigation_and_styles(client):
-    """Hai trang dùng chung thanh điều hướng, token; Studio không nạp HTMX hay SDK WeMap."""
+    """Hai trang dùng chung thanh điều hướng, token; Studio không nạp HTMX, và không có khóa thì không nhắc tới SDK WeMap."""
     index, studio = client.get("/").text, client.get("/studio").text
     for html in (index, studio):
         assert 'class="topbar"' in html and "css/app.css" in html
@@ -169,6 +169,21 @@ def test_two_pages_share_navigation_and_styles(client):
     assert '<a href="/" aria-current="page">' in index
     assert '<a href="/studio" aria-current="page">' in studio
     assert "htmx" not in studio and "wemap-gl" not in studio
+
+
+def test_studio_site_map_follows_the_wemap_key(client, monkeypatch):
+    page = client.get("/studio").text
+    assert '"mode": "none"' in page and "Chưa có khóa WeMap" in page
+    opts = Settings(_env_file=None, wemap_access_token="online-test-only")
+    app.dependency_overrides[get_settings] = lambda: opts
+    r = client.get("/studio")
+    assert '"mode": "online"' in r.text and "online-test-only" in r.text and "sha384-" in r.text
+    assert "no-store" in r.headers["cache-control"]
+    assert '<script src="https://unpkg.com/wemap' not in r.text  # chỉ nạp khi mở tab Mặt bằng
+    monkeypatch.setattr("app.routes.offline_ready", lambda: True)
+    opts = Settings(_env_file=None, wemap_access_token="online-test-only", offline_sdk=True)
+    page = client.get("/studio").text
+    assert '"mode": "offline"' in page and "online-test-only" not in page and "unpkg.com/wemap" not in page
 
 
 def test_index_when_backend_down_still_renders(down):
@@ -308,6 +323,18 @@ def test_recommendations_partial(sites):
     assert calls == [("/market/recommendations", {"ward": "00166", "category": "food", "radius_m": 800})]
     assert 'data-lng="105.8"' in html and "65,4" in html and "13.799 người" in html
     assert "cùng hạng đầu" in html and "&lt;b&gt;Phố X" in html
+
+
+def test_recommendations_can_be_compared_in_studio(sites):
+    """Từ hai điểm trở lên mới có liên kết so sánh; tên đường từ dữ liệu mở phải được mã hóa."""
+    c, _, replies = sites
+    assert "/studio#sites" not in c.post("/ui/recommendations", data={"ward": "00166"}).text
+    one = RECS["results"][0]
+    replies["/market/recommendations"] = (200, {**RECS, "results": [one, {**one, "rank": 2, "lng": 105.9}]})
+    html = c.post("/ui/recommendations", data={"ward": "00166", "category": "food"}).text
+    link = html.split('href="/studio#')[1].split('"')[0]
+    assert link.startswith("sites&amp;category=food&amp;site=105.8%2C") and link.count("&amp;site=") == 2
+    assert "%3Cb%3E" in link and "<b>" not in link
 
 
 def test_site_forms_need_input_before_calling_backend(sites):

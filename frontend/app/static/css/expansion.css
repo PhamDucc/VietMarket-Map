@@ -2,7 +2,7 @@
 #market-filters label { font-size: 12px; color: var(--muted); min-width: 0; }
 #market-filters .input { display: block; color: var(--ink); font-size: 14px; margin-top: 4px; width: 100%; }
 #market-panel[open] { padding-bottom: 16px; }
-#market-panel .market-key { background: #6739a0; }
+#market-panel .market-key { background: #663798; }
 #market-link { margin-top: 10px; }
 .app:has(#market-enabled:checked) #local-count::before { content: "Danh bạ gốc · "; }
 #market-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -15,7 +15,7 @@
 #market-detail p { margin-top: 6px; }
 #market-detail strong { font-size: 15px; }
 #market-detail div + div { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
-#expansion > h2 { font-size: 22px; margin-bottom: 5px; }
+#expansion > h2 { font-size: 20px; }
 .studio:has(#expansion:not([hidden])) .status-line { display: none; }
 #expansion { padding-top: 24px; }
 #expansion #market-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -25,25 +25,42 @@
 #market-results td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 #market-results td:first-child { min-width: 220px; max-width: 340px; }
 #market-results td:last-child { min-width: 112px; }
-#market-results summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+#market-results summary { padding-top: 0; padding-bottom: 0; }
 #market-results details > div { padding: 8px 0; font-size: 12px; }
 #market-results small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
 #market-status { font-size: 13px; margin: 12px 0; }
 #market-sources { font-size: 13px; line-height: 1.7; padding-left: 20px; }
-#expansion details { margin: 12px 0; }
-#expansion td details { margin: 0; }
-#coverage-card { border-left: 3px solid var(--accent); padding: 16px 20px 6px; background: #f4f8f6; }
-#coverage-card .ledger { margin: 10px 0; }
-#coverage-card .flex { flex-wrap: wrap; gap: 10px; }
-#coverage-note { line-height: 1.55; margin-bottom: 10px; }
+#expansion article > details { margin: var(--s2) 0; }
+#coverage-actions { justify-content: flex-start; margin: var(--s3) 0; }
+#outlet-board > .flex { align-items: end; margin-top: var(--s3); }
+#outlet-board > .flex .btn { min-height: var(--control); }
 #market-pins .outlet-hot { background:#852a15; color:white; box-shadow:0 0 9px 4px #fb552eaa,0 0 16px var(--spread) #ffb11f47; }
-#outlet-board summary { cursor:pointer; font-weight:600; }
 #outlet-board select { max-width:100%; }
-#coverage-wards summary { cursor: pointer; font-weight: 600; }
 #coverage-wards .scroll { max-height: 290px; margin-top: 12px; }
 #coverage-wards td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 #coverage-wards td:nth-child(3) { color: var(--accent); font-weight: 600; }
 #coverage-wards .btn { white-space: nowrap; }
-@media(max-width:650px) { #coverage-card { padding: 12px; } }
 .studio:has(#expansion:not([hidden])) .rail :is(.field,.export) { display: none; }
-@media(max-width:650px) { #expansion #market-filters { grid-template-columns: 1fr 1fr; } }
+@media(max-width:600px) {
+  #expansion { padding-top: var(--s4); }
+  #expansion #market-filters { grid-template-columns: 1fr 1fr; }
+  #outlet-board > .flex > * { flex: 1 1 140px; }
+  /* Mỗi bản ghi thành một khối đọc dọc, không phải cuộn ngang */
+  #market-results table { min-width: 0; }
+  #market-results :is(table, tbody) { display: block; }
+  #market-results thead { display: none; }
+  #market-results tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+  #market-results td, #market-results td:is(:first-child, :last-child) { min-width: 0; max-width: none; padding: 0; border: 0; text-align: left; }
+  #market-results tbody tr:hover td { background: none; }
+  #market-results td:first-child { grid-column: 1 / -1; }
+  #market-results td:nth-child(4)::before { content: "Tin cậy "; color: var(--muted); }
+  #market-results td:nth-child(5) { grid-column: 2; grid-row: 2 / span 3; align-self: center; }
+  #market-results td:nth-child(n + 2):nth-child(-n + 4) { grid-column: 1; }
+  #market-results summary { padding: 6px 0 2px 18px; }
+  #market-results summary::before { top: calc(6px + .5em); }
+  /* Bảng nhiều cột: giữ cột tên khi cuộn ngang */
+  #outlet-board td:nth-child(2), #outlet-board th:nth-child(2), :is(#alley-card, #coverage-wards) :is(td, th):first-child { position: sticky; left: 0; min-width: 130px; background: var(--surface); }
+  #outlet-board th:nth-child(2), :is(#alley-card, #coverage-wards) th:first-child { z-index: 2; }
+  :is(#outlet-board, #alley-card, #coverage-wards) table { min-width: 560px; }
+  #coverage-wards .btn { white-space: normal; }
+}

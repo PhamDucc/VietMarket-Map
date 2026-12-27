@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="{{ asset('css/coffee.css') }}">
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}">
 <link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
+<script>window.STUDIO_MAP = {{ site_map | tojson }};</script>
 {% endblock %}
 
 {% block body %}
@@ -135,7 +136,8 @@
           <article>
             <div class="flex">
               <h2>So sánh địa bàn đã chọn</h2>
-              <button id="clear" class="btn small">Bỏ chọn</button>
+              <div class="actions"><a class="btn small" id="mapCompare" href="/" hidden>Xếp hạng trên bản đồ</a>
+                <button id="clear" class="btn small">Bỏ chọn</button></div>
             </div>
             <div id="picked"></div>
             <p class="note">
@@ -164,10 +166,17 @@
         </article>
       </section>
       <section id="demand" hidden>
+        <nav class="jump" aria-label="Các phần trong Nhu cầu và giá">
+          <a href="#coffee-root">Xếp hạng phường</a>
+          <a href="#coffee-detail">Khách hàng</a>
+          <a href="#cg-study">Lưới Cầu Giấy</a>
+          <a href="#ward-index">Chỉ số nhu cầu</a>
+          <a href="#menu">Giá đồ uống</a>
+        </nav>
         {% include "partials/coffee.html" %}
         {% include "partials/cells.html" %}
         <div class="split">
-          <article>
+          <article id="ward-index">
             <h2>Chỉ số nhu cầu theo địa bàn</h2>
             <label>Địa bàn<select class="input" id="ward"></select></label>
             <div id="signals"></div><div id="insight" aria-live="polite"></div>
@@ -227,7 +236,9 @@
             </select>
           </div>
           {% if not can(viewer, "site_compare") %}<p class="caution">So sánh mặt bằng có trong <a href="/pricing?feature=site_compare">gói Pro</a>.</p>{% endif %}
-          <p>Đánh giá 2–8 địa điểm tại Hà Nội theo cùng bán kính. Hai tọa độ ban đầu là ví dụ.</p>
+          <p>Đánh giá 2–8 địa điểm tại Hà Nội theo cùng bán kính. <span id="site-example">Hai tọa độ ban đầu là ví dụ.</span></p>
+          <div id="site-map" class="site-map" role="region" aria-label="Bản đồ chọn mặt bằng" hidden></div>
+          <p class="note" id="site-map-note" role="status">{% if site_map.mode == "none" %}Chưa có khóa WeMap nên không chọn được trên bản đồ. Nhập tọa độ ở dưới.{% endif %}</p>
           <form id="compare">
             <div id="points"></div>
             <button class="btn" type="button" id="addSite">Thêm mặt bằng</button>
@@ -341,7 +352,7 @@
           </p>
         </article>
       </section>
-    <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Phân tích dùng dữ liệu nội bộ, không gọi WeMap.</footer>
+    <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Số liệu phân tích lấy từ dữ liệu nội bộ{% if site_map.mode == "online" %}; WeMap chỉ vẽ nền bản đồ ở tab Mặt bằng{% endif %}.</footer>
     {% include "partials/footer.html" %}
   </main>
 </div>

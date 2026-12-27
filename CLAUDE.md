@@ -73,6 +73,8 @@ Schema (migration 0001–0016; 0016 là `users.policy_version`; 0015 là `projec
 
 **Vercel:** biến `VERCEL` đổi cách nối database (`session.py`), bắt buộc khóa nội bộ (`core/internal_key.py`) và cho tải tệp từ kho riêng tư. Mã đọc tệp trong `data/` lúc chạy phải đi qua `ready()` của `core/datafiles.py` và có tên trong `pipelines/publish_data.py`. Không thêm `rasterio` vào mã của `app/`. Dữ liệu CDN được giữ khai ở `PUBLIC_DATA` trong `routes.py`: không thêm đường dẫn có kiểm tra gói. Hướng dẫn: [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
+**WeMap trong Studio:** chỉ tab Mặt bằng, `openSiteMap()` trong `studio.js` nạp SDK khi mở tab; cấu hình ở `window.STUDIO_MAP`. Ô nhập giữ dữ liệu, bản đồ vẽ theo ô nhập (`syncSites`).
+
 **Chính sách:** `/terms`, `/privacy`, `/refund` ở `policies.py` và `templates/policies/`; đổi nội dung thì đổi `ui.POLICY_VERSION`. Lưu thêm dữ liệu cá nhân, gọi thêm bên thứ ba hoặc đổi thời hạn lưu thì phải sửa `/privacy` cùng lúc. Bảng mới gắn với người dùng cần `ON DELETE CASCADE` để xóa tài khoản xóa hết. Chân trang (`partials/footer.html`) nằm trong `base.html`; trang bản đồ và Studio tự đặt chỗ riêng.
 
 **Dự án đã lưu:** `projects.content` là JSON có `kind` (`map` | `sites` | `grid`), cấu trúc ở `schemas/project.py`; chỉ lưu lựa chọn, không lưu kết quả tính. Thêm lựa chọn mới ở tab Vị trí thì thêm trường (có giá trị mặc định) vào `MapPlan` và `PROJECT_FIELDS` trong `map.js`. Mở bằng `/?project=<id>` hoặc `/studio?project=<id>`.
@@ -84,7 +86,7 @@ Có ba loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo 
 - **Chia lớp (backend):** endpoint chỉ nhận/trả dữ liệu và gọi `services/`; mã mới đặt SQL trong `repositories/`. Một số endpoint và service cũ còn gọi SQL hoặc khai báo Pydantic trực tiếp: giữ nguyên, không tách lại nếu không được yêu cầu.
 - **Frontend chỉ hiển thị:** mọi số liệu lấy qua `api_client.py`. Cần thêm dữ liệu cho giao diện thì thêm/mở rộng endpoint ở backend (kèm schema), không chép hằng số nghiệp vụ sang frontend. Thêm endpoint mới thì thêm hàm tương ứng trong `BackendClient` (dịch vụ phân tích dùng chung `analyze()`) và backend giả trong `frontend/tests/unit/test_routes.py`; nếu trình duyệt gọi thẳng thì thêm vào danh sách proxy.
 - **Giao diện:** Python + Jinja2 + HTMX. Không thêm framework JS, không thêm file JS ngoài 5 tệp hiện có. `map.js` chỉ lo bản đồ, không chứa nghiệp vụ (không tính điểm, không đếm). Cập nhật tại chỗ dùng HTMX + `partials/`.
-- **WeMap GL JS** (`wemap-gl-js@0.0.4`, API kiểu Mapbox GL, biến toàn cục `wemapgl`) và **HTMX** (`2.0.4`) nạp từ unpkg với phiên bản cố định + SRI trong `base.html` (HTMX, CSS của WeMap) và `map.html` (script WeMap, chỉ khi có token). Đổi phiên bản thì tính lại hash SRI.
+- **WeMap GL JS** (`wemap-gl-js@0.0.4`, API kiểu Mapbox GL, biến toàn cục `wemapgl`) và **HTMX** (`2.0.4`) nạp từ unpkg với phiên bản cố định + SRI trong `base.html` và `map.html` (WeMap chỉ khi có token). Phiên bản và hash SRI của WeMap ở `ui.WEMAP_SDK`, `ui.WEMAP_SRI`; đổi phiên bản thì tính lại hash.
 - **Bản đồ:** source/layer thêm trong `ensureLayers()` hoặc `ensureSiteLayers()` sau sự kiện `style.load` (để còn sau khi đổi nền bằng ô chọn `#wemap-style`). Popup dùng `setDOMContent`, không dùng `setHTML` (tên quán từ dữ liệu mở). Tọa độ luôn `[kinh độ, vĩ độ]`.
 - **Schema chỉ đổi qua migration mới** trong `backend/alembic/versions/` (viết tay, `op.execute` từng câu; có `downgrade`). Không dùng autogenerate, không sửa migration đã có.
 - **Đo khoảng cách/diện tích bằng `::geography`** để ra mét. Có chỉ mục GIST trên mọi cột `geom`.

@@ -46,17 +46,18 @@ Phải chạy Alembic trước rồi mới chép dữ liệu. Chép cả bảng 
 Backend chỉ tải tệp khi có yêu cầu cần tới, nên lần mở đầu không phải chờ tất cả.
 
 ```powershell
-docker compose exec backend python -m pipelines.publish_data
+docker compose exec backend python -m pipelines.publish_data --cong-khai
 ```
 
-Lệnh tạo `data/deploy/<phiên bản>/`, khoảng 40 MB, không gửi gì ra ngoài. Chủ repo tạo kho và đưa cho bạn `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`. Cài [Vercel CLI](https://vercel.com/docs/cli) rồi tải lên:
+Lệnh tạo `data/deploy/<phiên bản>/`, khoảng 33 MB, không gửi gì ra ngoài. `--cong-khai` bỏ danh bạ công ty và các lớp giá thuê, giá bán (nguồn chỉ cho dùng nội bộ, phi thương mại hoặc chưa rõ quyền). Không có tham số này thì gói đủ như trên máy, khoảng 40 MB. Chủ repo tạo kho và đưa cho bạn `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`. Cài [Vercel CLI](https://vercel.com/docs/cli) (`npm.cmd install -g vercel`) rồi tải lên. Ghi đúng phiên bản cần tải: trong `data/deploy` có thể còn gói khác chứa danh bạ.
 
 ```powershell
 $env:BLOB_TOKEN = Read-Host "Dán BLOB_READ_WRITE_TOKEN"
-cd data/deploy
-Get-ChildItem -Recurse -File | ForEach-Object {
-  $name = (Resolve-Path -Relative $_.FullName).Substring(2).Replace('\', '/')
-  vercel blob put $_.FullName --access private --pathname $name --rw-token $env:BLOB_TOKEN
+$ban = "<phiên bản>"
+$goc = (Resolve-Path "data/deploy/$ban").Path
+Get-ChildItem $goc -Recurse -File | ForEach-Object {
+  $ten = $ban + $_.FullName.Substring($goc.Length).Replace('\', '/')
+  vercel.cmd blob put $_.FullName --access private --pathname $ten --force --rw-token $env:BLOB_TOKEN
 }
 ```
 
@@ -108,6 +109,8 @@ Bản xem thử (Preview) nên dùng một nhánh Neon riêng, không ghi vào d
 
 ## Bỏ danh bạ công ty
 
-Thêm vào lệnh `pg_dump`: `--exclude-table=companies --exclude-table=company_locations --exclude-table=location_reviews --exclude-table=address_candidates --exclude-table=company_map_evidence --exclude-table=company_map_extension --exclude-table=company_guides --exclude-table=company_references`, và không tải `company_coverage.sqlite.gz` cùng `lane_audit.csv.gz`. Lớp thị trường mở rộng và điểm gộp cũng có dữ liệu danh bạ; bỏ hẳn hai lớp này cần sửa giao diện, **chưa làm**.
+Thêm vào lệnh `pg_dump`: `--exclude-table=companies --exclude-table=company_locations --exclude-table=location_reviews --exclude-table=address_candidates --exclude-table=company_map_evidence --exclude-table=company_map_extension --exclude-table=company_guides --exclude-table=company_references`, và tạo gói tệp bằng `--cong-khai`. Lớp danh bạ và lớp giá tự ẩn; lớp thị trường mở rộng và điểm gộp vẫn có, chỉ gồm điểm từ OpenStreetMap và Overture. Đã thử trên máy với mã `main` ngày 27/12/2026.
+
+**Đưa danh bạ lên sau** (khi trưởng nhóm đồng ý): chép tám bảng trên bằng `pg_dump --data-only` với `-t` cho từng bảng, tạo gói không có `--cong-khai`, tải lên, đổi `DATA_STORE_URL` rồi triển khai lại. Gói đủ có cả lớp giá thuê, giá bán nên phải xem lại giấy phép trước.
 
 **Nguồn:** [FastAPI trên Vercel](https://vercel.com/docs/frameworks/backend/fastapi), [Vercel Blob riêng tư](https://vercel.com/docs/vercel-blob/private-storage), [giá và hạn mức Blob](https://vercel.com/docs/vercel-blob/usage-and-pricing), [bộ nhớ đệm CDN](https://vercel.com/docs/caching/cdn-cache), [pooler của Neon](https://neon.com/docs/connect/connection-pooling), [phần mở rộng của Neon](https://neon.com/docs/extensions/pg-extensions). Đọc ngày 27/12/2026.

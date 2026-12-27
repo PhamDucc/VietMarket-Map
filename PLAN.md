@@ -136,7 +136,8 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 - [x] Tab Vị trí: có trạng thái chưa tính, đang tính, kết quả cũ khi đổi lựa chọn.
 - [x] Studio: cột công cụ bên trái, bỏ thẻ số liệu, phạm vi báo cáo ghi cạnh nút tải.
 - [x] Dưới 1100px bộ lọc thành tab "Lớp", bản đồ luôn hiện; kiểm tra ở 1440, 1280, 768, 390px.
-- [ ] Gom cụm điểm (xem 4.7) và bản đồ WeMap trong Studio.
+- [x] Bản đồ WeMap trong Studio, tab Mặt bằng.
+- [x] Gom cụm điểm (xem 4.7).
 
 ---
 
@@ -281,7 +282,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Ghi chú S vẫn dùng bán kính đường thẳng vì giới hạn API.
 
 ### 4.7 Gom cụm điểm (Đức)
-- [ ] Source `cluster: true, clusterMaxZoom: 14, clusterRadius: 40`; layer cụm (`step` theo `point_count`), layer số lượng, layer điểm lẻ theo `category`.
+- [x] Source `cluster: true, clusterMaxZoom: 14, clusterRadius: 40`; layer cụm (`step` theo `point_count`), layer số lượng, layer điểm lẻ theo `category`.
 - [ ] Click cụm → `getClusterExpansionZoom` rồi phóng tới; thêm lại sau đổi style.
 
 ### 4.8 Kiểm chứng bằng cửa hàng chuỗi (Đăng: dữ liệu, Ánh: tính toán) ⭐

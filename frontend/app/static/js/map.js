@@ -256,13 +256,15 @@
         layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 3 } });
     }
     if (!map.getSource("pois")) {
-      map.addSource("pois", { type: "geojson", data: EMPTY });
-      map.addLayer({ id: "pois-circle", type: "circle", source: "pois",
+      map.addSource("pois", { type: "geojson", data: EMPTY, ...window.mapClusters.source });
+      map.addLayer({ id: "pois-circle", type: "circle", source: "pois", filter: ["!", ["has", "point_count"]],
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 12, 2.6, 15, 6],
           "circle-color": ["match", ["get", "category"], ...CATS.flatMap((c) => [c.id, c.color]), "#64748B"],
           "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0, 13, 1], "circle-stroke-color": "#FFFFFF",
         } });
+      window.mapClusters.add(map, "pois", "pois", { "circle-color": poiColour(),
+        "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 }, "#FFFFFF");
     }
     if (!map.getSource("draw")) {
       map.addSource("draw", { type: "geojson", data: EMPTY });
@@ -389,6 +391,8 @@
       setPoint("a", [c.x, c.y]);
       closeCell();
     });
+    const link = add("a", "Xem ô trong Phân tích");
+    link.href = "/studio#demand&" + new URLSearchParams({ cell: c.id });
     return box;
   }
 
@@ -456,14 +460,20 @@
     updateGrid(zoomTo);
   }
 
+  // Cụm chỉ gồm một nhóm thì mang màu nhóm đó, gồm nhiều nhóm thì xám
+  const poiGroup = () => state.visibleCats.length === 1 && CATS.find((c) => c.id === state.visibleCats[0]);
+  const poiColour = () => poiGroup()?.color || "#4A5A55";
+
   function updatePois() {
-    if (state.local) state.local.pois(state.pois || EMPTY, state.visibleCats, CATS);
+    // Lọc trước khi đưa vào bản đồ: bộ lọc của lớp không đổi được số trong cụm
+    const pois = { type: "FeatureCollection",
+      features: (state.pois || EMPTY).features.filter((f) => state.visibleCats.includes(f.properties.category)) };
+    if (state.local) state.local.pois(pois, CATS, poiColour());
     const map = state.map;
     if (!state.ready) return;
     const src = map.getSource("pois");
-    if (src) src.setData(state.pois || EMPTY);
-    if (map.getLayer("pois-circle"))
-      map.setFilter("pois-circle", ["in", ["get", "category"], ["literal", state.visibleCats]]);
+    if (src) src.setData(pois);
+    if (map.getLayer("pois-clusters")) map.setPaintProperty("pois-clusters", "circle-color", poiColour());
   }
 
   function updateDraw() {
@@ -645,6 +655,10 @@
     const p = state.points[which];
     $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
     if (which === "a") {
+      const link = $("#site-studio");
+      link.hidden = !p;
+      if (p) link.href = "/studio#sites&" + new URLSearchParams({
+        category: $('#site-recs-form [name="category"]').value, site: p + ",Cửa hàng A" });
       document.dispatchEvent(new CustomEvent("point-a",{detail:p}));
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
@@ -952,6 +966,62 @@
     $("#tab-site").checked = true;
   }
 
+  function compareAreas(codes) {
+    $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
+    addPins(codes);
+    $("#tab-rank").checked = true;
+    $(".panel.right").scrollTop = 0;
+    htmx.trigger("#rank-form", "input");
+  }
+
+  /** Liên kết từ trang Phân tích: /#ward=…, #compare=mã,mã, #a=lng,lat, #cell=…, #firm=…&at=lng,lat.
+      Lựa chọn nằm sau dấu # nên không gửi lên máy chủ. */
+  function readLink() {
+    const q = new URLSearchParams(location.hash.slice(1));
+    const spot = (key) => {
+      const at = (q.get(key) || "").split(",").map(Number);
+      return at.length === 2 && at[0] >= 104 && at[0] <= 107 && at[1] >= 20 && at[1] <= 22 ? at : null;
+    };
+    const codes = (key) => (q.get(key) || "").split(",").filter((c) => /^[\w-]{1,20}$/.test(c));
+    return { ward: codes("ward")[0], compare: codes("compare"), a: spot("a"), at: spot("at"),
+      cell: q.get("cell"), firm: q.get("firm")?.slice(0, 100) };
+  }
+
+  function focusOn(at) {
+    state.fitted = true;
+    if (state.local) state.local.focusPoint(at[0], at[1], true);
+    else state.map?.jumpTo({ center: at, zoom: 16 });
+  }
+
+  /** Mở nhóm lớp chứa phần tử; màn hình nhỏ thì chuyển sang tab Lớp. */
+  function showLayers(el) {
+    const group = el.closest("details");
+    group.open = true;
+    $("#tab-layers").checked = true;
+    group.scrollIntoView();
+  }
+
+  async function openLink(link) {
+    if (link.compare.length > 1) return;  // đã điền trước lượt xếp hạng đầu tiên
+    if (link.ward && state.areas?.features.some((f) => f.properties.geo_code === link.ward)) {
+      selectArea(link.ward, { fly: true });
+      state.fitted = true;
+    } else if (link.a) {
+      $("#tab-site").checked = true;
+      setPoint("a", link.a);
+      focusOn(link.a);
+    } else if (link.cell) {
+      const box = $("#grid-enabled");
+      box.checked = true;
+      showLayers(box);
+      await loadGrid(true);
+      const c = state.grid?.cells.find((x) => x.id === link.cell);
+      if (!c) return;
+      state.map?.jumpTo({ center: [c.x, c.y], zoom: 14.5 });
+      pickCell(c.id);
+    } else if (link.firm && link.at) focusOn(link.at);
+  }
+
   function restoreViewport(vp) {
     if (!vp || !Array.isArray(vp.center) || vp.center.length !== 2) return false;
     const [lng, lat] = vp.center;
@@ -1146,6 +1216,7 @@
     if (leavingSdk) return;
     const target = new URL($("#local-map-link")?.href || "/?map=local", location.origin);
     target.searchParams.set("reason", reason);
+    target.hash = location.hash;
     leavingSdk = true;
     state.ready = false;
     clearTimeout(styleTimer);
@@ -1287,8 +1358,26 @@
     state.cellPopup.on("close", unpickCell);
     const cellAt = (point) => state.grid && map.getLayer("grid-fill")
       ? map.queryRenderedFeatures(point, { layers: ["grid-fill"] })[0]?.properties : null;
+    // Lớp vẽ sau nằm trên nên xét trước
+    const clusterAt = (point) => {
+      if (!state.ready) return null;
+      const company = window.mapClusters.at(map, point, "company");
+      if (company) return { source: "company-points", feature: company, label: "Doanh nghiệp", unit: " vị trí" };
+      const poi = window.mapClusters.at(map, point, "pois");
+      return poi && { source: "pois", feature: poi, label: poiGroup()?.label || "Điểm quan tâm", unit: " điểm" };
+    };
     map.on("mousemove", "areas-fill", (e) => {
       if (busy()) return;
+      const cluster = clusterAt(e.point);
+      if (cluster) {
+        map.getCanvas().style.cursor = "pointer";
+        const tip = document.createElement("div"), title = document.createElement("strong");
+        tip.className = "map-tip";
+        title.textContent = cluster.label;
+        tip.append(title, fmt(cluster.feature.properties.point_count) + cluster.unit + ". Bấm để phóng to.");
+        popup.setLngLat(e.lngLat).setDOMContent(tip).addTo(map);
+        return;
+      }
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
       const p = e.features?.[0]?.properties || {}, cell = cellAt(e.point);
@@ -1305,7 +1394,7 @@
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-      if (busy() || companyHit(e.point)) return;
+      if (busy() || clusterAt(e.point) || companyHit(e.point)) return;
       if (map.getLayer?.("research") && map.queryRenderedFeatures(e.point, {layers:["research"]}).length) return;
       const cell = cellAt(e.point);
       if (cell) { popup.remove(); pickCell(cell.id); return; }
@@ -1319,7 +1408,14 @@
         setPoint(which, [e.lngLat.lng, e.lngLat.lat]);
         return;
       }
-      if (!state.drawing) return;
+      if (!state.drawing) {
+        const cluster = clusterAt(e.point);
+        if (cluster) { popup.remove(); window.mapClusters.open(map, cluster.source, cluster.feature); }
+        // Bấm trúng cụm hay công ty thì không để WeGeocoder tra địa chỉ và bay đi chỗ khác.
+        // Hàm này chạy trước hàm của WeGeocoder; syncGeocoder() hiện lại ô tìm sau cú bấm.
+        if (state.geocoder && (cluster || companyHit(e.point))) { state.geocoder.hide(); syncGeocoder(); }
+        return;
+      }
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);
       updateDraw(); renderDrawButtons();
     });
@@ -1361,13 +1457,7 @@
         $(".panel.right").scrollTop = 0;
       }
       const compare = e.target.closest("[data-compare]");
-      if (compare) {
-        $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
-        addPins(compare.dataset.compare.split(","));
-        $("#tab-rank").checked = true;
-        $(".panel.right").scrollTop = 0;
-        htmx.trigger("#rank-form", "input");
-      }
+      if (compare) compareAreas(compare.dataset.compare.split(","));
     });
 
     // Nút có data-select-area (kết quả tìm kiếm, tên trong bảng xếp hạng) được HTMX chèn vào sau,
@@ -1474,15 +1564,27 @@
   initMap();
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
-  if (mode === "all") $("#company-city").click();
+  const link = project ? null : readLink();
+  if (link?.compare.length > 1) {
+    // Điền trước khi HTMX gửi lượt xếp hạng đầu, nếu không kết quả lượt đó xóa mất danh sách
+    addPins(link.compare);
+    $("#tab-rank").checked = true;
+  }
+  if (mode === "all" || link?.firm) $("#company-city").click();
+  if (link?.firm) {
+    // Bấm nút trên xóa ô tìm, nên điền mã hồ sơ sau; dữ liệu tải xong thì lọc theo ô này
+    $("#company-query").value = link.firm;
+    showLayers($("#company-layers"));
+  }
   window.setupResearch?.(state,selectArea);
   document.addEventListener("supply-reset",()=>{clearZones();state.markers.sites.forEach(s=>s.marker?.remove());state.markers.sites=[];updateSiteLayers();});
-  if (!mode && !project && !location.search.includes("layer=") && $("#company-layers[data-city-default]")) {
+  if (!mode && !project && !link?.firm && !location.search.includes("layer=") && $("#company-layers[data-city-default]")) {
     document.addEventListener("market-areas-ready",()=>window.defaultDirectory?.(),{once:true});
   }
   renderDrawButtons();
   loadData().then(() => {
     if (project) showProject(project);
+    else openLink(link);
     document.dispatchEvent(new Event("market-areas-ready"));
   });
 })();

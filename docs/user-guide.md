@@ -42,6 +42,8 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 
 - Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
   - **Bốn bước:** trang mở ở tab **Chọn**. Chọn nhóm khách và ngân sách một ly để xem khách cần gì (giả định), bao nhiêu món mẫu nằm trong ngân sách và phường nên xem trước. Bấm tên phường để mở **Hồ sơ**, bấm **So sánh 5 phường đầu** để sang **Xếp hạng**, rồi sang **Vị trí** để chọn điểm và lập danh sách xác minh. Thứ hạng ở tab Chọn theo từng nhóm khách, khác thứ hạng ở tab Xếp hạng.
+  - **Đi qua lại với Phân tích:** hồ sơ phường, bảng so sánh, cửa hàng A, danh sách gợi ý và thẻ ô lưới đều có liên kết mang lựa chọn sang Phân tích; các tab Phân tích cũng có liên kết mở đúng chỗ trên bản đồ.
+  - **Cụm điểm:** nhìn xa thì các điểm gần nhau gộp thành vòng tròn có số, bấm để phóng to. Cụm tô kín là điểm quan tâm, cụm nền trắng viền xanh là doanh nghiệp (bật ở nhóm **Doanh nghiệp**).
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
   - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 3 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**. Không có thanh nhu cầu trực tiếp vì nhóm không khảo sát khách hàng.
@@ -56,7 +58,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 Chọn **Nhóm ngành** ở cột trái (9 ngành OSM, mặc định `Cà phê`):
 
 1. **Tổng quan:** xem biểu đồ **Tám địa bàn cao nhất** (đổi thước đo giữa chỉ số nhu cầu, mật độ trên 10.000 dân, trên km², số đối thủ, dân số…), bấm vào từng dòng để thêm/bỏ khỏi bảng **So sánh địa bàn đã chọn**, hoặc tìm theo tên/mã 5 chữ số trong **Danh sách địa bàn**.
-2. **Mặt bằng:** nhập 2–8 tọa độ mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu cục bộ trên trình duyệt; dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
+2. **Mặt bằng:** bấm **Thêm mặt bằng** hoặc **Đặt trên bản đồ** rồi bấm lên bản đồ WeMap, kéo số để chỉnh; cũng có thể nhập tay. Chọn 2–8 mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu cục bộ trên trình duyệt; dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
 3. **Doanh nghiệp:** tra cứu hồ sơ danh bạ theo **Độ tin cậy của vị trí** và **Nguồn ngành nghề**; mục **Ưu tiên xác thực địa chỉ** mô phỏng 0–30 lượt ưu tiên ngõ nội thành mà không gọi WeMap.
 4. **Theo dõi:** chọn địa bàn ở Tổng quan, sang tab **Theo dõi** và bấm **Theo dõi địa bàn đã chọn** để ghi nhận thay đổi cục bộ trên trình duyệt (tự đối chiếu khi mở trang, bấm **Cập nhật dữ liệu** hoặc mỗi 5 phút lúc trang đang mở).
 

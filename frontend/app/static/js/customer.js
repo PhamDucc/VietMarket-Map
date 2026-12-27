@@ -247,6 +247,7 @@ window.customerResearch = (() => {
   function priceFit(){
     if(!detail)return;
     const cap=Number(id("budget").value);
+    id("cap").textContent=format(cap)+" đ một ly";
     const group=id("drink").value;
     const sample=detail.balance.prices.filter(p=>!group||p.group===group).sort((a,b)=>a.amount-b.amount);
     const matched=sample.filter(p=>p.amount<=cap);

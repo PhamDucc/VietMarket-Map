@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   {% endif %}
   {% if render_sdk %}
-  <link rel="stylesheet" href="{{ '/static/vendor/wemap-gl-js@0.0.4/wemap-gl.css' if offline_sdk else 'https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.css' }}"
-        integrity="sha384-W1ML+uebA2Rvudvq50HfdGyCybJ2qpSachcdPYlkBu2wnAkxG3wy4b30LTFAA4br" crossorigin="anonymous">
+  {% set sdk = wemap_sdk(offline_sdk) %}
+  <link rel="stylesheet" href="{{ sdk.css.url }}" integrity="{{ sdk.css.integrity }}" crossorigin="anonymous">
   {% endif %}
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   {% block vendor %}

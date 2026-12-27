@@ -15,7 +15,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
 import pytest
@@ -663,3 +663,231 @@ def test_market_filters_offer_only_real_sources_and_years(page: Page, live_serve
     expect(source).to_contain_text("Chỉ có: OpenStreetMap")
     expect(page.locator("#market-status")).to_contain_text("0 bản ghi")
     assert "layer=food" in asked[-1] and "source=osm" not in asked[-1]
+
+
+FAKE_SDK = """
+window.wemapgl = {
+  Map: class {
+    constructor(o) { window.fakeMap = this; this.on_ = {}; this.src = {}; this.box = document.getElementById(o.container); }
+    on(name, fn) { (this.on_[name] ||= []).push(fn); }
+    fire(name, ev) { (this.on_[name] || []).forEach((fn) => fn(ev)); }
+    addControl() {} addLayer() {} resize() {} fitBounds() {}
+    addSource(id, s) { this.src[id] = { data: s.data, setData(d) { this.data = d; } }; }
+    getSource(id) { return this.src[id]; }
+    getCanvas() { return this.box; }
+    remove() { window.fakeMap = null; this.box.replaceChildren(); }
+  },
+  NavigationControl: class {},
+  Marker: class {
+    constructor(o) { this.el = o.element; this.el.pin = this; this.on_ = {}; }
+    setLngLat(p) { this.at = Array.isArray(p) ? { lng: p[0], lat: p[1] } : p; return this; }
+    getLngLat() { return this.at; }
+    getElement() { return this.el; }
+    addTo(m) { m.box.append(this.el); return this; }
+    on(name, fn) { this.on_[name] = fn; }
+    remove() { this.el.remove(); }
+  },
+};
+"""
+
+
+def test_studio_sites_are_picked_on_the_map(page: Page, live_server: str) -> None:
+    """SDK giả: kiểm tra ô nhập và bản đồ luôn khớp nhau. Nền WeMap thật phải thử tay."""
+    page.add_init_script(FAKE_SDK)
+    page.goto(live_server + "/studio")
+    page.evaluate("Object.assign(STUDIO_MAP, { mode: 'online', token: 'x' })")
+    assert page.evaluate("window.fakeMap === undefined")
+    page.click('[data-tab="sites"]')
+    page.wait_for_function("window.fakeMap")
+    expect(page.locator(".place").first).to_be_hidden()
+    page.evaluate("fakeMap.fire('style.load')")
+    pins = page.locator("#site-map .site-pin")
+    expect(pins).to_have_text(["1", "2"])
+    # Bấm bản đồ khi chưa chọn mặt bằng thì không đổi gì
+    page.evaluate("fakeMap.fire('click', { lngLat: { lng: 105.9, lat: 21.1 } })")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    page.click("#addSite")
+    expect(page.locator("#site-map-note")).to_contain_text("đặt mặt bằng 3")
+    page.evaluate("fakeMap.fire('click', { lngLat: { lng: 105.81234567, lat: 21.0123 } })")
+    expect(pins).to_have_text(["1", "2", "3"])
+    third = page.locator("#points .point").nth(2)
+    expect(third.locator('[name="lng"]')).to_have_value("105.812346")
+    expect(third.locator('[name="name"]')).to_have_value("Mặt bằng 3")
+    page.evaluate("""() => { const p = document.querySelectorAll('#site-map .site-pin')[2].pin;
+        p.setLngLat({ lng: 105.82, lat: 21.02 }); p.on_.dragend(); }""")
+    expect(third.locator('[name="lng"]')).to_have_value("105.820000")
+    page.locator("#points .point").first.locator("text=Bỏ").click()
+    expect(pins).to_have_text(["1", "2"])
+    assert page.evaluate("fakeMap.src.rings.data.features.length") == 2
+    # WeMap từ chối: báo mã lỗi, không lộ lỗi gốc, vẫn nhập tay được
+    page.evaluate("fakeMap.fire('error', { error: { status: 403, message: 'https://x/?key=bi-mat' } })")
+    expect(page.locator("#site-map-note")).to_contain_text("WeMap từ chối truy cập (403)")
+    expect(page.locator("#site-map")).to_be_hidden()
+    expect(page.locator("#points .point")).to_have_count(2)
+    assert "bi-mat" not in page.content()
+
+
+def test_points_cluster_on_the_local_map(page: Page, live_server: str) -> None:
+    """Nhìn xa thì gộp thành cụm có số, bấm thì phóng vào tới khi tách hết; lọc nhóm thì số đổi theo."""
+
+    def point(i: int, category: str) -> dict:
+        at = [105.79 + i % 5 * 0.0004, 21.03 + i // 5 * 0.0004]
+        return {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": at},
+            "properties": {"id": i, "name": f"Điểm {i}", "category": category},
+        }
+
+    points = [point(i, "cafe") for i in range(12)] + [point(i, "food") for i in range(12, 20)]
+    body = {"type": "FeatureCollection", "features": points, "total": 20, "has_more": False}
+    page.route("**/api/v1/pois?*", lambda route: route.fulfill(json=body))
+    page.goto(live_server + "/")
+    page.wait_for_selector("#local-areas path", state="attached")
+    # Lớp doanh nghiệp tắt lúc mở trang
+    expect(page.locator("#local-dots circle")).to_have_count(0)
+    expect(page.locator("#company-city")).to_have_count(1)
+    cafe, food = page.locator("[name=cat][value=cafe]"), page.locator("[name=cat][value=food]")
+    cafe.check()
+    marks = page.locator("#local-clusters-pois circle")
+    label = page.locator("#local-clusters-pois text")
+    for _ in range(4):
+        page.click("#local-minus")
+    expect(label).to_have_text(["12"])
+    expect(marks).to_have_attribute("fill", "#B4532A")
+    food.check()
+    expect(label).to_have_text(["20"])
+    expect(marks).to_have_attribute("fill", "#4A5A55")
+    assert page.locator("#local-pois path").count() == 0
+    for _ in range(12):
+        if not marks.count():
+            break
+        marks.first.dispatch_event("click")
+    expect(marks).to_have_count(0)
+    # Tách hết: mỗi nhóm một đường vẽ, đủ 20 chấm
+    drawn = "() => [...document.querySelectorAll('#local-pois path')].map(p => p.getAttribute('d').split('M').length - 1)"
+    assert sorted(page.evaluate(drawn)) == [8, 12]
+
+
+def test_new_blocks_fit_a_phone(page: Page, live_server: str) -> None:
+    """Khổ 390px: ba khối mới không tràn ngang, cụm thị trường không đè nhau, bảng tra cứu đọc dọc."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    row = {
+        "id": "a1", "name": "Quán thử", "address": "1 Phố Thử", "subtype": "cafe", "category": "company",
+        "layer": "business", "ward": "00166", "ward_name": "Phường Cầu Giấy", "score": 0.9, "batch": 1,
+        "source": "Nguồn thử", "license": "ODbL", "observed": "2026", "verified": 0, "price": None, "area": None,
+    }  # fmt: skip
+    near = [{**row, "id": f"n{i}", "lon": 105.79 + i * 0.00002, "lat": 21.03} for i in range(6)]
+    summary = {
+        "available": True, "total": 9, "points": 9, "wards": [["00166", "Phường Cầu Giấy"]], "batches": [],
+        "layers": [{"key": "business", "label": "Doanh nghiệp", "points": 9}], "reviews": [], "sources": [],
+    }  # fmt: skip
+    found = {"total": 6, "points": 6, "layer": "business", "clusters": [], "items": near, "has_more": False}
+    page.route("**/api/v1/expansion/summary", lambda r: r.fulfill(json=summary))
+    page.route("**/api/v1/expansion/facets?*", lambda r: r.fulfill(json={"sources": [], "years": []}))
+    page.route("**/api/v1/expansion?*", lambda r: r.fulfill(json=found))
+
+    def fits() -> bool:
+        return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+    page.goto(live_server + "/studio#expansion")
+    expect(page.locator("#market-results tbody tr")).to_have_count(6)
+    assert fits()
+    assert page.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('#market-results'))")
+    page.click('[data-tab="demand"]')
+    page.wait_for_selector("#coffee-root", state="visible")
+    assert fits()
+    page.click('.jump a[href="#menu"]')
+    expect(page.locator("#demand")).to_be_visible()
+
+    # Bản đồ: 252 cụm của máy chủ được gộp tới khi không cụm nào trùm tâm cụm khác, tổng số giữ nguyên
+    def spread(route: Route) -> None:
+        w, south, e, n = map(float, parse_qs(urlsplit(route.request.url).query)["bbox"][0].split(","))
+        clusters = [
+            {"lon": w + (e - w) * (x + 0.5) / 18, "lat": south + (n - south) * (y + 0.5) / 14, "count": 1530}
+            for x in range(18)
+            for y in range(14)
+        ]
+        total = 252 * 1530
+        route.fulfill(json={**found, "total": total, "points": total, "items": [], "clusters": clusters})
+
+    page.unroute("**/api/v1/expansion?*")
+    page.route("**/api/v1/expansion?*", spread)
+    page.goto(live_server + "/")
+    page.wait_for_selector("#local-areas path", state="attached")
+    page.click('label[for="tab-layers"]')
+    page.click("#market-panel > summary")
+    page.check("#market-enabled")
+    pins = page.locator("#market-pins button")
+    expect(pins.first).to_be_attached()
+    shown = pins.evaluate_all(
+        "els => els.map(e => [parseFloat(e.style.left), parseFloat(e.style.top), parseInt(e.title.replaceAll('.', ''))])"
+    )
+    assert sum(n for _, _, n in shown) == 252 * 1530 and len(shown) < 252
+    apart = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for i, a in enumerate(shown) for b in shown[:i]]
+    assert not apart or min(apart) > 14
+    assert fits()
+
+
+def test_links_between_map_and_studio(page: Page, live_server: str) -> None:
+    """Mỗi tab Phân tích mở được đúng chỗ trên bản đồ và ngược lại; lựa chọn không gửi lên máy chủ."""
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url) if r.is_navigation_request() else None)
+    pressed = page.locator('[data-tab][aria-pressed="true"]')
+    # DB mẫu không có xã/phường Hà Nội nên trả số giả lập cho hai khu mẫu
+    wards = [
+        {"ward": code, "name": name, "population": 20000, "area_km2": 1.5, "competitors": n}
+        | {"competitor_ids": [], "per_10k": 1.5, "per_km2": 2, "segments": {}, "signals": 3, "pois": 9}
+        | {"orders": None, "demand": 50 + n, "sensitivity": None, "with_orders": None, "revision": "x"}
+        for code, name, n in [("TEST-A", "Khu mẫu Á", 3), ("TEST-B", "Khu mẫu Bình", 1)]
+    ]
+    body = {"wards": wards, "category": "cafe", "period": None, "coverage": 0, "comparable": False}
+    body |= {"validation": {"n": 0, "rho": None, "note": ""}, "complete": False, "method": "", "prices": None}
+    page.route("**/api/v1/studio/dashboard", lambda r: r.fulfill(json=body))
+
+    # Tổng quan -> hồ sơ phường -> trở lại Tổng quan với phường đó
+    page.goto(live_server + "/studio")
+    page.locator("#areas button").first.click()
+    page.locator("#areas button").nth(1).click()
+    names = page.locator("#picked td:first-child > span").evaluate_all(
+        "els => els.map(e => e.firstChild.data)"
+    )
+    expect(page.locator("#mapCompare")).to_be_visible()
+    page.locator("#picked a").first.click()
+    expect(page.locator("#profile h2")).to_have_text(names[0])
+    page.click('#profile a[href*="#overview"]')
+    expect(page.locator("#picked td:first-child > span")).to_have_count(1)
+    expect(page.locator("#picked")).to_contain_text(names[0])
+
+    # So sánh hai nơi trên bản đồ, rồi mang cả hai về Phân tích
+    page.locator('#areas button[aria-pressed="false"]').first.click()
+    page.click("#mapCompare")
+    expect(page.locator("#rank-results .compare thead th")).to_have_count(3)
+    page.click("#rank-results .compare a")
+    expect(page.locator("#picked td:first-child > span")).to_have_count(2)
+
+    # Mặt bằng -> cửa hàng A ở tab Vị trí -> mang A về, để trống nơi thứ hai
+    page.click('[data-tab="sites"]')
+    page.locator("#points .on-map").first.click()
+    expect(page.locator("#site-a")).to_have_text("Vĩ độ 21.025, kinh độ 105.837")
+    page.click("#site-studio")
+    expect(pressed).to_have_text("Mặt bằng")
+    expect(page.locator('#points [name="name"]').first).to_have_value("Cửa hàng A")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    expect(page.locator('#points [name="lng"]').nth(1)).to_have_value("")
+    expect(page.locator("#points .on-map").nth(1)).to_be_hidden()
+    assert not [u for u in asked if "105.837" in u.split("#")[0]]
+
+    # Đổi tab rồi tải lại vẫn ở tab đó; giá trị sai trong liên kết bị bỏ qua
+    page.click('[data-tab="alerts"]')
+    page.reload()
+    expect(pressed).to_contain_text("Theo dõi")
+    page.goto("about:blank")
+    page.goto(live_server + "/studio#sites&site=1,2,x&category=khong-co&ward=khong-co")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    expect(page.locator("#category")).to_have_value("cafe")
+    expect(page.locator("#areas button")).to_have_count(2)
+    expect(page.locator("#picked td")).to_have_count(0)
+    page.goto("about:blank")
+    page.goto(live_server + "/#a=1,2&ward=abc")
+    page.wait_for_selector("#local-areas path", state="attached")
+    expect(page.locator("#site-a")).to_have_text("chưa chọn")

@@ -102,6 +102,7 @@
         {% endfor %}
       </div>
       <p class="hint">Nguồn duy nhất: OpenStreetMap{% if app_config.poiPeriod %}, chụp ngày {{ app_config.poiPeriod }}{% endif %}. Có thể thiếu điểm.</p>
+      <p class="hint">Nhìn xa thì các điểm gần nhau gộp thành cụm có số. Bấm cụm để phóng to.</p>
     </details>
 
     <details class="group">
@@ -219,6 +220,7 @@
           <g id="local-pois"></g>
           <g id="local-lines" fill="none"></g>
           <g id="local-dots"></g>
+          <g id="local-clusters"><g id="local-clusters-pois"></g><g id="local-clusters-company"></g></g>
         </svg>
         <div class="local-caption">
           <strong id="local-count" aria-live="polite">Đang tải địa giới…</strong>
@@ -317,8 +319,8 @@
 {% block footer %}{% endblock %}
 {% block scripts %}
 {% if render_sdk %}
-<script src="{{ '/static/vendor/wemap-gl-js@0.0.4/wemap-gl.js' if offline_sdk else 'https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js' }}"
-        integrity="sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N" crossorigin="anonymous"></script>
+{% set sdk = wemap_sdk(offline_sdk) %}
+<script src="{{ sdk.js.url }}" integrity="{{ sdk.js.integrity }}" crossorigin="anonymous"></script>
 {% endif %}
 <script src="{{ asset('js/road-layer.js') }}"></script>
 <script src="{{ asset('js/company-layers.js') }}"></script>

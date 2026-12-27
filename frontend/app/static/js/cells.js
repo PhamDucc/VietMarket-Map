@@ -4,7 +4,7 @@
  const cell=by("cell"), school=by("school"), max=by("max"), svg=by("svg"), saved=by("saved");
  let data,loading=false;
  // Hàm lưu, mở dự án dùng chung nằm ở studio.js (nạp trước)
- let entries=[],wanted=null;
+ let entries=[],wanted=LINK.cell?{id:LINK.cell,school:0,max:"100"}:null;
  async function list(){
    let mine=[];
    try{mine=(await accountProjects("grid")).map(p=>({id:p.content.cell,school:p.content.school,max:p.content.max_other??"",label:p.name}));}
@@ -23,7 +23,7 @@
    const limit=max.value===""?100:Math.max(0,Number(max.value));
    const hits=rows.filter(c=>c.other<=limit && (!+school.value || (c.school!=null && c.school<=+school.value)));
    const picked=hits.find(c=>c.id===prefer)||hits[0];
-   cell.replaceChildren(...hits.map(c=>new Option(c.id+" · "+(c.score??"—"),c.id)));
+   cell.replaceChildren(...hits.map(c=>new Option(c.id+" · "+fmt(c.score),c.id)));
    if(picked)cell.value=picked.id;
    const rings=c=>c.geometry.type==="Polygon"?[c.geometry.coordinates[0]]:c.geometry.coordinates.map(poly=>poly[0]);
    const pts=rows.flatMap(rings).flat(), xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
@@ -32,8 +32,8 @@
    for(const c of rows){
      const path=document.createElementNS("http://www.w3.org/2000/svg","path");
      path.setAttribute("d",rings(c).map(r=>"M"+r.map(([x,y])=>[15+(x-west)*scale*.934,15+(north-y)*scale].join(",")).join("L")+"Z").join(" "));
-     path.setAttribute("fill",!hits.includes(c)?"#fafafa":c.score==null?"#ced5d6":"hsl(166,51%,"+(94-c.score*.64)+"%)");
-     path.setAttribute("stroke",picked===c?"#c74b11":"#507777");
+     path.setAttribute("fill",!hits.includes(c)?"#fafafa":c.score==null?"#ced5d6":"hsl(165,38%,"+(94-c.score*.64)+"%)");
+     path.setAttribute("stroke",picked===c?"#b5482f":"#5b6962");
      path.setAttribute("stroke-width",picked===c?4:.8);
      if(c.confidence!=="Tham khảo")path.setAttribute("stroke-dasharray","3 2");
      if(hits.includes(c)){path.style.cursor="pointer";path.onclick=()=>draw(c.id);}
@@ -42,7 +42,9 @@
    by("state").textContent=hits.length?hits.length+" / "+rows.length+" ô phù hợp":"Không có ô phù hợp. Hãy nới điều kiện.";
    by("save").disabled=!picked;
    by("pdf").href="/api/v1/coffee/report.pdf"+(picked?"?cell="+encodeURIComponent(picked.id):"");
-   by("score").textContent=picked?"Điểm "+(picked.score??"—")+" · "+picked.confidence:"";
+   by("map").hidden=!picked;
+   if(picked)by("map").href=mapLink("",{cell:picked.id}).href;
+   by("score").textContent=picked?"Điểm "+fmt(picked.score)+" · "+picked.confidence:"";
    by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school==null?"chưa rõ":picked.school+" m"):"";
    by("near").replaceChildren(...(picked?.nearest||[]).map(a=>{const li=document.createElement("li");li.textContent=a.name+" · "+a.distance+" m";return li;}));
  }
@@ -71,10 +73,10 @@
     const res=await fetch("/api/v1/coffee/grid");
     if(!res.ok)throw Error();
     data=await res.json();list();draw();
-    if(wanted){open(wanted);wanted=null;}
+    if(wanted){open(wanted);wanted=null;if(LINK.cell)document.getElementById("cg-study").scrollIntoView();}
     const h=data.holdout;
     const caution=h.sample && h.hit_pct<=h.area_pct ? "Tỷ lệ điểm quan sát không vượt tỷ trọng diện tích. " : "";
-    by("check").textContent=caution+"Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+h.hit_pct+"% so với "+h.area_pct+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";
+    by("check").textContent=caution+"Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+fmt(h.hit_pct)+"% so với "+fmt(h.area_pct)+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";
    }catch{data=null;by("state").textContent="Không đọc được lưới. Kiểm tra gói dữ liệu rồi mở lại tab.";}
    finally{loading=false;}
  }

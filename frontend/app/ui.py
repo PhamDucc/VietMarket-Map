@@ -67,6 +67,20 @@ _STATUS = {
 }
 
 
+# Đổi phiên bản thì tính lại hai mã SRI
+WEMAP_SDK = "wemap-gl-js@0.0.4"
+WEMAP_SRI = {
+    "css": "sha384-W1ML+uebA2Rvudvq50HfdGyCybJ2qpSachcdPYlkBu2wnAkxG3wy4b30LTFAA4br",
+    "js": "sha384-36gC+xGQrJdTFRRU3SLPe6TriOu0JcKt1jbk67c8bS88FuMF5T4BdMLccbkHro7N",
+}
+
+
+def wemap_sdk(offline: bool) -> dict[str, dict[str, str]]:
+    """Địa chỉ và mã SRI của WeMap GL JS: bản chép trong máy hoặc unpkg."""
+    base = f"/static/vendor/{WEMAP_SDK}" if offline else f"https://unpkg.com/{WEMAP_SDK}/dist"
+    return {kind: {"url": f"{base}/wemap-gl.{kind}", "integrity": sri} for kind, sri in WEMAP_SRI.items()}
+
+
 def asset(path: str) -> str:
     """Đường dẫn tệp tĩnh kèm thời điểm sửa, để trình duyệt không dùng lại CSS và JS cũ."""
     return f"/static/{path}?v={(STATIC_DIR / path).stat().st_mtime_ns // 1_000_000_000}"

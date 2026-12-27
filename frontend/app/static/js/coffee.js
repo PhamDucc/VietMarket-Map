@@ -301,6 +301,9 @@
       detailMetaEl.textContent = "";
     }
 
+    byId("coffee-map").href = mapLink("", { ward: code }).href;
+    byId("coffee-map").hidden = false;
+
     detailController?.abort();
     detailController = new AbortController();
     const signal = detailController.signal;
@@ -402,9 +405,10 @@
         "Đã tải " + fmtNum(wards.length) + " xã, phường. Dữ liệu chỉ phục vụ sàng lọc tham khảo.",
         false
       );
-      const linked=byId("ward")?.value || new URLSearchParams(location.search).get("ward");
-      const initialCode = wardMap.has(linked)?linked:wardMap.has(DEFAULT_WARD) ? DEFAULT_WARD : wards[0].code;
-      selectWard(initialCode, false);
+      const linked = LINK.wards.find((code) => wardMap.has(code));  // LINK: phường mở từ bản đồ, xem studio.js
+      const current = byId("ward")?.value || new URLSearchParams(location.search).get("ward");
+      const initialCode = linked || [current, DEFAULT_WARD].find((code) => wardMap.has(code)) || wards[0].code;
+      selectWard(initialCode, Boolean(linked));
     } catch (err) {
       retryBtn.hidden = false;
       setStatus(

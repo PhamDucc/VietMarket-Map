@@ -1,6 +1,8 @@
 """Các phần chỉ dùng khi chạy trên Vercel: kho tệp, khóa nội bộ, lưới không cần rasterio."""
 
+import gzip
 import json
+import sqlite3
 import subprocess
 import sys
 
@@ -179,3 +181,68 @@ def test_region_keeps_holes():
     area = region(mask, 3, 20)
     assert area.area == 8 * 400 and len(area.interiors) == 1
     assert area.bounds == (-40, -20, 20, 40)
+
+
+def test_public_package_has_no_directory_or_prices(tmp_path):
+    for name in (*publish_data.REQUIRED, *publish_data.OPTIONAL):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"1")
+
+    def index(name, columns, rows, stats, extra=""):
+        path = tmp_path / "processed" / name
+        path.unlink()
+        with sqlite3.connect(path) as db:
+            db.executescript(f"CREATE TABLE records({columns}); CREATE TABLE stats(payload TEXT); {extra}")
+            db.executemany(f"INSERT INTO records VALUES({','.join('?' * len(rows[0]))})", rows)
+            db.execute("INSERT INTO stats VALUES(?)", (json.dumps(stats),))
+        db.close()
+        return path
+
+    market = [
+        ("sale", "BÍ MẬT GIÁ", "nguồn B", 105.8),
+        ("rent", "x", "nguồn B", None),
+        ("food", "Quán", "nguồn A", 105.8),
+    ]
+    layers = [{"key": k, "total": 1, "points": 1} for k in ("food", "rent", "sale")]
+    original = index(
+        "market_expansion.sqlite",
+        "layer,name,source,lon",
+        market,
+        {"layers": layers, "total": 3, "points": 2, "sources": [["nguồn A", "a"], ["nguồn B", "b"]]},
+    )
+    outlets = [
+        ("base", "CÔNG TY KÍN", "00001", "business", 105.8, 21.0),
+        ("business", "Tiệm sửa xe", "00001", "business", 105.8, 21.0),
+        ("food", "Quán", "00002", "food", 105.9, 21.1),
+    ]
+    index(
+        "outlets.sqlite",
+        "layer,name,ward,sector,lon,lat",
+        outlets,
+        {"wards": [{"code": "00001"}, {"code": "00002"}], "total": 3, "merged": 1},
+        "CREATE TABLE aliases(a); INSERT INTO aliases VALUES('HN-1'); CREATE TABLE suggestions(a);",
+    )
+    before = original.read_bytes()
+    folder, files = publish_data.build(tmp_path, public=True)
+    assert original.read_bytes() == before
+    assert not publish_data.DIRECTORY & set(files) and not list(folder.rglob("tam*"))
+    assert set(files) | publish_data.DIRECTORY == {*publish_data.REQUIRED, *publish_data.OPTIONAL}
+
+    def read(name):
+        raw = gzip.decompress((folder / "processed" / (name + ".gz")).read_bytes())
+        for hidden in ("BÍ MẬT GIÁ", "CÔNG TY KÍN", "HN-1"):
+            assert hidden.encode() not in raw  # không còn cả trong vùng trống của tệp
+        (tmp_path / "doc.sqlite").write_bytes(raw)
+        db = sqlite3.connect(tmp_path / "doc.sqlite")
+        stats = json.loads(db.execute("SELECT payload FROM stats").fetchone()[0])
+        db.close()
+        return stats
+
+    stats = read("market_expansion.sqlite")
+    assert [x["key"] for x in stats["layers"]] == ["food"] and stats["total"] == stats["points"] == 1
+    assert stats["sources"] == [["nguồn A", "a"]]
+    stats = read("outlets.sqlite")
+    assert stats["total"] == 2 and stats["merged"] == 0 and stats["sectors"] == {"business": 1, "food": 1}
+    assert [w["business"] for w in stats["wards"]] == [1, 0]
+    assert [w["business_rank"] for w in stats["wards"]] == [1, 0]
+    assert publish_data.build(tmp_path)[0] != folder
