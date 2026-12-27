@@ -30,7 +30,9 @@ def audit(records: list[Row], key: Callable[[str], str]) -> dict[str, int]:
         tier = r["tier"]
         flags = []
         if tier not in POINT:
-            if r.get("guide_tier"):
+            if r.get("snapshot_note"):
+                grade, note = ("estimate" if r.get("numbered") else "guide"), r["snapshot_note"]
+            elif r.get("guide_tier"):
                 grade, note = "guide", "Chỉ dẫn hoặc mốc tham khảo, chưa xác định trụ sở"
             else:
                 grade, note = "missing", "Chưa có điểm hiển thị"
