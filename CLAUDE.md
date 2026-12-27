@@ -137,7 +137,7 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 - HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`).
 - WeMap GL JS 0.0.4 không có hàm tên `reverseGeocode`; tra ngược địa chỉ dùng `weGeoCoderProvider(...).reverse([lng, lat], …)`.
 - Route API v2 của WeMap chỉ nhận `profile=car` (thử 25/12/2026); `foot`, `motorcycle` trả 400 "Available profiles: [car]" dù tài liệu WeMap có ghi. Đi bộ và xe máy dùng mạng OSM nội bộ.
-- `WeGeocoder` tự gọi WeMap ở mỗi cú bấm lên bản đồ và mở thẻ che bản đồ: chế độ chấm điểm hoặc vẽ mới phải nằm trong `busy()` và gọi `syncGeocoder()`.
+- `WeGeocoder` tự gọi WeMap ở mỗi cú bấm lên bản đồ, mở thẻ che bản đồ và phóng sát: hàm `click` trong `map.js` ẩn nó ở mọi cú bấm, tra địa chỉ chỉ qua ô tìm. Chế độ chấm điểm hoặc vẽ mới phải nằm trong `busy()` và gọi `syncGeocoder()`.
 - Chrome headless bị WeMap chặn (403, lỗi CORS), không phải lỗi token hay code. Kiểm tra bằng Chrome có cửa sổ; không giả mạo user agent.
 - Không ghi lỗi gốc của WeMap ra trang, console hay log: URL trong lỗi có thể chứa token.
 - `mypy` trong Docker trên Windows báo "Bus error" khi ghi cache vào thư mục gắn từ máy: thêm `--cache-dir=/tmp/mypy`.
