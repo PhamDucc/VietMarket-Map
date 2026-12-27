@@ -2,6 +2,7 @@
 <p class="error" role="alert">{{ error }}</p>
 {% else %}
 <div data-geo='{{ zones | tojson }}'>
+  {% if r.supply_label %}<p>Cà phê · {{ r.supply_label }}. Các lớp khác theo OSM.</p>{% endif %}
   <div class="table-scroll"><table class="site-table">
     <thead><tr><th>{{ "Đi bộ" if r.mode == "walk" else "Xe máy" }}, {{ "khách đi tới" if r.direction == "inbound" else "từ cửa hàng đi ra" }}</th>
       {% for b in r.bands %}<th><i class="zone-{{ b.minutes }}"></i>{{ b.minutes }} phút</th>{% endfor %}</tr></thead>

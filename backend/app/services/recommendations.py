@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.db.session import query, query_one
 from app.services.market_area import CATEGORIES, WARD_SQL, metrics
+from app.services.supply import LABEL, Source, apply_catchments
 
 DEFAULTS = {"population": 40.0, "anchors": 25.0, "access": 15.0, "competition": 20.0}
 ANCHORS = {"education", "office", "market", "health", "retail", "transit"}
@@ -17,6 +18,7 @@ class Recommend(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     ward: str = Field(pattern=r"^[0-9]{5}$")
     category: str = "cafe"
+    supply: Source = "osm"
     radius_m: int = Field(default=400, ge=200, le=1000, strict=True)
     limit: int = Field(default=5, ge=1, le=15, strict=True)
     spacing_m: int = Field(default=300, ge=100, le=2000, strict=True)
@@ -110,8 +112,16 @@ def recommend(body: Recommend) -> dict[str, Any]:
     zones = candidates(body.ward, body.radius_m, step)
     if not zones:
         raise HTTPException(422, "Chưa tìm được đường công cộng phù hợp trong địa bàn.")
+    if body.supply != "osm" and body.category != "cafe":
+        raise HTTPException(422, "Nguồn hợp nhất chỉ dùng cho cà phê.")
     metrics(zones)
+    apply_catchments(zones, body.supply)
     result = select(zones, body)
+    result["supply_label"] = LABEL[body.supply]
+    for item in result["results"]:
+        for factor in item["evidence"]["factors"]:
+            if body.supply != "osm" and factor["indicator"] == "competition":
+                factor["source"] = "coffee_" + body.supply
     # Compare the same candidate pool and eligibility policy, changing only competition.
     result["sensitivity"] = None
     weights = DEFAULTS | body.weights
