@@ -88,6 +88,15 @@ class BackendClient:
             return None, "Email không hợp lệ hoặc mật khẩu không đủ 8 ký tự."
         return None, str(r.json().get("detail", "Không thực hiện được. Thử lại sau."))
 
+    def account_action(self, action: str, payload: dict[str, str]) -> str:
+        """action: "password" | "delete". Trả lý do không làm được, chuỗi rỗng khi thành công."""
+        r = self._send("POST", f"/account/{action}", json=payload)
+        if r.is_success:
+            return ""
+        if r.status_code == 422:
+            return "Nhập đủ mật khẩu; mật khẩu mới cần 8–128 ký tự."
+        return str(r.json().get("detail", "Không thực hiện được. Thử lại sau."))
+
     def close_session(self) -> None:
         self._send("POST", "/account/logout")
 

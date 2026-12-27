@@ -9,12 +9,12 @@ from app.db.session import Row, query, query_one, transaction
 TODAY = "(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date"
 
 
-def create_user(email: str, password_hash: str) -> Row | None:
+def create_user(email: str, password_hash: str, policy_version: str) -> Row | None:
     """None nếu email đã có tài khoản."""
     return query_one(
-        """INSERT INTO users(email, password_hash, consent_at) VALUES (%s, %s, now())
+        """INSERT INTO users(email, password_hash, consent_at, policy_version) VALUES (%s, %s, now(), %s)
            ON CONFLICT (email) DO NOTHING RETURNING id, email, created_at""",
-        (email, password_hash),
+        (email, password_hash, policy_version),
     )
 
 
@@ -43,6 +43,22 @@ def session_user(token_hash: str) -> Row | None:
 
 def delete_session(token_hash: str) -> None:
     query("DELETE FROM user_sessions WHERE token_hash=%s RETURNING 1", (token_hash,))
+
+
+def set_password(user_id: int, password_hash: str, keep_token_hash: str) -> None:
+    """Đổi mật khẩu và đăng xuất mọi thiết bị khác."""
+    with transaction() as conn:
+        conn.execute("UPDATE users SET password_hash=%s WHERE id=%s", (password_hash, user_id))
+        conn.execute(
+            "DELETE FROM user_sessions WHERE user_id=%s AND token_hash <> %s", (user_id, keep_token_hash)
+        )
+
+
+def delete_user(user_id: int, attempt_keys: list[str]) -> None:
+    """Xóa hẳn. Phiên, gói, lượt dùng, đơn và dự án bị xóa theo khóa ngoại ON DELETE CASCADE."""
+    with transaction() as conn:
+        conn.execute("DELETE FROM auth_attempts WHERE key = ANY(%s)", (attempt_keys,))
+        conn.execute("DELETE FROM users WHERE id=%s", (user_id,))
 
 
 def active_subscription(user_id: int) -> Row | None:

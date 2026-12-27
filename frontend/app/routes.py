@@ -38,6 +38,9 @@ templates.env.globals.update(
     INDICATORS=ui.INDICATORS,
     DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
     SITE_CATS=ui.SITE_CATS,
+    policy_version=ui.POLICY_VERSION,
+    issues_url=ui.ISSUES_URL,
+    contact_email=lambda: get_settings().contact_email,
 )
 
 router = APIRouter(include_in_schema=False)

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "policy" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page policy">
+  <nav class="policy-nav" aria-label="Các chính sách">
+    <a href="/terms" {% if policy == "terms" %}aria-current="true"{% endif %}>Điều khoản</a>
+    <a href="/privacy" {% if policy == "privacy" %}aria-current="true"{% endif %}>Bảo mật</a>
+    <a href="/refund" {% if policy == "refund" %}aria-current="true"{% endif %}>Thanh toán và hoàn tiền</a>
+  </nav>
+  <h1>{{ self.heading() }}</h1>
+  <p class="intro">{% block summary %}{% endblock %}</p>
+  <p class="hint">Bản ngày {{ policy_version | date }}</p>
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+{% block title %}{% block heading %}{% endblock %} · VietMarket Map{% endblock %}

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import ui
 from app.api_client import BackendClient, BackendError, get_api
 from app.config import get_settings
 
@@ -148,14 +149,16 @@ def register(
     api: Api,
     email: Annotated[str, Form()] = "",
     password: Annotated[str, Form()] = "",
+    terms: Annotated[bool, Form()] = False,
     consent: Annotated[bool, Form()] = False,
     next: Annotated[str, Form()] = "/account",
 ) -> Response:
-    if not consent:
-        error = "Cần đồng ý lưu thông tin tài khoản để đăng ký."
+    if not (terms and consent):
+        error = "Cần đồng ý với điều khoản và việc lưu dữ liệu tài khoản để đăng ký."
         return _form(request, "register", safe_next(next), email=email, error=error)
+    body = {"email": email, "password": password, "terms": True, "consent": True}
     session, error = api.open_session(
-        "register", {"email": email, "password": password, "consent": True}, client_ip(request)
+        "register", body | {"policy_version": ui.POLICY_VERSION}, client_ip(request)
     )
     if not session:
         return _form(request, "register", safe_next(next), email=email, error=error)
@@ -171,11 +174,39 @@ def logout(api: Api) -> Response:
 
 
 @router.get("/account", response_class=HTMLResponse)
-def account(request: Request, api: Api) -> Response:
+def account(request: Request, api: Api, done: str = "") -> Response:
+    return _account(request, api, notice="Đã đổi mật khẩu." if done == "password" else "")
+
+
+def _account(request: Request, api: BackendClient, failed: str = "", error: str = "", **ctx: Any) -> Response:
     viewer = api.access()
     if not viewer["user"]:
         return RedirectResponse("/login", 303, headers=PRIVATE)
-    return page(request, "account.html", {"viewer": viewer, "orders": api.payments()})
+    ctx |= {"viewer": viewer, "orders": api.payments(), "failed": failed, "error": error}
+    return page(request, "account.html", ctx, 400 if error else 200)
+
+
+@router.post("/account/password", response_class=HTMLResponse)
+def change_password(
+    request: Request,
+    api: Api,
+    password: Annotated[str, Form()] = "",
+    new_password: Annotated[str, Form()] = "",
+) -> Response:
+    error = api.account_action("password", {"password": password, "new_password": new_password})
+    if error:
+        return _account(request, api, "password", error)
+    return RedirectResponse("/account?done=password", 303, headers=PRIVATE)
+
+
+@router.post("/account/delete", response_class=HTMLResponse)
+def delete_account(request: Request, api: Api, password: Annotated[str, Form()] = "") -> Response:
+    error = api.account_action("delete", {"password": password})
+    if error:
+        return _account(request, api, "delete", error)
+    r = page(request, "account_deleted.html", {"viewer": None})
+    r.delete_cookie(COOKIE, httponly=True, samesite="lax")
+    return r
 
 
 def pricing_page(request: Request, api: BackendClient, feature: str = "", error: str = "") -> Response:

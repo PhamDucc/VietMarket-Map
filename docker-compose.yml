@@ -46,6 +46,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       WEMAP_ACCESS_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       WATCHFILES_FORCE_POLLING: "true"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
     depends_on: [backend]

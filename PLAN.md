@@ -322,6 +322,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Migration `0014` cho `payments`.
 - [x] Migration `0015` cho `projects` (tên, vị trí Marker, trọng số, ô đang so sánh, ngày tạo).
 - [x] Argon2; dùng phiên lưu trong database thay cho JWT để đăng xuất có hiệu lực ngay. *Kế hoạch cũ:* `core/security.py`, JWT. Với giao diện render phía server, lưu JWT trong cookie `HttpOnly` (kèm chống CSRF cho form) để HTMX và `map.js` gửi kèm tự động.
+- [x] Migration `0016` (phiên bản chính sách đã đồng ý); đổi mật khẩu, xóa tài khoản.
+- [x] Trang `/terms`, `/privacy`, `/refund`, chân trang, trang xem lại đơn `/checkout`; đối chiếu luật ở [docs/legal.md](docs/legal.md).
 - [x] `POST /api/v1/account/register|login|logout`, `GET /api/v1/account/access`; trang `/register`, `/login`, `/account`.
 - [x] `services/plans.py`: `require(...)` cho chỉnh trọng số, so sánh mặt bằng, xuất tệp; gợi ý địa điểm và vùng phục vụ có hạn mức 5 lượt/ngày → tài khoản miễn phí nhận **403**.
 - [x] Trang gói dịch vụ `/pricing`.

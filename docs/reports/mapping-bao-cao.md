@@ -4,7 +4,7 @@ Các dấu trạng thái bên dưới phản ánh bản trước khi tích hợp
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 27/12/2026, thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox và lưu dự án. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
+**Cập nhật lần cuối:** 27/12/2026, thêm tài khoản, phân quyền theo gói, thanh toán VNPay sandbox, lưu dự án, trang chính sách và chân trang. Trước đó 25/12/2026, thiết kế lại giao diện trang bản đồ và Studio, thêm tab Vị trí (gợi ý địa điểm, vùng phục vụ, chỉ đường); các mục khác theo lần rà 13/12/2026, sau Giai đoạn 0 và việc tách `frontend/` + `backend/` (xem `PLAN.md` mục 0.6).
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -138,6 +138,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 2 | Bảng `user`, `subscription`, `project`, `payment` | ✅ `users`, `subscriptions`, `projects`, `payments` | migration 0013–0015 | — |
 | 2 | Lưu và mở lại dự án đúng trạng thái | ✅ | `backend/app/services/projects.py`, `frontend/app/projects.py`, `backend/tests/integration/test_projects.py` | Ảnh trang Dự án, dự án mở lại trên bản đồ |
 | 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
+| 2 | Điều khoản, chính sách bảo mật, thanh toán và hoàn tiền; đồng ý khi đăng ký; tự xóa tài khoản | ✅ nội dung chờ nhóm duyệt | `frontend/app/policies.py`, `frontend/app/templates/policies/`, `frontend/app/payment.py` (`/checkout`), migration 0016, `docs/legal.md` | Ảnh ba trang chính sách, trang đăng ký, trang xác nhận đơn |
 | 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
 | 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã mua thử thành công trên sandbox ngày 27/12/2026; chưa nhận IPN thật vì cần tên miền công khai | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
 | 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |

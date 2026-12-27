@@ -97,3 +97,8 @@ def status_label(s: str | None) -> dict[str, str] | None:
 
 def confidence_tone(label: str) -> str:
     return {"cao": "ok", "thấp": "bad"}.get(label, "warn")
+
+
+# Ngày của bản chính sách đang hiện. Lưu kèm tài khoản lúc đăng ký để biết người dùng đã đồng ý với bản nào
+POLICY_VERSION = "2026-12-27"
+ISSUES_URL = "https://github.com/PhamDucc/VietMarket-Map/issues"

@@ -147,6 +147,7 @@
       <p class="hint"><a id="local-map-link" href="{{ local_map_url }}">Chuyển sang bản đồ nội bộ</a>, không gọi WeMap.</p>
     </details>
     {% endif %}
+    {% include "partials/footer.html" %}
   </aside>
 
   <main class="stage">
@@ -250,6 +251,7 @@
 </div>
 {% endblock %}
 
+{% block footer %}{% endblock %}
 {% block scripts %}
 {% if render_sdk %}
 <script src="{{ '/static/vendor/wemap-gl-js@0.0.4/wemap-gl.js' if offline_sdk else 'https://unpkg.com/wemap-gl-js@0.0.4/dist/wemap-gl.js' }}"

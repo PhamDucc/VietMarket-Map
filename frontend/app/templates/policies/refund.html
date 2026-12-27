@@ -1,0 +1,41 @@
+{% extends "policies/base.html" %}
+{% block heading %}Thanh toán và hoàn tiền{% endblock %}
+{% block summary %}Gói trả phí mua theo từng kỳ và không tự gia hạn. Hiện chỉ thanh toán thử, không ai bị trừ tiền thật.{% endblock %}
+
+{% block content %}
+{% set pro = (table.plans | selectattr("id", "equalto", "pro") | first) if table else none %}
+<p class="caution">VNPay đang chạy ở môi trường thử nghiệm. Chỉ dùng thẻ thử do VNPay công bố, đừng nhập thẻ thật.</p>
+
+<h2>1. Giá và thời hạn</h2>
+<ul>
+  {% if pro and pro.price_vnd %}<li>Gói {{ pro.name }}: {{ pro.price_vnd | fmt }} đ cho {{ table.period_days }} ngày. {{ table.price_note }}</li>
+  {% else %}<li>Giá và số ngày của từng gói có ở trang <a href="/pricing">Gói dịch vụ</a>.</li>{% endif %}
+  <li>Số tiền trên trang xác nhận đơn là toàn bộ số phải trả, không cộng thêm phí nào.</li>
+  <li>Đơn thử nghiệm không có hóa đơn thuế.</li>
+</ul>
+
+<h2>2. Cách thanh toán</h2>
+<ol>
+  <li>Chọn gói, xem lại đơn và đồng ý với điều khoản.</li>
+  <li>Thanh toán trên trang của VNPay trong 15 phút. VietMarket Map không thấy số thẻ của bạn.</li>
+  <li>Gói mở khi có xác nhận của VNPay. Mua thêm khi gói còn hạn thì số ngày mới cộng nối tiếp.</li>
+</ol>
+<p>Trả xong mà gói chưa mở: vào Tài khoản, mở đơn đó và bấm Kiểm tra lại. Vẫn chưa được thì liên hệ nhóm kèm mã đơn.</p>
+
+<h2>3. Hủy</h2>
+<ul>
+  <li>Hủy trước khi trả tiền: bấm hủy trên trang VNPay hoặc đóng trang. Đơn hết hạn sau 15 phút và gói không đổi.</li>
+  <li>Sau khi mua: không cần hủy, vì gói tự hết hạn và không tự trừ tiền kỳ sau. Dự án đã lưu vẫn còn khi trở về gói Miễn phí.</li>
+</ul>
+
+<h2>4. Hoàn tiền</h2>
+<p>Hiện không có khoản nào để hoàn, vì đơn thử nghiệm không thu tiền thật.</p>
+<p>Khi mở bán thật, nhóm sẽ công bố lại chính sách này trước khi nhận tiền, và ít nhất phải bảo đảm:</p>
+<ul>
+  <li>Trả tiền mà không được mở gói, hoặc bị trừ hai lần cho một đơn: hoàn đủ số tiền đã trả thừa.</li>
+  <li>Thông tin về gói sai hoặc thiếu so với quy định: bạn được chấm dứt hợp đồng trong 30 ngày kể từ ngày mua. Phần tiền chưa sử dụng được hoàn trong 30 ngày kể từ ngày bạn thông báo, qua đúng cách bạn đã thanh toán (Điều 38 Luật Bảo vệ quyền lợi người tiêu dùng số 19/2023/QH15).</li>
+</ul>
+
+<h2>5. Khiếu nại</h2>
+<p>Gửi mã đơn và mô tả sự việc qua {% include "partials/contact.html" %}. Nhóm phản hồi trong 2 ngày làm việc.</p>
+{% endblock %}

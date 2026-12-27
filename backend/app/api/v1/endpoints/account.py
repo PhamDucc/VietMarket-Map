@@ -2,7 +2,15 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
 
-from app.schemas.account import AccessOut, Credentials, PlansOut, Registration, SessionOut
+from app.schemas.account import (
+    AccessOut,
+    Credentials,
+    PasswordChange,
+    PasswordCheck,
+    PlansOut,
+    Registration,
+    SessionOut,
+)
 from app.services import accounts, payments, plans
 
 router = APIRouter(tags=["account"])
@@ -16,7 +24,9 @@ def client_address(request: Request, forwarded: str | None) -> str:
 
 @router.post("/account/register", response_model=SessionOut, status_code=201)
 def register(body: Registration, request: Request, client_ip: ClientIp = None) -> dict[str, Any]:
-    return accounts.register(body.email, body.password, client_address(request, client_ip))
+    return accounts.register(
+        body.email, body.password, body.policy_version, client_address(request, client_ip)
+    )
 
 
 @router.post("/account/login", response_model=SessionOut)
@@ -27,6 +37,16 @@ def login(body: Credentials, request: Request, client_ip: ClientIp = None) -> di
 @router.post("/account/logout", status_code=204)
 def logout(token: plans.Token) -> None:
     accounts.logout(token)
+
+
+@router.post("/account/password", status_code=204, summary="Đổi mật khẩu, đăng xuất thiết bị khác")
+def change_password(body: PasswordChange, token: plans.Token) -> None:
+    accounts.change_password(token, body.password, body.new_password)
+
+
+@router.post("/account/delete", status_code=204, summary="Xóa hẳn tài khoản và dữ liệu đi kèm")
+def delete_account(body: PasswordCheck, token: plans.Token) -> None:
+    accounts.delete(token, body.password)
 
 
 @router.get("/account/access", response_model=AccessOut, summary="Gói và quyền của người đang gọi")

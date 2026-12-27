@@ -16,9 +16,9 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Thử nốt VNPay (3.3), trang chính sách (3.6) | Thử hủy đơn và nhận IPN thật; ba trang chính sách mở được từ chân trang |
+| 1 | Thử nốt VNPay (3.3), duyệt nội dung chính sách (3.6) | Thử hủy đơn và nhận IPN thật; có email liên hệ của nhóm |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
-| 3 | Giá gói, so sánh đối thủ và trang chính sách (3.5, 3.6) | Bảng giá đề xuất, bảng so sánh, ba trang chính sách |
+| 3 | Giá gói, so sánh đối thủ (3.5) | Bảng giá đề xuất, bảng so sánh |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
 | 5 | Lời giải thích cho kết quả kiểm chứng yếu (7.2) | Nửa trang trong báo cáo và một slide |
 
@@ -39,6 +39,7 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 | Thị trường mở rộng | 67.599 bản ghi điểm kinh doanh, có cụm, bản đồ nhiệt, tra cứu; chưa xác minh |
 | Tài khoản và gói dịch vụ | Đăng ký, đăng nhập, bảng giá, phân quyền Miễn phí/Pro ở backend, mua gói qua VNPay sandbox |
 | Dự án đã lưu | Lưu, mở lại, đổi tên, xóa; dùng được trên máy khác sau khi đăng nhập |
+| Chính sách | Điều khoản, bảo mật, thanh toán và hoàn tiền; mở từ chân trang, đăng ký, thanh toán. Đối chiếu luật: [legal.md](legal.md) |
 | Nhu cầu và mong muốn | Ba nhóm khách, mức giá, nguồn và giới hạn trong Studio, tab Nhu cầu và giá |
 | Mô hình kinh doanh | Canvas và 5 giả định cần kiểm chứng: [business-model.md](business-model.md) |
 | Bản nộp ngoại tuyến | [submission.md](submission.md), chạy bằng `compose.submit.yml` |
@@ -64,13 +65,13 @@ Tài liệu và mã đang nói khác nhau ở các điểm sau. Chốt sớm đ�
 
 ### 3.1 Tài khoản
 
-- [x] Migration `0013`: `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`. Bảng `payments` ở migration `0014`; `projects` ở `0015`.
+- [x] Migration `0013`: `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`. Bảng `payments` ở migration `0014`; `projects` ở `0015`; phiên bản chính sách đã đồng ý ở `0016`.
 - [x] Đăng ký, đăng nhập, đăng xuất; mật khẩu băm bằng argon2.
 - [x] Cookie phiên `HttpOnly`, `SameSite=Lax`, thêm `Secure` khi chạy HTTPS; từ chối yêu cầu ghi gửi từ trang khác (chống CSRF).
 - [x] Giới hạn 5 lần thử mỗi email trong 15 phút; lỗi đăng nhập không cho biết email có tài khoản hay không.
 - [x] Trang tài khoản: gói, ngày hết hạn, lượt dùng hôm nay, lịch sử gói.
 - [ ] Trang đăng ký vẫn báo khác khi email đã có tài khoản. Muốn giấu hẳn thì cần xác minh email (mục 12).
-- [ ] Đổi mật khẩu và xóa tài khoản: cần có trước khi viết chính sách bảo mật (3.6).
+- [x] Đổi mật khẩu (đăng xuất các thiết bị khác) và xóa hẳn tài khoản kèm mọi dữ liệu, ở trang Tài khoản.
 
 ### 3.2 Gói dịch vụ và phân quyền
 
@@ -140,14 +141,19 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ### 3.6 Pháp lý và chính sách
 
-- [ ] Điều khoản sử dụng: phạm vi dịch vụ, số liệu chỉ để tham khảo, không bảo đảm kết quả kinh doanh.
-- [ ] Chính sách bảo mật: thu dữ liệu gì, để làm gì, lưu bao lâu, cách yêu cầu xóa.
-- [ ] Chính sách thanh toán, hủy gói, hoàn tiền; ghi rõ đang dùng môi trường thử nghiệm.
-- [ ] Chân trang có thông tin nhóm, kênh liên hệ và đường dẫn tới ba trang trên.
-- [ ] Ô đồng ý điều khoản khi đăng ký, không chọn sẵn; lưu thời điểm đồng ý.
-- [ ] Tra văn bản đang có hiệu lực về thương mại điện tử và bảo vệ dữ liệu cá nhân; ghi vào báo cáo số hiệu, điều khoản nào áp dụng và hệ thống đã đáp ứng tới đâu.
+- [x] Điều khoản sử dụng: phạm vi dịch vụ, số liệu chỉ để tham khảo, không bảo đảm kết quả kinh doanh.
+- [x] Chính sách bảo mật: thu dữ liệu gì, để làm gì, lưu bao lâu, cách yêu cầu xóa.
+- [x] Chính sách thanh toán, hủy gói, hoàn tiền; ghi rõ đang dùng môi trường thử nghiệm.
+- [x] Chân trang có thông tin nhóm, kênh liên hệ và đường dẫn tới ba trang trên.
+- [x] Ô đồng ý điều khoản khi đăng ký, không chọn sẵn; lưu thời điểm đồng ý.
+- [x] Tra văn bản đang có hiệu lực về thương mại điện tử và bảo vệ dữ liệu cá nhân; ghi vào báo cáo số hiệu, điều khoản nào áp dụng và hệ thống đã đáp ứng tới đâu: [legal.md](legal.md).
+- [x] Trang xem lại đơn `/checkout`: giá, thời hạn, ô đồng ý, trước khi sang VNPay.
+- [ ] **Nhóm đọc và duyệt lại nội dung ba trang.** Đổi nội dung thì đổi `POLICY_VERSION` trong `frontend/app/ui.py`.
+- [ ] Đặt `CONTACT_EMAIL` bằng email chung của nhóm và cử người trực: chính sách hứa phản hồi trong 2 ngày làm việc. Hiện chỉ có trang góp ý GitHub, ai cũng đọc được.
+- [ ] Trước khi đưa lên Vercel: ghi thêm nơi đặt máy chủ và bên lưu dữ liệu vào `/privacy`.
+- [ ] Đối chiếu số điều trong [legal.md](legal.md) với Công báo, rồi chép bảng vào báo cáo.
 
-**Xong khi:** mở được cả ba trang từ chân trang và từ bước đăng ký, thanh toán.
+**Xong khi:** mở được cả ba trang từ chân trang và từ bước đăng ký, thanh toán. *(Đạt, có test trên trình duyệt.)*
 
 ## 4. P0: Nhu cầu và mong muốn của khách hàng
 
@@ -419,7 +425,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 | Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |
 | WeMap dùng vào những việc gì? | Bản đồ nền, tìm địa chỉ, chỉ đường ô tô; nêu rõ phần nào dùng OSM |
 | Vì sao chỉ có Hà Nội? | Phạm vi đề bài là một tỉnh; quy trình nạp dữ liệu để mở rộng |
-| Dữ liệu cá nhân của khách được bảo vệ thế nào? | Chính sách bảo mật và quy định áp dụng (3.6) |
+| Dữ liệu cá nhân của khách được bảo vệ thế nào? | Trang `/privacy`, tự xóa tài khoản, bảng đối chiếu luật trong [legal.md](legal.md) |
 | Đã có ai dùng thử chưa? | Kết quả thử với người dùng (7.4) |
 | Người dùng tự gọi API để bỏ qua trả phí được không? | Kiểm tra quyền ở backend (3.2) |
 
@@ -434,8 +440,8 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 
 ## 13. Thứ tự làm
 
-1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, viết chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
-2. **Mã:** trang chính sách; song song là mục 6.1.
+1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, duyệt nội dung chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
+2. **Mã:** mục 6.1.
 3. **Triển khai sớm một bản thử lên Vercel** (mục 5.2), không đợi đến cuối.
 4. **Giải thích kết quả kiểm chứng, thử với người dùng,** rồi mục 6.2.
 5. **Đóng băng tính năng,** rồi mới chụp ảnh, quay video, làm slide.
@@ -447,7 +453,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 
 - [ ] Link trực tuyến mở được trên máy lạ và điện thoại.
 - [ ] Luồng đăng ký → thanh toán → dùng Pro → lưu → xuất PDF chạy trọn.
-- [ ] Trang điều khoản, bảo mật, hoàn tiền mở được từ chân trang.
+- [ ] Trang điều khoản, bảo mật, hoàn tiền mở được từ chân trang trên link trực tuyến.
 - [ ] Không còn dữ liệu demo hoặc số liệu không có nguồn.
 - [ ] Không có token, mật khẩu, dữ liệu danh bạ nội bộ trong Git, ảnh, slide, video.
 - [ ] CI xanh, README đúng, bảng nghiệm thu đủ.

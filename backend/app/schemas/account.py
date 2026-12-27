@@ -26,7 +26,19 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     password: str = Field(min_length=8, max_length=128)
-    consent: Literal[True]
+    terms: Literal[True]  # điều khoản sử dụng
+    consent: Literal[True]  # xử lý dữ liệu cá nhân, hỏi riêng với điều khoản
+    # Phiên bản của nội dung đã hiện cho người dùng, để sau này biết họ đồng ý với bản nào
+    policy_version: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class PasswordCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PasswordChange(PasswordCheck):
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class SessionOut(BaseModel):

@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from app.core.config import get_settings
 from app.services import vnpay
 from tests.integration.test_accounts import auth, new_email
-from tests.seed import TEST_PASSWORD
+from tests.seed import registration
 
 pytestmark = pytest.mark.db
 SECRET, TMN = "khoa-gia-cho-test", "TESTTMN1"
@@ -38,7 +38,7 @@ def gateway(client, db_url, monkeypatch):
 @pytest.fixture
 def buyer(client):
     email = new_email()
-    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    client.post("/api/v1/account/register", json=registration(email))
     return auth(client, email)
 
 

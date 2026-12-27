@@ -67,6 +67,7 @@ def test_register_logout_login(page: Page, live_server: str) -> None:
     page.goto(live_server + "/register")
     page.fill("#email", email)
     page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
     page.check('input[name="consent"]')
     page.click("main button")
     page.wait_for_url("**/account")
@@ -74,7 +75,7 @@ def test_register_logout_login(page: Page, live_server: str) -> None:
     expect(page.locator("main")).to_contain_text("0/5 lượt")
     cookie = next(c for c in page.context.cookies() if c["name"] == "vmm_session")
     assert cookie["httpOnly"] and cookie["sameSite"] == "Lax"
-    page.click("text=Đăng xuất")
+    page.click("button:has-text('Đăng xuất')")
     page.wait_for_url(live_server + "/")
     expect(page.locator(".usernav")).to_contain_text("Đăng nhập")
     sign_in(page, live_server, email)
@@ -99,6 +100,8 @@ def test_buy_pro_and_use_it(page: Page, live_server: str) -> None:
     outcome = {"code": "24"}
 
     def gateway(route: Route) -> None:
+        if route.request.method == "GET":  # trang xem lại đơn
+            return route.continue_()
         # Playwright không chặn được yêu cầu sau chuyển hướng, nên đọc địa chỉ VNPay từ phản hồi /checkout
         pay_url = route.fetch(max_redirects=0).headers["location"]
         assert pay_url.startswith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?")
@@ -112,11 +115,15 @@ def test_buy_pro_and_use_it(page: Page, live_server: str) -> None:
     page.goto(live_server + "/register?next=/pricing")
     page.fill("#email", f"e2e-{time.time_ns()}@example.test")
     page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
     page.check('input[name="consent"]')
     page.click("main button")
     page.wait_for_url("**/pricing")
 
     page.click("text=Mua gói Pro")
+    shot(page, "checkout")
+    page.check('input[name="agree"]')
+    page.click("text=Thanh toán qua VNPay")
     page.click("#back")
     page.wait_for_url("**/orders/VMM*")
     expect(page.locator("h1")).to_have_text("Thanh toán không thành công")
@@ -125,6 +132,9 @@ def test_buy_pro_and_use_it(page: Page, live_server: str) -> None:
     outcome["code"] = "00"
     page.click("text=Thử lại")
     page.click("text=Mua gói Pro")
+    shot(page, "checkout")
+    page.check('input[name="agree"]')
+    page.click("text=Thanh toán qua VNPay")
     page.click("#back")
     page.wait_for_url("**/orders/VMM*")
     expect(page.locator("h1")).to_have_text("Thanh toán thành công")
@@ -144,10 +154,66 @@ def register(page: Page, server: str, next_url: str = "/") -> str:
     page.goto(f"{server}/register?next={next_url}")
     page.fill("#email", email)
     page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
     page.check('input[name="consent"]')
     page.click("main button")
     page.wait_for_url(server + next_url)
     return email
+
+
+def test_policies_open_from_footer_register_and_checkout(page: Page, live_server: str) -> None:
+    paths = ["/terms", "/privacy", "/refund"]
+    for start in ("/", "/studio", "/pricing", "/register"):
+        page.goto(live_server + start)
+        links = page.locator(".site-footer nav a")
+        assert [a.get_attribute("href") for a in links.all()] == paths, start
+    for path in paths:
+        page.goto(live_server + "/pricing")
+        page.click(f'.site-footer a[href="{path}"]')
+        page.wait_for_url("**" + path)
+        expect(page.locator("h1")).to_have_count(1)
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, width)
+            if shots := os.getenv("SHOTS"):
+                page.screenshot(path=f"{shots}/{path[1:]}-{width}.png", full_page=True)
+    for path in paths[:2]:
+        page.goto(live_server + "/register")
+        with page.expect_popup() as popup:
+            page.click(f'main a[href="{path}"]')
+        popup.value.wait_for_url("**" + path)
+    for path in ("/", "/studio"):
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.goto(live_server + path)
+            if path == "/" and width == 390:
+                page.click('label[for="tab-layers"]')
+            page.locator(".site-footer").scroll_into_view_if_needed()
+            expect(page.locator(".site-footer")).to_be_in_viewport()
+            shot(page, f"footer{'-studio' if path != '/' else ''}-{width}")
+
+
+def test_change_password_then_delete_account(page: Page, live_server: str) -> None:
+    email = register(page, live_server, "/account")
+    page.click("text=Đổi mật khẩu")
+    page.fill("#current", TEST_PASSWORD)
+    page.fill("#new", "mat-khau-moi-hon")
+    shot(page, "account-password")
+    page.click("text=Lưu mật khẩu mới")
+    expect(page.locator('main [role="status"]')).to_have_text("Đã đổi mật khẩu.")
+    page.click("summary:has-text('Xóa tài khoản')")
+    page.fill("#confirm", "sai-mat-khau")
+    page.click("text=Xóa hẳn tài khoản")
+    expect(page.locator('main [role="alert"]')).to_contain_text("không đúng")
+    shot(page, "account-delete")
+    page.fill("#confirm", "mat-khau-moi-hon")
+    page.click("text=Xóa hẳn tài khoản")
+    expect(page.locator("h1")).to_have_text("Đã xóa tài khoản")
+    page.goto(live_server + "/login")
+    page.fill("#email", email)
+    page.fill("#password", "mat-khau-moi-hon")
+    page.click("main button")
+    expect(page.locator('main [role="alert"]')).to_contain_text("không đúng")
 
 
 def shot(page: Page, name: str) -> None:
@@ -229,6 +295,7 @@ def test_points_survive_save_and_sign_in(page: Page, live_server: str) -> None:
     page.click("#project-state >> text=Tạo tài khoản miễn phí")
     page.fill("#email", f"e2e-{time.time_ns()}@example.test")
     page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
     page.check('input[name="consent"]')
     page.click("main button")
     page.wait_for_url(live_server + "/")

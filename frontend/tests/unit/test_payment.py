@@ -89,13 +89,40 @@ def client():
 
 
 def test_checkout_goes_to_vnpay_or_login(client):
-    assert "Mua gói Pro" in client.get("/pricing").text
-    r = client.post("/checkout", data={"plan": "pro", "amount": 1}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/login?next=/pricing"
+    assert 'href="/checkout"' in client.get("/pricing").text
+    agreed = {"plan": "pro", "agree": "true"}
+    for r in (
+        client.get("/checkout", follow_redirects=False),
+        client.post("/checkout", data=agreed | {"amount": 1}, follow_redirects=False),
+    ):
+        assert r.status_code == 303 and r.headers["location"] == "/login?next=/checkout"
     sign_in(client)
-    r = client.post("/checkout", data={"plan": "pro"}, follow_redirects=False)
+    r = client.post("/checkout", data=agreed, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == PAY_URL
     assert client.post("/checkout", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+
+
+def test_order_is_reviewed_and_agreed_before_paying(client):
+    sign_in(client)
+    text = client.get("/checkout").text
+    for wanted in (
+        "149.000 đ",
+        "30 ngày",
+        "an@example.test",
+        "Không tự gia hạn",
+        'href="/terms"',
+        'href="/refund"',
+    ):
+        assert wanted in text
+    assert "checked" not in text
+    r = client.post("/checkout", data={"plan": "pro"}, follow_redirects=False)
+    assert r.status_code == 400 and "Cần đồng ý" in r.text
+
+
+def test_checkout_page_is_closed_with_payment(client, monkeypatch):
+    sign_in(client)
+    monkeypatch.setitem(PLANS, "payment_open", False)
+    assert client.get("/checkout", follow_redirects=False).headers["location"] == "/pricing"
 
 
 def test_ipn_is_forwarded_verbatim(client):

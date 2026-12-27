@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 
+from app import ui
 from tests.unit.test_routes import _client, fake_backend
 
 USER = {"email": "an@example.test", "created_at": "2026-12-27T01:00:00+00:00"}
@@ -33,9 +34,16 @@ def backend(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=FREE if signed_in else ANON)
     if path in ("/account/login", "/account/register"):
         assert request.headers["x-client-ip"]
-        if json.loads(request.content)["password"] == "sai":
+        body = json.loads(request.content)
+        if path == "/account/register":
+            assert body["terms"] and body["consent"] and body["policy_version"] == ui.POLICY_VERSION
+        if body["password"] == "sai":
             return httpx.Response(401, json={"detail": "Email hoặc mật khẩu không đúng."})
         return httpx.Response(200, json={"token": "ma-phien", "expires_at": "2099-01-01T00:00:00+00:00"})
+    if path in ("/account/password", "/account/delete"):
+        if json.loads(request.content)["password"] == "sai":
+            return httpx.Response(400, json={"detail": "Mật khẩu hiện tại không đúng."})
+        return httpx.Response(204)
     if path == "/payments":
         return httpx.Response(200, json=[])
     if path == "/account/logout":
@@ -92,8 +100,14 @@ def test_wrong_password_keeps_email_not_password(client):
 
 
 def test_register_requires_consent(client):
-    r = client.post("/register", data={"email": "an@example.test", "password": "mat-khau-dung"})
-    assert r.status_code == 400 and "Cần đồng ý" in r.text
+    body = {"email": "an@example.test", "password": "mat-khau-dung"}
+    for ticked in ({}, {"consent": "true"}, {"terms": "true"}):
+        r = client.post("/register", data=body | ticked)
+        assert r.status_code == 400 and "Cần đồng ý" in r.text
+    form = client.get("/register").text
+    assert "checked" not in form and 'href="/terms"' in form and 'href="/privacy"' in form
+    r = client.post("/register", data=body | {"terms": "true", "consent": "true"}, follow_redirects=False)
+    assert r.status_code == 303
 
 
 @pytest.mark.parametrize(
@@ -143,3 +157,16 @@ def test_sliders_are_locked_only_without_the_feature(client):
     assert "gói Pro" in client.get("/").text
     page = client.get("/studio")
     assert "Xuất báo cáo có trong" in page.text and page.headers["cache-control"] == "private, no-store"
+
+
+def test_password_change_and_account_deletion(client):
+    sign_in(client)
+    r = client.post("/account/password", data={"password": "sai", "new_password": "mat-khau-moi"})
+    assert r.status_code == 400 and "không đúng" in r.text and "<details open>" in r.text
+    r = client.post("/account/password", data={"password": "dung", "new_password": "mat-khau-moi"})
+    assert r.status_code == 200 and "Đã đổi mật khẩu" in r.text
+    r = client.post("/account/delete", data={"password": "sai"})
+    assert r.status_code == 400 and "set-cookie" not in r.headers
+    assert client.post("/account/delete", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+    r = client.post("/account/delete", data={"password": "dung"})
+    assert "Đã xóa tài khoản" in r.text and 'vmm_session=""' in r.headers["set-cookie"]

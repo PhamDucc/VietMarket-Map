@@ -11,7 +11,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app.account import PRIVATE, Api, client_ip, page, pricing_page
-from app.api_client import AccessDenied, BackendError
+from app.api_client import AccessDenied, BackendClient, BackendError
 
 log = logging.getLogger(__name__)
 router = APIRouter(include_in_schema=False)
@@ -21,12 +21,36 @@ def _go(url: str) -> Response:
     return RedirectResponse(url, 303, headers=PRIVATE)
 
 
+def review(request: Request, api: BackendClient, error: str = "") -> Response:
+    """Xem lại dịch vụ, thời hạn, giá và điều khoản trước khi đặt đơn."""
+    viewer, table = api.access(), api.plans()
+    if not viewer["user"]:
+        return _go("/login?next=/checkout")
+    plan = next((p for p in table["plans"] if p["id"] == "pro"), None)
+    if not table["payment_open"] or viewer["plan"] == "business" or not plan:
+        return _go("/pricing")
+    ctx = {"viewer": viewer, "table": table, "plan": plan, "error": error}
+    return page(request, "checkout.html", ctx, 400 if error else 200)
+
+
+@router.get("/checkout", response_class=HTMLResponse)
+def checkout_page(request: Request, api: Api) -> Response:
+    return review(request, api)
+
+
 @router.post("/checkout", response_class=HTMLResponse)
-def checkout(request: Request, api: Api, plan: Annotated[str, Form()] = "pro") -> Response:
+def checkout(
+    request: Request,
+    api: Api,
+    plan: Annotated[str, Form()] = "pro",
+    agree: Annotated[bool, Form()] = False,
+) -> Response:
+    if not agree:
+        return review(request, api, "Cần đồng ý với điều khoản trước khi thanh toán.")
     try:
         order, error = api.create_payment(plan, client_ip(request))
     except AccessDenied:
-        return _go("/login?next=/pricing")
+        return _go("/login?next=/checkout")
     return _go(order["pay_url"]) if order else pricing_page(request, api, error=error)
 
 

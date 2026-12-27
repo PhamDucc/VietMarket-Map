@@ -19,8 +19,7 @@
       <p class="summary">{{ p.summary }}</p>
       <div class="plan-action">
         {% if p.id == "pro" and table.payment_open and not (user and viewer.plan == "business") %}
-        <form method="post" action="/checkout"><input type="hidden" name="plan" value="pro">
-          <button class="btn primary">{{ "Gia hạn thêm " ~ table.period_days ~ " ngày" if user and viewer.plan == "pro" else "Mua gói Pro" }}</button></form>
+        <a class="btn primary" href="/checkout">{{ "Gia hạn thêm " ~ table.period_days ~ " ngày" if user and viewer.plan == "pro" else "Mua gói Pro" }}</a>
         {% elif user and viewer.plan == p.id %}<p class="current">Gói hiện tại của bạn</p>
         {% elif p.id == "free" and not user %}<a class="btn" href="/register">Tạo tài khoản miễn phí</a>
         {% elif p.id == "pro" %}<p>Chưa mở thanh toán. Nhóm đang cấp Pro để dùng thử.</p>
@@ -37,7 +36,7 @@
     </section>
     {% endfor %}
   </div>
-  {% if table.payment_open %}<p class="hint">Mỗi lần mua dùng {{ table.period_days }} ngày, không tự gia hạn. Thanh toán qua VNPay ở môi trường thử nghiệm: chỉ dùng thẻ thử của VNPay, không trừ tiền thật.</p>{% endif %}
+  {% if table.payment_open %}<p class="hint">Mỗi lần mua dùng {{ table.period_days }} ngày, không tự gia hạn. Thanh toán qua VNPay ở môi trường thử nghiệm: chỉ dùng thẻ thử của VNPay, không trừ tiền thật. Xem <a href="/refund">chính sách thanh toán và hoàn tiền</a>.</p>{% endif %}
   <p class="hint">{{ table.price_note }}</p>
 </main>
 {% endblock %}

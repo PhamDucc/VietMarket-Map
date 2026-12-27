@@ -7,7 +7,7 @@ import pytest
 
 from app.core.config import get_settings
 from app.repositories import accounts as repo
-from tests.seed import TEST_PASSWORD
+from tests.seed import TEST_PASSWORD, registration
 
 pytestmark = pytest.mark.db
 SITE = {"ward": "00166", "category": "cafe", "radius_m": 400}
@@ -40,7 +40,7 @@ def auth(client, email: str) -> dict[str, str]:
 
 def test_register_login_logout(client, db_url):
     email = new_email()
-    body = {"email": f"  {email.upper()} ", "password": TEST_PASSWORD, "consent": True}
+    body = registration(f"  {email.upper()} ")
     r = client.post("/api/v1/account/register", json=body)
     assert r.status_code == 201
     token = r.json()["token"]
@@ -58,10 +58,18 @@ def test_register_login_logout(client, db_url):
 
 
 @pytest.mark.parametrize(
-    "change", [{"email": "khong-phai-email"}, {"password": "ngan"}, {"consent": False}, {"consent": None}]
+    "change",
+    [
+        {"email": "khong-phai-email"},
+        {"password": "ngan"},
+        {"consent": False},
+        {"consent": None},
+        {"terms": False},
+        {"policy_version": "moi"},
+    ],
 )
 def test_register_rejects_bad_input(client, change):
-    body = {"email": new_email(), "password": TEST_PASSWORD, "consent": True, **change}
+    body = registration(new_email()) | change
     assert client.post("/api/v1/account/register", json=body).status_code == 422
 
 
@@ -148,7 +156,7 @@ def test_failed_analysis_returns_the_use(client):
 
 def test_subscription_expiry_and_renewal(client, db_url):
     email = new_email()
-    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    client.post("/api/v1/account/register", json=registration(email))
     user = repo.find_user(email)
     assert user
     first = repo.add_subscription(user["id"], "pro", 30, "grant")
@@ -177,3 +185,70 @@ def test_plan_table(client):
     d = client.get("/api/v1/plans").json()
     assert [p["id"] for p in d["plans"]] == ["free", "pro", "business"]
     assert d["plans"][0]["price_vnd"] == 0 and "đề xuất" in d["price_note"]
+
+
+def test_consent_keeps_policy_version(client, db_url):
+    email = new_email()
+    client.post("/api/v1/account/register", json=registration(email))
+    with psycopg.connect(db_url) as conn:
+        row = conn.execute(
+            "SELECT policy_version, consent_at IS NOT NULL FROM users WHERE email=%s", (email,)
+        ).fetchone()
+    assert row == ("2026-12-27", True)
+
+
+def test_change_password_signs_out_other_devices(client):
+    email = new_email()
+    client.post("/api/v1/account/register", json=registration(email))
+    here, other = auth(client, email), auth(client, email)
+    body = {"password": TEST_PASSWORD, "new_password": "mat-khau-moi-hon"}
+    url = "/api/v1/account/password"
+    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, json=body | {"password": "sai"}, headers=here).status_code == 400
+    assert client.post(url, json=body | {"new_password": "ngan"}, headers=here).status_code == 422
+    assert client.post(url, json=body, headers=here).status_code == 204
+    assert client.get("/api/v1/account/access", headers=here).json()["user"]
+    assert client.get("/api/v1/account/access", headers=other).json()["user"] is None
+    old = client.post("/api/v1/account/login", json={"email": email, "password": TEST_PASSWORD})
+    assert old.status_code == 401
+
+
+def test_delete_account_leaves_nothing(client, db_url):
+    email = new_email()
+    client.post("/api/v1/account/register", json=registration(email))
+    head = auth(client, email)
+    with psycopg.connect(db_url) as conn:
+        uid = conn.execute("SELECT id FROM users WHERE email=%s", (email,)).fetchone()[0]
+        others = conn.execute("SELECT count(*) FROM users").fetchone()[0] - 1
+        conn.execute(
+            "INSERT INTO feature_usage(user_id, feature, day, used) VALUES (%s, 'site_tools', now(), 1)",
+            (uid,),
+        )
+        conn.execute(
+            """INSERT INTO payments(ref, user_id, plan, days, amount_vnd, expires_at)
+               VALUES (%s, %s, 'pro', 30, 1000, now())""",
+            (uuid.uuid4().hex, uid),
+        )
+    repo.add_subscription(uid, "pro", 30, "grant")
+    content = {"kind": "grid", "cell": "CG-12", "school": 400, "max_other": None}
+    saved = client.post("/api/v1/projects", json={"name": "Thử", "content": content}, headers=head)
+    assert saved.status_code == 201, saved.text
+
+    url = "/api/v1/account/delete"
+    assert client.post(url, json={"password": "sai"}, headers=head).status_code == 400
+    assert client.post(url, json={"password": TEST_PASSWORD}, headers=head).status_code == 204
+    with psycopg.connect(db_url) as conn:
+        for table in ("user_sessions", "subscriptions", "feature_usage", "payments", "projects"):
+            assert not conn.execute(f"SELECT 1 FROM {table} WHERE user_id=%s", (uid,)).fetchone(), table
+        assert not conn.execute("SELECT 1 FROM auth_attempts WHERE key LIKE %s", (f"%{email}",)).fetchone()
+        assert conn.execute("SELECT count(*) FROM users").fetchone()[0] == others
+    assert client.get("/api/v1/account/access", headers=head).json()["user"] is None
+
+
+def test_wrong_passwords_on_account_page_are_limited(client):
+    email = new_email()
+    client.post("/api/v1/account/register", json=registration(email))
+    head = auth(client, email)
+    url = "/api/v1/account/delete"
+    codes = [client.post(url, json={"password": "sai"}, headers=head).status_code for _ in range(6)]
+    assert codes == [400] * 5 + [429]

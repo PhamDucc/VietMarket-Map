@@ -1,0 +1,51 @@
+{% extends "policies/base.html" %}
+{% block heading %}Chính sách bảo mật{% endblock %}
+{% block summary %}Nhóm chỉ lưu những gì cần để tài khoản hoạt động, không bán dữ liệu, không chạy quảng cáo. Bạn tự xóa được tài khoản.{% endblock %}
+
+{% block content %}
+<p>Bên quyết định việc dùng dữ liệu là Nhóm 4, môn Các hệ thống Thương mại điện tử. Liên hệ qua {% include "partials/contact.html" %}.</p>
+
+<h2>1. Dữ liệu được lưu trên máy chủ</h2>
+<div class="table-scroll"><table class="plan-table policy-table">
+  <thead><tr><th scope="col">Dữ liệu</th><th scope="col">Dùng để</th><th scope="col">Giữ đến khi</th></tr></thead>
+  <tbody>
+    <tr><td>Email; mật khẩu đã băm bằng argon2 (nhóm không đọc được mật khẩu gốc)</td><td data-label="Dùng để">Đăng nhập</td><td data-label="Giữ đến khi">Bạn xóa tài khoản</td></tr>
+    <tr><td>Thời điểm đồng ý và phiên bản chính sách</td><td data-label="Dùng để">Chứng minh bạn đã đồng ý</td><td data-label="Giữ đến khi">Bạn xóa tài khoản</td></tr>
+    <tr><td>Mã phiên đăng nhập, đã băm</td><td data-label="Dùng để">Giữ đăng nhập</td><td data-label="Giữ đến khi">Bạn đăng xuất. Phiên hết hạn sau 14 ngày và bị xóa ở lần đăng nhập sau đó</td></tr>
+    <tr><td>Số lượt dùng công cụ theo ngày; gói và thời hạn</td><td data-label="Dùng để">Tính quyền theo gói</td><td data-label="Giữ đến khi">Bạn xóa tài khoản</td></tr>
+    <tr><td>Dự án: tên, điểm đã chọn, địa bàn, bộ lọc, trọng số</td><td data-label="Dùng để">Mở lại dự án</td><td data-label="Giữ đến khi">Bạn xóa dự án hoặc tài khoản</td></tr>
+    <tr><td>Đơn thanh toán: mã đơn, số tiền, trạng thái, mã giao dịch, mã ngân hàng</td><td data-label="Dùng để">Mở gói và đối chiếu</td><td data-label="Giữ đến khi">Bạn xóa tài khoản</td></tr>
+    <tr><td>Lần thử đăng nhập, đăng ký, tạo đơn: email, mã tài khoản, mã đơn hoặc địa chỉ IP; thời điểm</td><td data-label="Dùng để">Chặn dò mật khẩu và gửi dồn dập</td><td data-label="Giữ đến khi">Quá 1 ngày, bị xóa khi có lần thử tiếp theo trên hệ thống</td></tr>
+    <tr><td>Nhật ký máy chủ: địa chỉ IP, đường dẫn đã mở, thời điểm</td><td data-label="Dùng để">Tìm lỗi</td><td data-label="Giữ đến khi">Nhóm dựng lại máy chủ; chưa có lịch xóa tự động</td></tr>
+  </tbody>
+</table></div>
+<p>Trang web không hỏi họ tên, số điện thoại hay giấy tờ, và không nhận, không lưu số thẻ. Bạn nhập thông tin thẻ trên trang của VNPay.</p>
+
+<h2>2. Dữ liệu nằm trong trình duyệt của bạn</h2>
+<ul>
+  <li>Cookie <code>vmm_session</code>: giữ đăng nhập, tối đa 14 ngày. Không có cookie quảng cáo hay theo dõi.</li>
+  <li>Bộ nhớ trình duyệt: phương án và ghi chú ở trang Phân tích mà bạn chưa chuyển vào tài khoản, dự án đang lưu dở. Xóa bằng chức năng xóa dữ liệu trang web của trình duyệt.</li>
+</ul>
+
+<h2>3. Bên khác nhận được gì</h2>
+<ul>
+  <li><strong>VNPay</strong>, khi bạn mua gói: mã đơn, số tiền, nội dung đơn và địa chỉ IP.</li>
+  <li><strong>WeMap</strong>, khi bật bản đồ WeMap: địa chỉ IP, vùng bản đồ đang xem, địa chỉ bạn tìm và hai điểm khi tìm tuyến ô tô.</li>
+  <li><strong>Google Fonts và unpkg</strong>: địa chỉ IP khi trình duyệt tải phông chữ và thư viện. Máy chủ của các bên này có thể ở nước ngoài.</li>
+</ul>
+<p>Nhóm không gửi email hay mật khẩu của bạn cho các bên trên.</p>
+
+<h2>4. Bảo vệ dữ liệu</h2>
+<p>Mật khẩu và mã phiên chỉ lưu ở dạng băm. Cookie đăng nhập không đọc được bằng JavaScript. Hệ thống giới hạn số lần thử đăng nhập và từ chối thao tác gửi từ trang khác. Không có biện pháp nào an toàn tuyệt đối; nếu xảy ra lộ dữ liệu, nhóm sẽ báo trên trang web và báo cơ quan có thẩm quyền theo quy định.</p>
+
+<h2>5. Quyền của bạn</h2>
+<ul>
+  <li><strong>Xem:</strong> gói, lượt dùng, đơn và dự án có trong trang <a href="/account">Tài khoản</a>.</li>
+  <li><strong>Xóa:</strong> vào Tài khoản, chọn Xóa tài khoản và nhập mật khẩu. Email, phiên, gói, lượt dùng, đơn và dự án bị xóa ngay, không khôi phục được. Đây cũng là cách rút lại sự đồng ý.</li>
+  <li><strong>Yêu cầu khác</strong> (sửa email, nhận bản sao, hạn chế hoặc phản đối xử lý, quên mật khẩu nên không tự xóa được): liên hệ nhóm. Nhóm phản hồi trong 2 ngày làm việc và cần xác minh bạn là chủ tài khoản. Việc sửa hoặc cung cấp dữ liệu làm trong 10 ngày; rút đồng ý, hạn chế hoặc phản đối trong 15 ngày; xóa trong 20 ngày.</li>
+</ul>
+<p>Bạn cũng có quyền khiếu nại, tố cáo, khởi kiện và yêu cầu bồi thường theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15.</p>
+
+<h2>6. Khi chính sách thay đổi</h2>
+<p>Ngày ở đầu trang đổi theo. Nhóm sẽ hỏi lại bạn trước khi dùng dữ liệu cho mục đích chưa nêu ở đây.</p>
+{% endblock %}

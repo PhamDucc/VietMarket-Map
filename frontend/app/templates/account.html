@@ -6,6 +6,7 @@
 {% with page = "account" %}{% include "partials/topbar.html" %}{% endwith %}
 <main class="page narrow wide">
   <h1>Tài khoản</h1>
+  {% if notice %}<p class="caution" role="status">{{ notice }}</p>{% endif %}
   <dl class="stats">
     <div class="dl-row"><dt>Email</dt><dd>{{ viewer.user.email }}</dd></div>
     <div class="dl-row"><dt>Gói hiện tại</dt><dd>{{ viewer.plan_name }}</dd></div>
@@ -40,6 +41,30 @@
   </table></div>
   {% endif %}
 
+  <h2>Bảo mật và dữ liệu</h2>
+  <div class="account-tools">
+    <details {% if failed == "password" %}open{% endif %}><summary class="btn">Đổi mật khẩu</summary>
+      <form method="post" action="/account/password">
+        {% if failed == "password" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <input type="hidden" autocomplete="username" value="{{ viewer.user.email }}">
+        <label class="field" for="current">Mật khẩu hiện tại</label>
+        <input class="input" id="current" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <label class="field" for="new">Mật khẩu mới, ít nhất 8 ký tự</label>
+        <input class="input" id="new" name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+        <p class="hint">Các thiết bị khác sẽ bị đăng xuất.</p>
+        <button class="btn">Lưu mật khẩu mới</button>
+      </form>
+    </details>
+    <details {% if failed == "delete" %}open{% endif %}><summary class="btn">Xóa tài khoản</summary>
+      <form method="post" action="/account/delete">
+        {% if failed == "delete" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <p>Xóa hẳn email, gói còn hạn, đơn thanh toán và mọi dự án đã lưu. Không khôi phục được.</p>
+        <label class="field" for="confirm">Nhập mật khẩu để xác nhận</label>
+        <input class="input" id="confirm" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="btn danger">Xóa hẳn tài khoản</button>
+      </form>
+    </details>
+  </div>
   <form method="post" action="/logout" class="btn-row"><button class="btn">Đăng xuất</button></form>
 </main>
 {% endblock %}

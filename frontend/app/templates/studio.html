@@ -333,10 +333,12 @@
         </article>
       </section>
     <footer>Dân số Hà Nội 2025 theo đề án sắp xếp. © OpenStreetMap contributors. Phân tích dùng dữ liệu nội bộ, không gọi WeMap.</footer>
+    {% include "partials/footer.html" %}
   </main>
 </div>
 {% endblock %}
 
+{% block footer %}{% endblock %}
 {% block scripts %}
 <script src="{{ asset('js/studio.js') }}"></script>
 <script src="{{ asset('js/customer.js') }}"></script>

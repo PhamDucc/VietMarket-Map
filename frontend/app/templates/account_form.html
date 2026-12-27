@@ -16,8 +16,10 @@
     <input class="input" id="password" name="password" type="password" maxlength="128" required
            {% if new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
     {% if new %}
+    <label class="check consent"><input type="checkbox" name="terms" value="true" required>
+      <span>Tôi đồng ý với <a href="/terms" target="_blank">Điều khoản sử dụng</a>. Đây là đồ án học tập, số liệu chỉ để tham khảo.</span></label>
     <label class="check consent"><input type="checkbox" name="consent" value="true" required>
-      <span>Tôi đồng ý cho VietMarket Map lưu email, mật khẩu đã băm và số lượt dùng để quản lý tài khoản. Đây là đồ án học tập.</span></label>
+      <span>Tôi đồng ý cho lưu email, mật khẩu đã băm, lượt dùng, dự án và đơn thanh toán để vận hành tài khoản, như nêu trong <a href="/privacy" target="_blank">Chính sách bảo mật</a>.</span></label>
     {% endif %}
     <button class="btn primary">{{ "Tạo tài khoản" if new else "Đăng nhập" }}</button>
   </form>

@@ -20,6 +20,16 @@ TEST_PASSWORD = "mat-khau-thu-nghiem"
 TEST_USERS = {"free@example.test": None, "pro@example.test": "pro"}
 
 
+def registration(email: str) -> dict[str, object]:
+    return {
+        "email": email,
+        "password": TEST_PASSWORD,
+        "terms": True,
+        "consent": True,
+        "policy_version": "2026-12-27",
+    }
+
+
 def migrate(url: str) -> None:
     from alembic import command
     from alembic.config import Config

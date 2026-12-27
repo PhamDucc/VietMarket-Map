@@ -8,7 +8,7 @@ import pytest
 from app.core.config import get_settings
 from app.repositories import accounts as repo
 from tests.integration.test_accounts import auth, new_email
-from tests.seed import TEST_PASSWORD
+from tests.seed import registration
 
 pytestmark = pytest.mark.db
 URL = "/api/v1/projects"
@@ -47,7 +47,7 @@ def enforced(client, db_url, monkeypatch):
 
 def account(client, plan: str | None = None) -> tuple[dict[str, str], int]:
     email = new_email()
-    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    client.post("/api/v1/account/register", json=registration(email))
     user = repo.find_user(email)
     assert user
     if plan:
@@ -62,7 +62,7 @@ def save(client, head, content=MAP, name="Quán thử"):
 @pytest.mark.parametrize("content", [MAP, SITES, GRID])
 def test_saved_state_comes_back_on_another_device(client, content):
     email = new_email()
-    client.post("/api/v1/account/register", json={"email": email, "password": TEST_PASSWORD, "consent": True})
+    client.post("/api/v1/account/register", json=registration(email))
     made = save(client, auth(client, email), content, "  Quán <b>đầu</b> tiên ")
     assert made.status_code == 201, made.text
     other_device = auth(client, email)

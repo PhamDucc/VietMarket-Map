@@ -141,6 +141,7 @@ Mọi cấu hình đọc từ biến môi trường hoặc tệp `.env` ở gố
 | `WEMAP_ACCESS_TOKEN` | frontend | trống | Token WeMap. Token chạy trong trình duyệt nên phải giới hạn theo tên miền ở phía WeMap |
 | `BACKEND_PORT` | compose | `8000` | Cổng backend trên máy |
 | `FRONTEND_PORT` | compose | `8080` | Cổng frontend trên máy |
+| `CONTACT_EMAIL` | frontend | trống | Email chung của nhóm, hiện công khai ở chân trang và trang chính sách |
 | `BBOX` | backend (pipeline) | `20.93,105.72,21.06,105.88` | Khung nạp dữ liệu `south,west,north,east` |
 | `ADMIN_LEVEL` | backend (pipeline) | `8` | Cấp hành chính xã/phường trong OSM |
 | `DATABASE_URL` | backend | `postgresql://vmm:vmm@localhost:5433/vmm` | Chỉ cần đặt khi chạy ngoài Docker |
