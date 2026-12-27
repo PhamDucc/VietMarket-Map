@@ -55,16 +55,16 @@ Mỗi ứng dụng có `pyproject.toml`, `uv.lock`, `Dockerfile` và thư mục 
 
 - **Một nguồn sự thật cho nghiệp vụ**: chỉ backend tính số. Trang HTMX lấy số liệu từ cùng JSON API mà bên ngoài dùng, nên hai bên luôn khớp.
 - **Gọi một chiều**: frontend → backend. Backend không biết gì về giao diện (không có template, không có tệp tĩnh).
-- **JavaScript chỉ lo bản đồ**: `map.js` không tính điểm hay đếm.
+- **JavaScript chỉ hiển thị**: điều khiển bản đồ và trang Phân tích, lọc và sắp xếp; điểm số do backend tính.
 - **Token WeMap** chỉ frontend cần: đọc từ biến môi trường, chèn vào `window.APP_CONFIG` khi render trang. Token chạy trong trình duyệt nên phải giới hạn theo tên miền ở phía WeMap.
 - **Schema chỉ đổi qua migration** trong `backend/alembic/versions/`. Migration viết tay bằng SQL vì có view, materialized view và chỉ mục không gian.
 - **Test tách theo ứng dụng**: backend test với database `vmm_test`; frontend unit test dùng backend giả (`httpx.MockTransport`), integration và e2e chạy với backend thật đã nạp dữ liệu mẫu (`python -m tests.seed`).
 - **Không cache** ở bản đồ án: một địa bàn thí điểm với chỉ mục GIST là đủ nhanh. Thêm cache khi đo thấy chậm.
 
-## Mở rộng theo kế hoạch
+## Đã thêm theo từng tuần
 
 | Tuần | Thêm vào |
 | --- | --- |
-| 3 | Bảng `grid_cell`, `survey_response`; ranh giới 34 tỉnh; khảo sát |
-| 4 | Lưới 250 m, điểm cơ hội theo ô (percentile rank), điểm tin cậy; `POST /api/v1/locations/analyze`; Marker, gom cụm, WeRouting trong `frontend/app/static/js/map.js` |
-| 5 | `user`, `subscription`, `project`, `payment`; đăng nhập JWT do backend cấp, frontend giữ trong cookie HttpOnly; xuất PDF bằng WeasyPrint |
+| 3 | Ranh giới và dân số 34 tỉnh; nhu cầu khách hàng từ nguồn thứ cấp (không có bảng khảo sát) |
+| 4 | Lưới 250 m Cầu Giấy lưu trong tệp dữ liệu, điểm theo ô (60% hút khách, 40% ít cạnh tranh), nhãn tin cậy; vùng phục vụ 5/10/15 phút; Marker, gom cụm, chỉ đường ô tô bằng WeMap |
+| 5 | `users`, `user_sessions`, `subscriptions`, `payments`, `projects`; phiên đăng nhập lưu trong database, frontend giữ mã phiên trong cookie HttpOnly; xuất PDF bằng ReportLab; triển khai Vercel và Neon |
