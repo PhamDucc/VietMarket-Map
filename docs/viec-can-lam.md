@@ -16,9 +16,9 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Thử nốt VNPay (3.3), duyệt nội dung chính sách (3.6) | Nhận được IPN thật; có email liên hệ của nhóm |
+| 1 | Duyệt nội dung chính sách (3.6); VNPay (3.3) đã xong | Nhóm đã đọc và đồng ý ba trang |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
-| 3 | Giá gói, so sánh đối thủ (3.5) | Bảng giá đề xuất, bảng so sánh |
+| 3 | Chốt giá gói (3.2); so sánh đối thủ (3.5) đã xong | Bảng giá đề xuất, bảng so sánh |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
 | 5 | Lời giải thích cho kết quả kiểm chứng yếu (7.2) | Nửa trang trong báo cáo và một slide |
 
@@ -97,12 +97,12 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ### 3.3 Thanh toán VNPay sandbox
 
-Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. Trên trang thật cùng ngày: hủy đơn thì gói không đổi, trả bằng thẻ thử NCB thì lên Pro. **Chưa nhận IPN thật.**
+Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. Trên trang thật cùng ngày: hủy đơn thì gói không đổi, trả bằng thẻ thử NCB thì lên Pro. VNPay đã gọi IPN về trang thật lúc 22:56:04, đúng lúc đơn được xác nhận, và không gọi lại.
 
 - [x] Đăng ký tài khoản sandbox theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` vào `.env`, rồi chạy `docker compose up -d`. Khóa bí mật chỉ nằm trong `.env`.
 - [x] Thanh toán thử thành công một lần.
 - [x] Thử hủy một đơn trên trang thật (27/12/2026).
-- [ ] Khi có tên miền HTTPS: đăng ký IPN URL là `https://<tên miền>/payment/ipn`, đặt `PUBLIC_URL`, thử lại.
+- [x] IPN URL `https://vietmarketmap.vercel.app/payment/ipn` đã nhận được kết quả từ VNPay (27/12/2026).
 - [x] Trạng thái đơn: chờ thanh toán, thành công, thất bại, hết hạn.
 - [x] Tạo URL thanh toán có chữ ký; giá lấy từ máy chủ, không nhận từ trình duyệt.
 - [x] Xử lý IPN: kiểm tra chữ ký, số tiền, mã đơn; gọi lặp hoặc gọi song song không cộng gói hai lần.
@@ -130,12 +130,13 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 - [x] [business-model.md](business-model.md): khách hàng mục tiêu, giá trị, kênh, nguồn thu, cơ cấu chi phí, giả định cần kiểm chứng.
 - [x] Business Model Canvas đủ 9 khối.
-- [ ] Đưa giá đã chốt (3.2) vào tài liệu: Canvas đang để "chưa ấn định mức giá", còn trang bảng giá đã hiện giá đề xuất.
-- [ ] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
-- [ ] Chi phí vận hành bằng số: máy chủ, lượt gọi WeMap, cập nhật dữ liệu. Canvas mới liệt kê hạng mục.
-- [ ] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
-- [ ] Phễu người dùng và chỉ số đo: đăng ký, dùng thử, nâng cấp, gia hạn.
-- [ ] Chân dung 1–2 khách hàng mục tiêu và hành trình mua gói, dựa trên nguồn thứ cấp ở mục 4; phần giả định phải ghi là giả định.
+- [x] Canvas ghi cùng giá đề xuất với trang bảng giá. Nhóm chốt giá khác (3.2) thì sửa cả mục 5 của tài liệu.
+- [x] So sánh với cách làm thay thế: tự khảo sát, thuê tư vấn, Google Maps, các công cụ bản đồ khác. Ghi nguồn cho mọi nhận định.
+- [x] Chi phí vận hành bằng số: máy chủ, phí thanh toán; công người là giả định.
+- [ ] Hỏi WeMap giá dùng thương mại rồi bổ sung vào phần hòa vốn.
+- [x] Ước lượng thị trường và điểm hòa vốn; tách số có nguồn với giả định.
+- [x] Phễu người dùng và chỉ số đo: đăng ký, dùng thử, nâng cấp, gia hạn.
+- [x] Chân dung 1–2 khách hàng mục tiêu và hành trình mua gói, dựa trên nguồn thứ cấp ở mục 4; phần giả định phải ghi là giả định.
 
 **Xong khi:** trả lời được "ai trả tiền, trả cho cái gì, vì sao không dùng công cụ miễn phí".
 
@@ -425,7 +426,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 | Câu hỏi | Cần có để trả lời |
 | --- | --- |
 | Hệ thống này là thương mại điện tử ở chỗ nào? | Luồng gói dịch vụ, thanh toán (mục 3) |
-| Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md), cộng giá gói và bảng so sánh còn thiếu (3.5) |
+| Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md) mục 4 và 5 |
 | Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Bỏ điểm trừ cạnh tranh thì mô hình ngang cách xếp theo dân số (7.2). Nhóm giữ điểm trừ vì người mới mở quán cần tránh nơi đã nhiều quán. Thêm độ ổn định ở 7.1 |
 | Khách hàng cần gì, sao không khảo sát? | Bảng nhu cầu – mong muốn có nguồn (mục 4), kèm giới hạn của nguồn thứ cấp |
 | Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |

@@ -134,14 +134,14 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | Mục | Nội dung | Trạng thái | Mã nguồn / tài liệu | Bằng chứng cần chụp |
 | --- | --- | --- | --- | --- |
 | 1 | Tiến trình 5 tuần | 📝 | báo cáo | — |
-| 2 | Mô hình kinh doanh, 3 gói dịch vụ | 🟡 có Canvas và trang giá; giá đang là đề xuất, chờ nhóm chốt | `docs/business-model.md`, `backend/app/services/plans.py`, `/pricing` | Ảnh trang giá |
+| 2 | Mô hình kinh doanh, 3 gói dịch vụ | 🟡 có Canvas, trang giá, so sánh cách làm thay thế, chi phí, hòa vốn, phễu; giá đang là đề xuất, chờ nhóm chốt | `docs/business-model.md`, `backend/app/services/plans.py`, `/pricing` | Ảnh trang giá |
 | 2 | Đăng ký, đăng nhập (argon2; phiên trong database thay JWT) | ✅ | `backend/app/services/accounts.py`, `frontend/app/account.py`, migration 0013 | Ảnh trang đăng ký, tài khoản |
 | 2 | Bảng `user`, `subscription`, `project`, `payment` | ✅ `users`, `subscriptions`, `projects`, `payments` | migration 0013–0015 | — |
 | 2 | Lưu và mở lại dự án đúng trạng thái | ✅ | `backend/app/services/projects.py`, `frontend/app/projects.py`, `backend/tests/integration/test_projects.py` | Ảnh trang Dự án, dự án mở lại trên bản đồ |
 | 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
 | 2 | Điều khoản, chính sách bảo mật, thanh toán và hoàn tiền; đồng ý khi đăng ký; tự xóa tài khoản | ✅ nội dung chờ nhóm duyệt | `frontend/app/policies.py`, `frontend/app/templates/policies/`, `frontend/app/payment.py` (`/checkout`), migration 0016, `docs/legal.md` | Ảnh ba trang chính sách, trang đăng ký, trang xác nhận đơn |
 | 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
-| 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã trả thử thành công và thử hủy đơn trên trang thật ngày 27/12/2026; chưa nhận IPN thật, còn phải đăng ký địa chỉ IPN với VNPay | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
+| 2 | Thanh toán VNPay sandbox (tùy chọn) | ✅ trên trang thật ngày 27/12/2026: trả thử thành công, hủy đơn, nhận IPN từ VNPay | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
 | 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |
 | 3 | Mã nguồn, CI, README cài đặt từ đầu | 🟡 README ✅, CI chưa chạy trên GitHub | `README.md`, `.github/workflows/ci.yml` | — |
 | 3 | Hướng dẫn sử dụng | ❌ | (dự kiến `docs/user-guide.md`) | — |
