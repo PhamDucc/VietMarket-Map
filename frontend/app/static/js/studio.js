@@ -94,9 +94,33 @@ function put(k, x) {
     throw Error("Không thể lưu trên trình duyệt. Kiểm tra dung lượng và quyền lưu trữ.");
   }
 }
+// ---------- liên kết từ bản đồ: /studio#<tab>&ward=…&cell=…&site=lng,lat,tên&category=… ----------
+// Lựa chọn nằm sau dấu # nên tọa độ không gửi lên máy chủ. cells.js, coffee.js cũng đọc LINK.
+const LINK = (() => {
+  const [target, ...rest] = location.hash.slice(1).split("&");
+  const q = new URLSearchParams(rest.join("&"));
+  const sites = q.getAll("site").map((s) => {
+    const [, lng, lat, name] = s.match(/^([\d.]+),([\d.]+)(?:,(.*))?$/) || [];
+    return { name: (name || "").slice(0, 64), lng: Number(lng), lat: Number(lat) };
+  }).filter((s) => s.lng >= 104 && s.lng <= 107 && s.lat >= 20 && s.lat <= 22).slice(0, 8);
+  return { target, sites, wards: q.getAll("ward").filter((w) => /^[\w-]{1,20}$/.test(w)),
+    cell: /^[\w-]{1,40}$/.test(q.get("cell")) ? q.get("cell") : "",
+    category: [...$("category").options].some((o) => o.value === q.get("category")) ? q.get("category") : "cafe" };
+})();
+/** Nút của tab chứa phần tử có mã id (chính tab đó hoặc một phần bên trong, như #menu). */
+function tabOf(id) {
+  const node = id ? $(id) : null;
+  return node && [...document.querySelectorAll("[data-tab]")].find((b) => $(b.dataset.tab).contains(node));
+}
+/** Liên kết mở bản đồ đúng chỗ; map.js đọc ở openLink(). */
+function mapLink(text, params, cls = "") {
+  const a = el("a", text, cls);
+  a.href = "/#" + new URLSearchParams(params);
+  return a;
+}
 let data,
-  study = { category: "cafe" },
-  chosen = new Set(),
+  study = { category: LINK.category },
+  chosen = new Set(LINK.wards),
   sequence = 0,
   comparison = null,
   companyPage = 0,
@@ -110,6 +134,8 @@ function tab(name) {
     $(b.dataset.tab).hidden = !active;
     if (active) b.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  // Tải lại trang hoặc bấm Quay lại từ bản đồ thì vẫn ở tab này
+  if (tabOf(location.hash.slice(1).split("&")[0])?.dataset.tab !== name) history.replaceState(null, "", "#" + name);
   if (name === "review" && !companiesLoaded) run(loadCompanies)();
   if (name === "alerts") showAlerts();
   if (name === "sites") openSiteMap();
@@ -128,7 +154,7 @@ function pickedName(r) {
   const cell = el("span", r.name),
     drop = button("Bỏ", () => pick(r.ward));
   drop.setAttribute("aria-label", "Bỏ " + r.name + " khỏi so sánh");
-  cell.append(drop);
+  cell.append(drop, mapLink("Hồ sơ trên bản đồ", { ward: r.ward }));
   return cell;
 }
 function renderWards() {
@@ -182,6 +208,8 @@ function renderWards() {
         "empty",
       ),
     );
+  $("mapCompare").hidden = selected.length < 2;
+  $("mapCompare").href = mapLink("", { compare: selected.map((r) => r.ward) }).href;
   $("areaTitle").textContent = rows.length + " xã, phường" + (selected.length ? ", " + selected.length + " đã chọn" : "");
   $("scope").textContent = selected.length
     ? "Gồm " + selected.length + " địa bàn đã chọn"
@@ -227,7 +255,7 @@ function renderSignal() {
     line.append(el("dt", key), el("dd", n));
     list.append(line);
   }
-  box.append(list);
+  box.append(list, mapLink("Xem hồ sơ trên bản đồ", { ward: r.ward }));
 }
 $("ward").onchange = renderSignal;
 function renderPrices() {
@@ -279,7 +307,9 @@ async function refresh(next = study) {
   study = next;
   data = result;
   const rows = data.wards,
-    total = (k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
+    known = new Set(rows.map((r) => r.ward));
+  chosen.forEach((code) => known.has(code) || chosen.delete(code));  // mã lạ trong liên kết
+  const total = (k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
   $("summary").replaceChildren(
     ...[
       ["Địa bàn", rows.length],
@@ -478,6 +508,9 @@ function syncSites() {
     const pick = row.querySelector(".place");
     pick.hidden = !siteReady;
     pick.setAttribute("aria-pressed", row === placing);
+    const at = rowPoint(row), link = row.querySelector(".on-map");
+    link.hidden = !at;
+    if (at) link.href = mapLink("", { a: at }).href;
   });
   if (!siteReady) return;
   for (const [row, pin] of pins)
@@ -541,8 +574,11 @@ function addPoint(site = {}) {
   const pick = button("Đặt trên bản đồ", () => place(placing === line ? null : line), false);
   pick.classList.add("place");
   const actions = el("div", null, "point-actions");
+  const onMap = mapLink("Mở ở bản đồ chính", {}, "btn small on-map");
+  onMap.title = "Đặt làm cửa hàng A để xem vùng phục vụ, chỉ đường và danh sách xác minh";
   actions.append(
     pick,
+    onMap,
     button("Bỏ", () => {
       if (box.childElementCount > 2) {
         line.remove();
@@ -555,8 +591,14 @@ function addPoint(site = {}) {
   invalidate();
   return line;
 }
-addPoint({ name: "Điểm A", lng: 105.837, lat: 21.025 });
-addPoint({ name: "Điểm B", lng: 105.851, lat: 21.027 });
+if (LINK.sites.length) {
+  $("site-example").hidden = true;
+  LINK.sites.forEach((s, i) => addPoint({ ...s, name: s.name || "Mặt bằng " + (i + 1) }));
+  if (LINK.sites.length < 2) addPoint();  // so sánh cần ít nhất hai nơi: để trống cho người dùng đặt
+} else {
+  addPoint({ name: "Điểm A", lng: 105.837, lat: 21.025 });
+  addPoint({ name: "Điểm B", lng: 105.851, lat: 21.027 });
+}
 $("addSite").onclick = () => {
   const line = addPoint();
   if (line && siteReady) place(line);  // thêm xong là chấm được ngay
@@ -737,6 +779,15 @@ const basis = {
   keyword_conflict: "Tên đa nghĩa",
   unknown: "Chưa rõ",
 };
+function firmPlace(r) {
+  const cell = el("span", [r.guide_tier || r.tier, r.location_note,
+    r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
+    r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6),
+  ].filter(Boolean).join(" · "));
+  if (r.longitude != null)
+    cell.append(el("br"), mapLink("Xem trên bản đồ", { firm: r.site_id, at: [r.longitude, r.latitude] }));
+  return cell;
+}
 let lookupVersion = 0;
 async function loadCompanies() {
   const version = ++lookupVersion;
@@ -808,10 +859,7 @@ async function loadCompanies() {
       r.industry,
       basis[r.basis] + (r.evidence ? " · " + (Array.isArray(r.evidence) ? r.evidence.join(", ") : r.evidence) : ""),
       role[r.role],
-      [r.guide_tier || r.tier, r.location_note,
-        r.road_gap_m == null ? "" : "Cách đoạn đường OSM " + fmt(r.road_gap_m) + " m",
-        r.longitude == null ? "" : r.latitude.toFixed(6) + ", " + r.longitude.toFixed(6)
-      ].filter(Boolean).join(" · "),
+      firmPlace(r),
     ]),
   );
   $("prev").disabled = companyPage === 0;
@@ -888,7 +936,9 @@ function showAlerts() {
   $("watch").replaceChildren(
     ...saved.map((entry, i) => {
       const label = [...$("category").options].find((o) => o.value === entry.category)?.text;
-      const p = el("p", entry.name + ", ngành " + label.toLowerCase());
+      const p = el("p"), name = el("span");
+      name.append(mapLink(entry.name, { ward: entry.ward }), ", ngành " + label.toLowerCase());
+      p.append(name);
       p.append(
         button("Bỏ theo dõi", () => {
           put(
@@ -953,9 +1003,19 @@ async function download(format) {
 }
 $("exportPdf").onclick = run(() => download("pdf"));
 $("exportXlsx").onclick = run(() => download("xlsx"));
+// Các tệp nạp sau gắn việc tải dữ liệu vào nút tab, nên chờ chúng xong rồi mới bấm
+document.addEventListener("DOMContentLoaded", () => {
+  const button = tabOf(LINK.target);
+  if (button && button.getAttribute("aria-pressed") !== "true") button.click();
+});
 run(async () => {
   try {
     await refresh();
+    const linked = LINK.wards.find((code) => chosen.has(code));
+    if (linked) {
+      $("ward").value = linked;
+      renderSignal();
+    }
   } finally {
     await openLinked();  // tổng quan lỗi thì vẫn mở được phương án đã lưu
   }

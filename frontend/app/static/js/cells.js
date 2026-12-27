@@ -4,7 +4,7 @@
  const cell=by("cell"), school=by("school"), max=by("max"), svg=by("svg"), saved=by("saved");
  let data,loading=false;
  // Hàm lưu, mở dự án dùng chung nằm ở studio.js (nạp trước)
- let entries=[],wanted=null;
+ let entries=[],wanted=LINK.cell?{id:LINK.cell,school:0,max:"100"}:null;
  async function list(){
    let mine=[];
    try{mine=(await accountProjects("grid")).map(p=>({id:p.content.cell,school:p.content.school,max:p.content.max_other??"",label:p.name}));}
@@ -42,6 +42,8 @@
    by("state").textContent=hits.length?hits.length+" / "+rows.length+" ô phù hợp":"Không có ô phù hợp. Hãy nới điều kiện.";
    by("save").disabled=!picked;
    by("pdf").href="/api/v1/coffee/report.pdf"+(picked?"?cell="+encodeURIComponent(picked.id):"");
+   by("map").hidden=!picked;
+   if(picked)by("map").href=mapLink("",{cell:picked.id}).href;
    by("score").textContent=picked?"Điểm "+fmt(picked.score)+" · "+picked.confidence:"";
    by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school==null?"chưa rõ":picked.school+" m"):"";
    by("near").replaceChildren(...(picked?.nearest||[]).map(a=>{const li=document.createElement("li");li.textContent=a.name+" · "+a.distance+" m";return li;}));
@@ -71,7 +73,7 @@
     const res=await fetch("/api/v1/coffee/grid");
     if(!res.ok)throw Error();
     data=await res.json();list();draw();
-    if(wanted){open(wanted);wanted=null;}
+    if(wanted){open(wanted);wanted=null;if(LINK.cell)document.getElementById("cg-study").scrollIntoView();}
     const h=data.holdout;
     const caution=h.sample && h.hit_pct<=h.area_pct ? "Tỷ lệ điểm quan sát không vượt tỷ trọng diện tích. " : "";
     by("check").textContent=caution+"Nhóm "+h.top+" ô đầu trong "+h.ranked+" ô đủ dữ liệu chứa "+h.hits+"/"+h.sample+" điểm chuỗi. Tỷ lệ "+fmt(h.hit_pct)+"% so với "+fmt(h.area_pct)+"% diện tích phường. Mẫu nhỏ, chưa chứng minh khả năng sinh lời.";

@@ -826,3 +826,68 @@ def test_new_blocks_fit_a_phone(page: Page, live_server: str) -> None:
     apart = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for i, a in enumerate(shown) for b in shown[:i]]
     assert not apart or min(apart) > 14
     assert fits()
+
+
+def test_links_between_map_and_studio(page: Page, live_server: str) -> None:
+    """Mỗi tab Phân tích mở được đúng chỗ trên bản đồ và ngược lại; lựa chọn không gửi lên máy chủ."""
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url) if r.is_navigation_request() else None)
+    pressed = page.locator('[data-tab][aria-pressed="true"]')
+    # DB mẫu không có xã/phường Hà Nội nên trả số giả lập cho hai khu mẫu
+    wards = [
+        {"ward": code, "name": name, "population": 20000, "area_km2": 1.5, "competitors": n}
+        | {"competitor_ids": [], "per_10k": 1.5, "per_km2": 2, "segments": {}, "signals": 3, "pois": 9}
+        | {"orders": None, "demand": 50 + n, "sensitivity": None, "with_orders": None, "revision": "x"}
+        for code, name, n in [("TEST-A", "Khu mẫu Á", 3), ("TEST-B", "Khu mẫu Bình", 1)]
+    ]
+    body = {"wards": wards, "category": "cafe", "period": None, "coverage": 0, "comparable": False}
+    body |= {"validation": {"n": 0, "rho": None, "note": ""}, "complete": False, "method": "", "prices": None}
+    page.route("**/api/v1/studio/dashboard", lambda r: r.fulfill(json=body))
+
+    # Tổng quan -> hồ sơ phường -> trở lại Tổng quan với phường đó
+    page.goto(live_server + "/studio")
+    page.locator("#areas button").first.click()
+    page.locator("#areas button").nth(1).click()
+    names = page.locator("#picked td:first-child > span").evaluate_all(
+        "els => els.map(e => e.firstChild.data)"
+    )
+    expect(page.locator("#mapCompare")).to_be_visible()
+    page.locator("#picked a").first.click()
+    expect(page.locator("#profile h2")).to_have_text(names[0])
+    page.click('#profile a[href*="#overview"]')
+    expect(page.locator("#picked td:first-child > span")).to_have_count(1)
+    expect(page.locator("#picked")).to_contain_text(names[0])
+
+    # So sánh hai nơi trên bản đồ, rồi mang cả hai về Phân tích
+    page.locator('#areas button[aria-pressed="false"]').first.click()
+    page.click("#mapCompare")
+    expect(page.locator("#rank-results .compare thead th")).to_have_count(3)
+    page.click("#rank-results .compare a")
+    expect(page.locator("#picked td:first-child > span")).to_have_count(2)
+
+    # Mặt bằng -> cửa hàng A ở tab Vị trí -> mang A về, để trống nơi thứ hai
+    page.click('[data-tab="sites"]')
+    page.locator("#points .on-map").first.click()
+    expect(page.locator("#site-a")).to_have_text("Vĩ độ 21.025, kinh độ 105.837")
+    page.click("#site-studio")
+    expect(pressed).to_have_text("Mặt bằng")
+    expect(page.locator('#points [name="name"]').first).to_have_value("Cửa hàng A")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    expect(page.locator('#points [name="lng"]').nth(1)).to_have_value("")
+    expect(page.locator("#points .on-map").nth(1)).to_be_hidden()
+    assert not [u for u in asked if "105.837" in u.split("#")[0]]
+
+    # Đổi tab rồi tải lại vẫn ở tab đó; giá trị sai trong liên kết bị bỏ qua
+    page.click('[data-tab="alerts"]')
+    page.reload()
+    expect(pressed).to_contain_text("Theo dõi")
+    page.goto("about:blank")
+    page.goto(live_server + "/studio#sites&site=1,2,x&category=khong-co&ward=khong-co")
+    expect(page.locator('#points [name="lng"]').first).to_have_value("105.837")
+    expect(page.locator("#category")).to_have_value("cafe")
+    expect(page.locator("#areas button")).to_have_count(2)
+    expect(page.locator("#picked td")).to_have_count(0)
+    page.goto("about:blank")
+    page.goto(live_server + "/#a=1,2&ward=abc")
+    page.wait_for_selector("#local-areas path", state="attached")
+    expect(page.locator("#site-a")).to_have_text("chưa chọn")

@@ -34,6 +34,9 @@
   </li>
   {% endfor %}
 </ol>
+{% if r.results | length >= 2 %}
+<p><a href="/studio#sites&amp;category={{ category | urlencode }}{% for s in r.results[:8] %}&amp;site={{ (s.lng ~ ',' ~ s.lat ~ ',' ~ s.rank ~ '. ' ~ (s.road or 'Đường chưa có tên')) | urlencode }}{% endfor %}">So sánh các điểm này trong Phân tích</a></p>
+{% endif %}
 {% if r.sensitivity and not r.sensitivity.same_top %}
 <p class="hint">Nếu bỏ yếu tố cạnh tranh, điểm hạng 1 đổi sang nơi khác, cách {{ r.sensitivity.shift_m | fmt }} m.</p>
 {% endif %}

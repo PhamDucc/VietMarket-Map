@@ -20,8 +20,9 @@
     {{ row("Bến xe, trạm", p.n_transit | fmt, "điểm") }}
   </dl>
 
-  {% if p.geo_code | length == 5 %}
+  {% if p.geo_code | length >= 5 %}
   <p><label class="btn" for="tab-site">Tìm vị trí trong địa bàn này</label></p>
+  <p><a href="/studio#overview&amp;ward={{ p.geo_code }}">So với địa bàn khác trong Phân tích</a></p>
   {% endif %}
 
   {% if pilot %}
@@ -38,7 +39,7 @@
     {% else %}
     <p class="hint">Máy chủ chưa có dữ liệu nghiên cứu cà phê.</p>
     {% endif %}
-    <p><a href="/studio#demand">Xem nguồn, mức giá và lưới 250 m</a></p>
+    <p><a href="/studio#demand&amp;ward={{ p.geo_code }}">Xem nguồn, mức giá và lưới 250 m</a></p>
   </section>
   {% endif %}
 

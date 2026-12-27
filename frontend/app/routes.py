@@ -319,7 +319,8 @@ def ui_recommendations(
     if ward:
         payload = {"ward": ward, "category": category, "radius_m": radius_m}
         r, error = api.analyze("market/recommendations", payload)
-    return templates.TemplateResponse(request, "partials/recommendations.html", {"r": r, "error": error})
+    ctx = {"r": r, "error": error, "category": category}
+    return templates.TemplateResponse(request, "partials/recommendations.html", ctx)
 
 
 @router.post("/ui/isochrones", response_class=HTMLResponse)

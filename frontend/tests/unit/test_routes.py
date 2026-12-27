@@ -325,6 +325,18 @@ def test_recommendations_partial(sites):
     assert "cùng hạng đầu" in html and "&lt;b&gt;Phố X" in html
 
 
+def test_recommendations_can_be_compared_in_studio(sites):
+    """Từ hai điểm trở lên mới có liên kết so sánh; tên đường từ dữ liệu mở phải được mã hóa."""
+    c, _, replies = sites
+    assert "/studio#sites" not in c.post("/ui/recommendations", data={"ward": "00166"}).text
+    one = RECS["results"][0]
+    replies["/market/recommendations"] = (200, {**RECS, "results": [one, {**one, "rank": 2, "lng": 105.9}]})
+    html = c.post("/ui/recommendations", data={"ward": "00166", "category": "food"}).text
+    link = html.split('href="/studio#')[1].split('"')[0]
+    assert link.startswith("sites&amp;category=food&amp;site=105.8%2C") and link.count("&amp;site=") == 2
+    assert "%3Cb%3E" in link and "<b>" not in link
+
+
 def test_site_forms_need_input_before_calling_backend(sites):
     c, calls, _ = sites
     assert "Chọn một xã, phường" in c.post("/ui/recommendations", data={"ward": ""}).text

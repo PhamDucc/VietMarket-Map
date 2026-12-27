@@ -292,7 +292,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung và trên khổ 390px: ba tệp CSS dùng chung token màu, bỏ thẻ lồng nhau; cụm thị trường không đè nhau; bảng tra cứu đọc dọc trên điện thoại; tab Nhu cầu và giá có liên kết nhảy nhanh.
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
-- [ ] Đường dẫn qua lại: Thị trường mở rộng đã mở được đúng điểm trên bản đồ; các tab còn lại của Studio thì chưa.
+- [x] Đường dẫn qua lại: cả sáu tab của Phân tích mở được đúng phường, mặt bằng, ô lưới, hồ sơ hoặc điểm trên bản đồ. Từ bản đồ mang được phường, nhóm so sánh, cửa hàng A, các điểm gợi ý và ô lưới sang Phân tích.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
 - [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.
 - [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.

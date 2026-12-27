@@ -108,7 +108,9 @@ main summary:hover { color: var(--accent-ink); text-decoration: underline; text-
 .actions.wide { margin: var(--s4) 0; }
 #radius { width: 110px; }
 #price { width: 150px; }
-#picked .btn { margin-left: var(--s2); }
+#picked .btn, #picked a { margin-left: var(--s2); }
+#picked a { font-size: 12px; }
+.on-map { text-decoration: none; }
 #picked td:first-child { white-space: nowrap; }
 #watch p { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 #watch { margin-top: var(--s3); }

@@ -39,6 +39,7 @@
       <tr><td>Quán cà phê /km²</td>{% for r in pinned %}<td>{{ r.raw.competition | fmt(1) }}</td>{% endfor %}</tr>
     </tbody>
   </table></div>
+  <p><a href="/studio#overview{% for r in pinned %}&amp;ward={{ r.geo_code }}{% endfor %}">Xem các nơi này trong Phân tích</a></p>
 </div>
 {% elif pinned | length == 1 %}
 <p class="hint">Chọn thêm ít nhất một khu vực (tối đa {{ max_compare }}) để so sánh.</p>

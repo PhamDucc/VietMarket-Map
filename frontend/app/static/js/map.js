@@ -391,6 +391,8 @@
       setPoint("a", [c.x, c.y]);
       closeCell();
     });
+    const link = add("a", "Xem ô trong Phân tích");
+    link.href = "/studio#demand&" + new URLSearchParams({ cell: c.id });
     return box;
   }
 
@@ -652,6 +654,10 @@
     const p = state.points[which];
     $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
     if (which === "a") {
+      const link = $("#site-studio");
+      link.hidden = !p;
+      if (p) link.href = "/studio#sites&" + new URLSearchParams({
+        category: $('#site-recs-form [name="category"]').value, site: p + ",Cửa hàng A" });
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
       clearZones();
@@ -870,6 +876,62 @@
     $("#tab-site").checked = true;
   }
 
+  function compareAreas(codes) {
+    $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
+    addPins(codes);
+    $("#tab-rank").checked = true;
+    $(".panel.right").scrollTop = 0;
+    htmx.trigger("#rank-form", "input");
+  }
+
+  /** Liên kết từ trang Phân tích: /#ward=…, #compare=mã,mã, #a=lng,lat, #cell=…, #firm=…&at=lng,lat.
+      Lựa chọn nằm sau dấu # nên không gửi lên máy chủ. */
+  function readLink() {
+    const q = new URLSearchParams(location.hash.slice(1));
+    const spot = (key) => {
+      const at = (q.get(key) || "").split(",").map(Number);
+      return at.length === 2 && at[0] >= 104 && at[0] <= 107 && at[1] >= 20 && at[1] <= 22 ? at : null;
+    };
+    const codes = (key) => (q.get(key) || "").split(",").filter((c) => /^[\w-]{1,20}$/.test(c));
+    return { ward: codes("ward")[0], compare: codes("compare"), a: spot("a"), at: spot("at"),
+      cell: q.get("cell"), firm: q.get("firm")?.slice(0, 100) };
+  }
+
+  function focusOn(at) {
+    state.fitted = true;
+    if (state.local) state.local.focusPoint(at[0], at[1], true);
+    else state.map?.jumpTo({ center: at, zoom: 16 });
+  }
+
+  /** Mở nhóm lớp chứa phần tử; màn hình nhỏ thì chuyển sang tab Lớp. */
+  function showLayers(el) {
+    const group = el.closest("details");
+    group.open = true;
+    $("#tab-layers").checked = true;
+    group.scrollIntoView();
+  }
+
+  async function openLink(link) {
+    if (link.compare.length > 1) return;  // đã điền trước lượt xếp hạng đầu tiên
+    if (link.ward && state.areas?.features.some((f) => f.properties.geo_code === link.ward)) {
+      selectArea(link.ward, { fly: true });
+      state.fitted = true;
+    } else if (link.a) {
+      $("#tab-site").checked = true;
+      setPoint("a", link.a);
+      focusOn(link.a);
+    } else if (link.cell) {
+      const box = $("#grid-enabled");
+      box.checked = true;
+      showLayers(box);
+      await loadGrid(true);
+      const c = state.grid?.cells.find((x) => x.id === link.cell);
+      if (!c) return;
+      state.map?.jumpTo({ center: [c.x, c.y], zoom: 14.5 });
+      pickCell(c.id);
+    } else if (link.firm && link.at) focusOn(link.at);
+  }
+
   function showProject(p) {
     const points = [p.a, p.b].filter(Boolean);
     if (p.a) setPoint("a", p.a);
@@ -945,6 +1007,7 @@
     if (leavingSdk) return;
     const target = new URL($("#local-map-link")?.href || "/?map=local", location.origin);
     target.searchParams.set("reason", reason);
+    target.hash = location.hash;
     leavingSdk = true;
     state.ready = false;
     clearTimeout(styleTimer);
@@ -1184,13 +1247,7 @@
         $(".panel.right").scrollTop = 0;
       }
       const compare = e.target.closest("[data-compare]");
-      if (compare) {
-        $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
-        addPins(compare.dataset.compare.split(","));
-        $("#tab-rank").checked = true;
-        $(".panel.right").scrollTop = 0;
-        htmx.trigger("#rank-form", "input");
-      }
+      if (compare) compareAreas(compare.dataset.compare.split(","));
     });
 
     // Nút có data-select-area (kết quả tìm kiếm, tên trong bảng xếp hạng) được HTMX chèn vào sau,
@@ -1298,10 +1355,22 @@
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
   // Lớp doanh nghiệp tắt lúc mở trang: cụm của nó nằm đè lên cụm quán cà phê ở trung tâm
-  if (mode === "all") $("#company-city").click();
+  const link = project ? null : readLink();
+  if (link?.compare.length > 1) {
+    // Điền trước khi HTMX gửi lượt xếp hạng đầu, nếu không kết quả lượt đó xóa mất danh sách
+    addPins(link.compare);
+    $("#tab-rank").checked = true;
+  }
+  if (mode === "all" || link?.firm) $("#company-city").click();
+  if (link?.firm) {
+    // Bấm nút trên xóa ô tìm, nên điền mã hồ sơ sau; dữ liệu tải xong thì lọc theo ô này
+    $("#company-query").value = link.firm;
+    showLayers($("#company-layers"));
+  }
   renderDrawButtons();
   loadData().then(() => {
     if (project) showProject(project);
+    else openLink(link);
     document.dispatchEvent(new Event("market-areas-ready"));
   });
 })();
