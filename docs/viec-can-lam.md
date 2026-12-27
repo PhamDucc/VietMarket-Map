@@ -150,7 +150,7 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 - [x] Trang xem lại đơn `/checkout`: giá, thời hạn, ô đồng ý, trước khi sang VNPay.
 - [ ] **Nhóm đọc và duyệt lại nội dung ba trang.** Đổi nội dung thì đổi `POLICY_VERSION` trong `frontend/app/ui.py`.
 - [ ] Đặt `CONTACT_EMAIL` bằng email chung của nhóm và cử người trực: chính sách hứa phản hồi trong 2 ngày làm việc. Hiện chỉ có trang góp ý GitHub, ai cũng đọc được.
-- [ ] Trước khi đưa lên Vercel: ghi thêm nơi đặt máy chủ và bên lưu dữ liệu vào `/privacy`.
+- [x] Ghi nơi đặt máy chủ (Singapore) và bên lưu dữ liệu (Vercel, Neon) vào `/privacy`.
 - [ ] Đối chiếu số điều trong [legal.md](legal.md) với Công báo, rồi chép bảng vào báo cáo.
 
 **Xong khi:** mở được cả ba trang từ chân trang và từ bước đăng ký, thanh toán. *(Đạt, có test trên trình duyệt.)*
@@ -222,7 +222,7 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 - [x] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
 - [x] `backend/vercel.json`: vùng `sin1`, tối đa 60 giây, bỏ `tests/`.
 - [x] **Tệp dữ liệu:** `python -m pipelines.publish_data` gom và nén tệp; backend tự tải về `/tmp/data` khi cần (`core/datafiles.py`).
-- [ ] Tạo kho Vercel Blob riêng tư và tải gói lên. Dùng gói tạo bằng `--cong-khai` (không danh bạ, không giá thuê, giá bán). Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
+- [x] Tạo kho Vercel Blob riêng tư và tải gói lên (27/12/2026, 12 tệp, 33 MB). Dùng gói tạo bằng `--cong-khai` (không danh bạ, không giá thuê, giá bán). Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
 - [x] Tác vụ đồng bộ chạy nền tự tắt trên Vercel.
 - [x] Thiếu tệp hoặc kho không trả lời thì báo rõ, không làm sập ứng dụng; tệp tải về được đối chiếu mã SHA-256.
 - [x] Font PDF DejaVu Sans kèm giấy phép nằm trong `backend/app/assets/`.
@@ -232,9 +232,9 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 
 ### 5.5 Frontend trên Vercel
 
-- [ ] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; kiểm tra CSS và JS ở `/static` tải được.
+- [x] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; CSS và JS ở `/static` tải được: https://vietmarketmap.vercel.app.
 - [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend, `BACKEND_TIMEOUT=55`. `BackendClient` đã gửi khóa nội bộ.
-- [x] CDN giữ một ngày các dữ liệu dùng chung (`PUBLIC_DATA` trong `routes.py`). Trang có đăng nhập, dự án, đơn hàng không được lưu đệm (có test).
+- [x] CDN giữ một ngày các dữ liệu dùng chung (`PUBLIC_DATA` trong `routes.py`). Trang có đăng nhập, dự án, đơn hàng và câu trả lời "chưa có dữ liệu" không được lưu đệm (có test).
 - [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Địa chỉ người dùng tự lấy từ `x-real-ip` khi chạy trên Vercel.
 
 ### 5.6 Biến môi trường và bảo mật

@@ -428,7 +428,8 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     if r.status_code in (401, 403) and "text/html" in request.headers.get("accept", ""):
         return RedirectResponse("/pricing?feature=export", 303)  # bấm link tải tệp khi chưa có quyền
     headers = {}
-    if r.status_code == 200 and (path in PUBLIC_DATA or re.fullmatch(r"coffee/(?:[0-9]{5}|grid)", path)):
+    shared = path in PUBLIC_DATA or re.fullmatch(r"coffee/(?:[0-9]{5}|grid)", path)
+    if r.status_code == 200 and shared and not NO_DATA.search(r.content[:300]):
         # Giống nhau với mọi người xem: CDN giữ một ngày, triển khai lại là có bản mới. Trình duyệt chỉ nhớ
         # các lớp bản đồ lớn, để dữ liệu vừa nạp lại hiện ngay ở những phần khác.
         keep = 120 if path in {"regions", "pois", "roads"} else 0
@@ -437,6 +438,9 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
         r.content, status_code=r.status_code, media_type=r.headers.get("content-type"), headers=headers
     )
 
+
+# Backend chưa nạp xong dữ liệu: CDN mà giữ câu trả lời này thì trang trống cả ngày dù dữ liệu đã có
+NO_DATA = re.compile(rb'"available":\s*false|"features":\s*\[\s*\]')
 
 # Không phụ thuộc người đăng nhập. Không thêm đường dẫn có kiểm tra gói hoặc dữ liệu riêng vào đây
 PUBLIC_DATA = frozenset(

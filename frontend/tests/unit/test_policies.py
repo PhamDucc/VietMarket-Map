@@ -33,12 +33,22 @@ def test_every_page_links_to_all_policies(client):
 def test_policy_content(client):
     assert "không dự báo doanh thu" in client.get("/terms").text.lower()
     privacy = client.get("/privacy").text
-    for text in ("argon2", "14 ngày", "địa chỉ IP", "Xóa tài khoản", "WeMap", "VNPay"):
+    for text in (
+        "argon2",
+        "14 ngày",
+        "địa chỉ IP",
+        "Xóa tài khoản",
+        "WeMap",
+        "VNPay",
+        "Vercel",
+        "Neon",
+        "Singapore",
+    ):
         assert text in privacy
     refund = client.get("/refund").text
     for text in ("149.000 đ cho 30 ngày", "thử nghiệm", "không tự gia hạn"):
         assert text in refund
-    assert "27/12/2026" in refund
+    assert "28/12/2026" in refund
 
 
 @pytest.mark.parametrize("path", PATHS)

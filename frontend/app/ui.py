@@ -135,5 +135,5 @@ START_BUDGETS = [25000, 30000, 35000, 40000, 50000, 100000]
 DEFAULT_BUDGET = 35000
 
 # Ngày của bản chính sách đang hiện. Lưu kèm tài khoản lúc đăng ký để biết người dùng đã đồng ý với bản nào
-POLICY_VERSION = "2026-12-27"
+POLICY_VERSION = "2026-12-28"
 ISSUES_URL = "https://github.com/PhamDucc/VietMarket-Map/issues"
