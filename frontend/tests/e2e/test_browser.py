@@ -15,7 +15,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
 import pytest
@@ -766,3 +766,63 @@ def test_points_cluster_on_the_local_map(page: Page, live_server: str) -> None:
     # Tách hết: mỗi nhóm một đường vẽ, đủ 20 chấm
     drawn = "() => [...document.querySelectorAll('#local-pois path')].map(p => p.getAttribute('d').split('M').length - 1)"
     assert sorted(page.evaluate(drawn)) == [8, 12]
+
+
+def test_new_blocks_fit_a_phone(page: Page, live_server: str) -> None:
+    """Khổ 390px: ba khối mới không tràn ngang, cụm thị trường không đè nhau, bảng tra cứu đọc dọc."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    row = {
+        "id": "a1", "name": "Quán thử", "address": "1 Phố Thử", "subtype": "cafe", "category": "company",
+        "layer": "business", "ward": "00166", "ward_name": "Phường Cầu Giấy", "score": 0.9, "batch": 1,
+        "source": "Nguồn thử", "license": "ODbL", "observed": "2026", "verified": 0, "price": None, "area": None,
+    }  # fmt: skip
+    near = [{**row, "id": f"n{i}", "lon": 105.79 + i * 0.00002, "lat": 21.03} for i in range(6)]
+    summary = {
+        "available": True, "total": 9, "points": 9, "wards": [["00166", "Phường Cầu Giấy"]], "batches": [],
+        "layers": [{"key": "business", "label": "Doanh nghiệp", "points": 9}], "reviews": [], "sources": [],
+    }  # fmt: skip
+    found = {"total": 6, "points": 6, "layer": "business", "clusters": [], "items": near, "has_more": False}
+    page.route("**/api/v1/expansion/summary", lambda r: r.fulfill(json=summary))
+    page.route("**/api/v1/expansion/facets?*", lambda r: r.fulfill(json={"sources": [], "years": []}))
+    page.route("**/api/v1/expansion?*", lambda r: r.fulfill(json=found))
+
+    def fits() -> bool:
+        return page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+    page.goto(live_server + "/studio#expansion")
+    expect(page.locator("#market-results tbody tr")).to_have_count(6)
+    assert fits()
+    assert page.evaluate("(e => e.scrollWidth <= e.clientWidth)(document.querySelector('#market-results'))")
+    page.click('[data-tab="demand"]')
+    page.wait_for_selector("#coffee-root", state="visible")
+    assert fits()
+    page.click('.jump a[href="#menu"]')
+    expect(page.locator("#demand")).to_be_visible()
+
+    # Bản đồ: 252 cụm của máy chủ được gộp tới khi không cụm nào trùm tâm cụm khác, tổng số giữ nguyên
+    def spread(route: Route) -> None:
+        w, south, e, n = map(float, parse_qs(urlsplit(route.request.url).query)["bbox"][0].split(","))
+        clusters = [
+            {"lon": w + (e - w) * (x + 0.5) / 18, "lat": south + (n - south) * (y + 0.5) / 14, "count": 1530}
+            for x in range(18)
+            for y in range(14)
+        ]
+        total = 252 * 1530
+        route.fulfill(json={**found, "total": total, "points": total, "items": [], "clusters": clusters})
+
+    page.unroute("**/api/v1/expansion?*")
+    page.route("**/api/v1/expansion?*", spread)
+    page.goto(live_server + "/")
+    page.wait_for_selector("#local-areas path", state="attached")
+    page.click('label[for="tab-layers"]')
+    page.click("#market-panel > summary")
+    page.check("#market-enabled")
+    pins = page.locator("#market-pins button")
+    expect(pins.first).to_be_attached()
+    shown = pins.evaluate_all(
+        "els => els.map(e => [parseFloat(e.style.left), parseFloat(e.style.top), parseInt(e.title.replaceAll('.', ''))])"
+    )
+    assert sum(n for _, _, n in shown) == 252 * 1530 and len(shown) < 252
+    apart = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for i, a in enumerate(shown) for b in shown[:i]]
+    assert not apart or min(apart) > 14
+    assert fits()

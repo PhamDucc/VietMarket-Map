@@ -289,7 +289,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 ### 6.2 P1: Hoàn thiện
 
 - [x] **Giảm rối khi mở trang:** điểm quan tâm và doanh nghiệp gom cụm có số, bấm thì phóng to, trên cả WeMap và bản đồ nội bộ. Lớp doanh nghiệp tắt lúc mở trang, bật bằng **Hiện toàn thành phố** hoặc `?companies=all`. Bật nhiều lớp cùng lúc thì cụm của các lớp vẫn có thể đè lên nhau.
-- [ ] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung: có 3 tệp CSS riêng, cần xem trên khổ 390px.
+- [x] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung và trên khổ 390px: ba tệp CSS dùng chung token màu, bỏ thẻ lồng nhau; cụm thị trường không đè nhau; bảng tra cứu đọc dọc trên điện thoại; tab Nhu cầu và giá có liên kết nhảy nhanh.
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
 - [ ] Đường dẫn qua lại: Thị trường mở rộng đã mở được đúng điểm trên bản đồ; các tab còn lại của Studio thì chưa.

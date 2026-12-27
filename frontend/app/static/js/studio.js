@@ -251,7 +251,8 @@ function renderPrices() {
       link.href = x.url;
       link.target = "_blank";
       link.rel = "noreferrer noopener";
-      return [link, x.product, x.vnd, price > 0 ? x.vnd - price : null, x.checked_on];
+      return [link, x.product, x.vnd, price > 0 ? x.vnd - price : null,
+        String(x.checked_on ?? "").split("-").reverse().join("/") || null];
     }),
   );
 }

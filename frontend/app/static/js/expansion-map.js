@@ -23,40 +23,48 @@ window.installExpansion = (state,bboxOf) => {
     if (local) local.focusPoint(r.lon, r.lat, single);
     else sdk.easeTo({center:[r.lon,r.lat],zoom: single ? 16 : Math.min(sdk.getZoom()+2, 20)});
   }
+  // Số lớn ghi gọn để cụm không phình ngang; số đầy đủ nằm trong chú thích của nút
+  const short = n => n < 1000 ? format(n) : (n/1000).toLocaleString("vi-VN",{maximumFractionDigits: n < 10000 ? 1 : 0}) + "k";
+  const closest = () => sdk ? sdk.getZoom() >= 19.9 : local.bounds()[2] - local.bounds()[0] < 0.001;
   function draw(data) {
     const area = pins.getBoundingClientRect(), transform = svg?.getScreenCTM();
     if (local && !transform) return;
     const origin = sdk?.getCanvas().getBoundingClientRect();
-    const groups = new Map();
-    for (const item of data.clusters.concat(data.items)) {
-      const key = item.lon + "," + item.lat;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(item);
-    }
+    const place = item => {
+      const coords = [item.lon, item.lat];
+      const pt = local ? new DOMPoint(...local.project(coords)).matrixTransform(transform) : sdk.project(coords);
+      return {item, x: pt.x + (origin?.left || 0) - area.left, y: pt.y + (origin?.top || 0) - area.top};
+    };
+    // Máy chủ chia khung nhìn thành số ô cố định, màn hình nhỏ thì các cụm đè lên nhau: gộp tiếp theo pixel.
+    // Phóng hết cỡ thì chỉ gộp các bản ghi trùng tọa độ, bấm vào là xem được từng bản ghi.
+    const gap = closest() ? 1 : 42;
+    const groups = window.mapClusters.group(data.clusters.concat(data.items).map(place), gap);
+    const size = g => g.reduce((n, p) => n + (p.item.count || 1), 0);
+    const same = g => g.every(p => !p.item.count && p.item.lon === g[0].item.lon && p.item.lat === g[0].item.lat);
     const fragment = document.createDocumentFragment();
     const density = heat?.checked && outlets(input("layer").value);
-    const maxCount = Math.max(1,...Array.from(groups.values(), g=>g[0].count || g.length));
-    for (const items of groups.values()) {
-      const r = items[0], coords = [r.lon, r.lat];
-      const pt = local ? new DOMPoint(...local.project(coords)).matrixTransform(transform) : sdk.project(coords);
-      const name = r.count ? format(r.count) + " bản ghi, phóng to" : label(r);
-      const cluster = r.count || items.length > 1;
-      const button = element("button", cluster ? format(r.count || items.length) : "", cluster ? "market-count" : "market-dot");
+    const maxCount = Math.max(1, ...groups.map(size));
+    for (const g of groups) {
+      const count = size(g), items = g.map(p => p.item), listed = same(g) || (closest() && !items[0].count);
+      const mean = key => g.reduce((sum, p) => sum + (p[key] ?? p.item[key]) * (p.item.count || 1), 0) / count;
+      const name = listed ? label(items[0]) + (count > 1 ? " và " + format(count - 1) + " bản ghi cùng chỗ" : "")
+        : format(count) + " bản ghi, phóng to";
+      const button = element("button", count > 1 ? short(count) : "", count > 1 ? "market-count" : "market-dot");
       button.title = name;
       if (density) {
         button.classList.add("outlet-hot");
-        button.style.setProperty("--spread", (10 + 26 * Math.sqrt((r.count || items.length)/maxCount)) + "px");
+        button.style.setProperty("--spread", (10 + 26 * Math.sqrt(count/maxCount)) + "px");
       }
       button.setAttribute("aria-label", name);
-      button.style.left = (pt.x + (origin?.left || 0) - area.left) + "px";
-      button.style.top = (pt.y + (origin?.top || 0) - area.top) + "px";
+      button.style.left = mean("x") + "px";
+      button.style.top = mean("y") + "px";
       button.onclick = () => {
-        if (!r.count) return show(items);
-        if (sdk ? sdk.getZoom() >= 19.9 : local.bounds()[2] - local.bounds()[0] < 0.001) {
+        if (listed) return show(items);
+        if (closest()) {
           status.textContent = "Cụm quá dày. Thu hẹp bộ lọc hoặc mở Tra cứu trong Phân tích.";
           return;
         }
-        zoom(r);
+        zoom({lon: mean("lon"), lat: mean("lat")});
       };
       fragment.append(button);
     }
