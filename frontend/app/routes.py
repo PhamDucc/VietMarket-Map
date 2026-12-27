@@ -313,10 +313,13 @@ def ui_recommendations(
     ward: Annotated[str, Form()] = "",
     category: Annotated[str, Form()] = "cafe",
     radius_m: Annotated[int, Form()] = 400,
+    supply: Annotated[str, Form()] = "osm",
 ) -> Html:
     r, error = None, "Chọn một xã, phường Hà Nội trên bản đồ hoặc trong ô tìm kiếm trước."
     if ward:
         payload = {"ward": ward, "category": category, "radius_m": radius_m}
+        if category == "cafe" and supply in ("merged", "strict"):
+            payload["supply"] = supply
         r, error = api.analyze("market/recommendations", payload)
     return templates.TemplateResponse(request, "partials/recommendations.html", {"r": r, "error": error})
 
@@ -329,10 +332,13 @@ def ui_isochrones(
     lat: Annotated[float | None, Form()] = None,
     mode: Annotated[str, Form()] = "walk",
     direction: Annotated[str, Form()] = "inbound",
+    supply: Annotated[str, Form()] = "osm",
 ) -> Html:
     r, error, zones = None, "Chọn vị trí cửa hàng (A) trước.", None
     if lng is not None and lat is not None:
         payload = {"lng": lng, "lat": lat, "mode": mode, "direction": direction}
+        if supply in ("merged", "strict"):
+            payload["supply"] = supply
         r, error = api.analyze("market/isochrones", payload)
     if r:
         # Vùng tích lũy: vẽ mốc lớn trước để mốc nhỏ nằm trên
@@ -433,6 +439,7 @@ READ_ROUTES = frozenset(
         "expansion/summary",
         "expansion/facets",
         "studio/verification",
+        "studio/points",
         "meta",
         "pois",
         "projects",

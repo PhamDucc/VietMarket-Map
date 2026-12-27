@@ -1,7 +1,7 @@
 <section class="step">
   <h2>Gợi ý địa điểm</h2>
   <p class="site-ward">Trong <strong id="site-ward-name">chưa chọn</strong></p>
-  <form id="site-recs-form" class="site-form" hx-post="/ui/recommendations" hx-target="#site-recs" hx-sync="this:replace">
+  <form id="site-recs-form" class="site-form" hx-post="/ui/recommendations" hx-include="#market-source" hx-target="#site-recs" hx-sync="this:replace">
     <input type="hidden" name="ward" id="site-ward" value="">
     <label>Ngành
       <select class="input" name="category">
@@ -35,7 +35,8 @@
 
 <section class="step">
   <h2>Vùng phục vụ 5, 10, 15 phút</h2>
-  <form id="site-zones-form" class="site-form" hx-post="/ui/isochrones" hx-target="#site-zones" hx-sync="this:replace">
+  <div id="rings" class="hint" aria-live="polite"></div>
+  <form id="site-zones-form" class="site-form" hx-post="/ui/isochrones" hx-include="#market-source" hx-target="#site-zones" hx-sync="this:replace">
     <input type="hidden" name="lng" id="site-lng" value="">
     <input type="hidden" name="lat" id="site-lat" value="">
     <label>Phương tiện
