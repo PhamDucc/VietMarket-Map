@@ -532,6 +532,58 @@
   // ---------- phân tích vị trí: gợi ý địa điểm, vùng phục vụ, chỉ đường ----------
   const busy = () => state.drawing || Boolean(state.picking);
 
+  /** Tìm địa chỉ cho ô của WeMap, chỉ trong Hà Nội. API bản 2 mà SDK dùng chỉ khớp tên đã gõ đủ ("Mỹ Đị"
+      không ra Mỹ Đình) và tìm cả nước, nên ghép thêm autocomplete bản 1 của WeMap. */
+  function hanoiSearch(base) {
+    const box = { min_lon: 105.28, max_lon: 106.02, min_lat: 20.56, max_lat: 21.39 };
+    const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
+    async function exact(text) {
+      const found = await base.search(text, { limit: 8, language: "vi", bounded: 1,
+        viewbox: [box.min_lon, box.max_lat, box.max_lon, box.min_lat].join(",") });
+      return found.filter((r) => r.address.includes("Hà Nội")).map((r) => {
+        const ward = r.address.split(", ").find((part) => /^(Phường|Xã) /.test(part));
+        return ward && ward !== r.place_name ? { ...r, place_name: r.place_name + ", " + ward } : r;
+      });
+    }
+    async function complete(text) {
+      const url = new URL("https://apis.wemap.asia/geocode-1/autocomplete");
+      const args = { text, key: CFG.wemapToken, size: 10, "focus.point.lon": 105.8, "focus.point.lat": 21.02 };
+      for (const [k, v] of Object.entries(box)) args["boundary.rect." + k] = v;
+      for (const [k, v] of Object.entries(args)) url.searchParams.set(k, v);
+      const r = await fetch(url);
+      if (!r.ok) return [];
+      // Mã vùng HN là Hà Nội; bản ghi quận, huyện cũ mang mã khác nên cũng bị bỏ
+      return ((await r.json()).features || []).filter((f) => /, HN, /.test(f.properties.label)).map((f) => {
+        const place = f.properties.label.split(", HN, ")[0];
+        return { id: String(f.properties.id), place_name: place, address: place + ", Hà Nội", center: f.geometry.coordinates };
+      });
+    }
+    async function lookup(text) {
+      if (text.length < 2) return [];
+      const parts = await Promise.allSettled([exact(text), complete(text)]);
+      const q = fold(text), seen = new Set();
+      // Trùng tên, tên bắt đầu bằng chữ gõ, tên có chứa, còn lại; trùng tên thì gần trung tâm đứng trước
+      const rank = (r) => {
+        const name = fold(r.place_name.split(",")[0]);
+        if (name === q) return Math.hypot(r.center[0] - 105.8, r.center[1] - 21.02) - 1;
+        return name.startsWith(q) ? 1 : name.includes(q) ? 2 : 3;
+      };
+      return parts.flatMap((p) => p.value || [])
+        .filter((r) => {
+          const key = fold(r.place_name.split(",")[0]) + r.center.map((v) => Number(v).toFixed(3));
+          return !seen.has(key) && seen.add(key);
+        })
+        .sort((x, y) => rank(x) - rank(y)).slice(0, 7);
+    }
+    let latest;
+    return { ...base, async search(text) {
+      const mine = latest = lookup(text.trim());
+      const found = await mine;
+      if (mine !== latest) return latest;  // chữ gõ trước về muộn thì không đè lên chữ đang gõ
+      return $(".we-geocoder-input-field")?.value === text ? found : [];  // đã chọn nơi hoặc đã xóa ô
+    } };
+  }
+
   /** WeGeocoder tra ngược địa chỉ ở mỗi cú bấm: ẩn nó khi đang chấm điểm hoặc bật lưới 250 m
       để khỏi che thẻ của ô, che bản đồ và tốn lượt gọi. */
   function syncGeocoder() {
@@ -1317,13 +1369,19 @@
       if (!CFG.offlineSdk && !geocoderAdded) {
         try {
           const geocoder = new gl.WeGeocoder({
-            provider: gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken }),
+            provider: hanoiSearch(gl.weGeoCoderProvider({ version: 2, apiKey: CFG.wemapToken })),
             placeholder: "Tìm địa chỉ trên WeMap",
+            debounce: 350,
           });
           map.addControl(geocoder, "top-left");
           geocoderAdded = true;
           state.geocoder = geocoder;
           syncGeocoder();
+          // Đóng thẻ địa chỉ thì bỏ luôn danh sách gợi ý về muộn đang nằm sau thẻ (xem app.css)
+          map.getContainer().addEventListener("click", (ev) => {
+            const list = $(".we-geocoder-result-container");
+            if (list && ev.target.closest?.(".we-geocoder-x")) list.style.display = "none";
+          }, true);
           // Menu chuột phải của WeMap: "Đường đi từ đây" đặt điểm B, "Đường đi tới đây" đặt điểm A
           for (const [name, which] of [["directions:from", "b"], ["directions:to", "a"]])
             geocoder.on(name, (ev) => {
@@ -1411,10 +1469,10 @@
       if (!state.drawing) {
         const cluster = clusterAt(e.point);
         if (cluster) { popup.remove(); window.mapClusters.open(map, cluster.source, cluster.feature); }
-        // Bấm trúng cụm hay công ty thì không để WeGeocoder tra địa chỉ và bay đi chỗ khác. Màn hình nhỏ
-        // thì cú chạm nào cũng vậy: thẻ địa chỉ che hết bản đồ, mà người dùng đang chọn phường.
+        // Bấm bản đồ chỉ để chọn: không cho WeGeocoder tra địa chỉ, mở thẻ che bản đồ rồi phóng tới mức
+        // không còn thấy ranh giới phường. Muốn tra địa chỉ thì dùng ô tìm của WeMap.
         // Hàm này chạy trước hàm của WeGeocoder; syncGeocoder() hiện lại ô tìm sau cú bấm.
-        if (state.geocoder && (cluster || companyHit(e.point) || matchMedia("(max-width: 700px)").matches)) { state.geocoder.hide(); syncGeocoder(); }
+        if (state.geocoder) { state.geocoder.hide(); syncGeocoder(); }
         return;
       }
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);

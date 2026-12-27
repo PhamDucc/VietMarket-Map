@@ -352,6 +352,7 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 #local-popup .cell-card p, .cell-card p { margin: 0; padding: 0; border: 0; }
 .cell-card ul { margin: 0; padding-left: 16px; color: var(--muted); }
 .cell-card .btn { justify-self: start; }
+.map-canvas .mapboxgl-popup:has(.map-tip) { z-index: 5; }  /* trên bảng chú giải */
 .map-tip strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
 .company-popup { max-height: 230px; overflow: auto; overflow-wrap: anywhere; font: 400 12px/1.5 var(--sans); }
 .company-popup p { margin: 0; padding: 6px 0; }
@@ -362,6 +363,13 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 /* SDK gắn cùng một ảnh (Lăng Bác) cho mọi địa chỉ: ẩn để không gây hiểu sai */
 .map-canvas .we-geocoder-detail-container-image { display: none; }
 .map-canvas .we-geocoder-detail-title { padding-right: 36px; font-size: 18px; }
+/* Gợi ý về muộn, sau khi đã chọn nơi: SDK mở lại danh sách ngay sau thẻ địa chỉ */
+.we-geocoder-container:has(.we-geocoder-detail-container[style*="block"]) .we-geocoder-result-container { display: none !important; }
+/* Màn hình thấp: thẻ địa chỉ chạm bảng chú giải, nên bảng chỉ còn dòng nguồn tới khi đóng thẻ */
+@media (min-width: 701px) and (max-height: 850px) {
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :not(:last-child) { display: none; }
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :last-child { margin: 0; }
+}
 .map-canvas .mapboxgl-ctrl-scale { font-family: var(--sans); }
 
 /* bản đồ SVG nội bộ: cùng ngôn ngữ với bản WeMap */
