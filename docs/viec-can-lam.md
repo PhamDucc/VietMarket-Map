@@ -295,7 +295,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
 - [x] Đường dẫn qua lại: cả sáu tab của Phân tích mở được đúng phường, mặt bằng, ô lưới, hồ sơ hoặc điểm trên bản đồ. Từ bản đồ mang được phường, nhóm so sánh, cửa hàng A, các điểm gợi ý và ô lưới sang Phân tích.
 - [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
-- [ ] Hướng dẫn nhanh lần đầu theo luồng: chọn ngành → xem khu vực → so sánh → xác minh.
+- [x] Hướng dẫn nhanh 4 bước ở đầu tab Chọn: mở sẵn khi chưa đăng nhập, thu gọn khi đã đăng nhập; không lưu gì vào trình duyệt.
 - [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.
 - [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [ ] Vẽ vòng 400/800 m quanh điểm A (API `locations/analyze` đã có).
@@ -306,7 +306,8 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [ ] Bản đồ toàn quốc: mới có dân số của 1/34 tỉnh. Nạp dân số 33 tỉnh còn lại từ nguồn chính thức, hoặc ẩn chỉ số này ở cấp tỉnh.
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
-- [ ] Trang 404 và 500 bằng tiếng Việt; trạng thái đang tải và lỗi nhất quán.
+- [x] Trang lỗi tiếng Việt cho 404, 500 và khi mất kết nối dữ liệu; không hiện chi tiết kỹ thuật.
+- [ ] Rà trạng thái đang tải và lỗi trong từng khối cho nhất quán.
 - [x] PDF có bản đồ: báo cáo cà phê vẽ toàn lưới Cầu Giấy và đánh dấu ô đang chọn. Báo cáo chung của Studio vẫn chỉ có bảng.
 
 ## 7. P1: Mô hình và dữ liệu

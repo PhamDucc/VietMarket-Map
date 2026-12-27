@@ -1,0 +1,11 @@
+{# Hướng dẫn nhanh. Mở sẵn cho người chưa đăng nhập; không lưu trạng thái vào trình duyệt #}
+<details class="guide" {% if not (viewer and viewer.user) %}open{% endif %}>
+  <summary>Cách dùng trong 4 bước</summary>
+  <ol>
+    <li><b>Chọn</b> nhóm khách và ngân sách ở ngay dưới đây.</li>
+    <li><b>Khám phá:</b> bấm một phường trên bản đồ để đọc hồ sơ.</li>
+    <li><b>So sánh</b> các phường ở tab <button type="button" class="link" data-tab-to="tab-rank">Xếp hạng</button>.</li>
+    <li><b>Xác minh:</b> đặt điểm ở tab <button type="button" class="link" data-tab-to="tab-site">Vị trí</button>, rồi đến tận nơi xem.</li>
+  </ol>
+  <p class="hint">Bản đồ, hồ sơ và xếp hạng xem được ngay. Gợi ý địa điểm và vùng phục vụ cần tài khoản miễn phí.</p>
+</details>

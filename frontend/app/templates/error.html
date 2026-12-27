@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "error" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow wide">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="btn-row order-actions">
+    {% if retry %}<a class="btn primary" href="">Thử lại</a>
+    <a class="btn" href="/">Về bản đồ</a>
+    {% else %}<a class="btn primary" href="/">Về bản đồ</a>
+    <a class="btn" href="/studio">Mở trang Phân tích</a>{% endif %}
+  </div>
+  <p class="hint">Mã lỗi {{ status }}</p>
+</main>
+{% endblock %}

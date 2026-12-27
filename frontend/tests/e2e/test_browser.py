@@ -906,3 +906,24 @@ def test_missing_directory_keeps_linked_ward(page: Page, live_server: str) -> No
     expect(page.locator("#market-status")).to_contain_text("Chưa có dữ liệu mở rộng")
     expect(page.locator("#company-layers input:checked")).to_have_count(0)
     assert page.locator("#local-map svg").get_attribute("viewBox") == view
+
+
+def test_quick_guide_leads_to_tabs_and_folds_after_sign_in(page: Page, live_server: str) -> None:
+    page.goto(live_server)
+    guide = page.locator("details.guide")
+    expect(guide).to_have_attribute("open", "")
+    guide.locator('[data-tab-to="tab-rank"]').click()
+    expect(page.locator("#panel-rank")).to_be_visible()
+    page.click('label[for="tab-start"]')
+    guide.locator("summary").click()
+    expect(guide.locator("ol")).to_be_hidden()
+    sign_in(page, live_server, "pro@example.test")
+    page.goto(live_server)
+    expect(guide).not_to_have_attribute("open", "")
+
+
+def test_unknown_page_leads_back_to_the_map(page: Page, live_server: str) -> None:
+    page.goto(live_server + "/khong-co-trang-nay")
+    expect(page.locator("h1")).to_have_text("Không tìm thấy trang")
+    page.click("text=Về bản đồ")
+    expect(page.locator("#map")).to_be_visible()

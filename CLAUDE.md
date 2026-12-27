@@ -136,7 +136,7 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 - Docker Desktop trên Windows không báo sự kiện đổi file qua bind mount: compose đặt `WATCHFILES_FORCE_POLLING=true` cho `uvicorn --reload`.
 - Cổng 8000 có thể bị dự án khác trên máy chiếm; đặt `BACKEND_PORT` (và `FRONTEND_PORT` nếu cần) trong `.env` thay vì dừng container của dự án khác.
 - Console Windows dùng bảng mã cp125x: script in tiếng Việt ra màn hình phải `sys.stdout.reconfigure(encoding="utf-8")` (xem `backend/tests/seed.py`).
-- HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`).
+- HTMX 2 không thay nội dung khi phản hồi 4xx/5xx: lỗi backend trả về mảnh HTMX với mã 200 (xem `frontend/app/main.py`). Trang mở trực tiếp thì dùng `error.html` (`wants_page`); API, `/ui/*` và tệp tĩnh giữ JSON.
 - WeMap GL JS 0.0.4 không có hàm tên `reverseGeocode`; tra ngược địa chỉ dùng `weGeoCoderProvider(...).reverse([lng, lat], …)`.
 - Route API v2 của WeMap chỉ nhận `profile=car` (thử 25/12/2026); `foot`, `motorcycle` trả 400 "Available profiles: [car]" dù tài liệu WeMap có ghi. Đi bộ và xe máy dùng mạng OSM nội bộ.
 - `WeGeocoder` tự gọi WeMap ở mỗi cú bấm lên bản đồ, mở thẻ che bản đồ và phóng sát: hàm `click` trong `map.js` ẩn nó ở mọi cú bấm, tra địa chỉ chỉ qua ô tìm. Chế độ chấm điểm hoặc vẽ mới phải nằm trong `busy()` và gọi `syncGeocoder()`.

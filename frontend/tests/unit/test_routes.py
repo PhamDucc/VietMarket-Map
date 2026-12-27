@@ -581,3 +581,37 @@ def test_client_ip_comes_from_vercel(monkeypatch):
             "app.account.get_settings", lambda v=vercel: Settings(vercel=v, client_ip_header="")
         )
         assert client_ip(request) == expected
+
+
+PAGE = {"Accept": "text/html,application/xhtml+xml"}
+
+
+def test_missing_page_is_vietnamese_but_api_stays_json(client):
+    r = client.get("/khong-co-trang-nay", headers=PAGE)
+    assert r.status_code == 404 and "Không tìm thấy trang" in r.text and 'href="/"' in r.text
+    assert "no-store" in r.headers["cache-control"]
+    for path, extra in (("/api/v1/other", {}), ("/ui/khong-co", {}), ("/khong-co", {"HX-Request": "true"})):
+        r = client.get(path, headers=PAGE | extra)
+        assert r.status_code == 404 and r.headers["content-type"].startswith("application/json"), path
+
+
+def test_server_error_page_hides_details(client):
+    def broken():
+        raise RuntimeError("bi-mat-noi-bo")
+
+    app.dependency_overrides[get_api] = broken
+    with TestClient(app, raise_server_exceptions=False) as c:
+        page = c.get("/pricing", headers=PAGE)
+        data = c.get("/api/v1/regions")
+    assert page.status_code == data.status_code == 500
+    assert "Trang đang gặp lỗi" in page.text and "Thử lại" in page.text
+    assert "bi-mat" not in page.text + data.text and data.json()["detail"] == "Máy chủ gặp lỗi."
+
+
+def test_backend_down_page_offers_retry(down):
+    r = down.get("/pricing", headers=PAGE)
+    assert r.status_code == 502 and "Chưa tải được dữ liệu" in r.text and "Thử lại" in r.text
+
+
+def test_guide_is_open_for_visitors(client):
+    assert re.search(r'<details class="guide"\s+open>', client.get("/?map=local").text)
