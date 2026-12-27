@@ -208,9 +208,9 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 
 ### 5.3 Database trên Neon
 
-- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 17 (PostGIS 3.5; máy đang dùng 3.4). Chưa thử truy vấn trên bản này.
+- [x] Đã tạo dự án Neon ở Singapore, PostGIS 3.6, migration `0016` (27/12/2026).
 - [ ] Chạy `alembic upgrade head` bằng **địa chỉ kết nối trực tiếp** (không có `-pooler`). Không chạy migration mỗi lần ứng dụng khởi động như Docker đang làm.
-- [ ] Sao dữ liệu từ máy theo [deploy-vercel.md](deploy-vercel.md#1-database-trên-neon). Lệnh đã thử trên database tạm với tài khoản thường: đủ dòng, đủ trigger, không mang theo tài khoản người dùng.
+- [x] Sao dữ liệu từ máy theo [deploy-vercel.md](deploy-vercel.md#1-database-trên-neon). Lệnh đã thử trên database tạm với tài khoản thường: đủ dòng, đủ trigger, không mang theo tài khoản người dùng. Đã chép 14.729 điểm, 208.148 đường, 161 địa bàn; **chưa chép danh bạ công ty**, chờ trưởng nhóm đồng ý.
 - [ ] So số dòng từng bảng với database trên máy, rồi chạy `python -m tests.accept_hanoi` trỏ vào Neon.
 - [x] Kết nối hợp với pooler: không dùng câu lệnh chuẩn bị sẵn, không giữ sẵn kết nối, tự nối lại khi bị ngắt. Đã thử qua PgBouncer.
 - [ ] Đặt `DATABASE_URL` là **địa chỉ có `-pooler`**, `DB_POOL_MAX=2`; xem lần mở đầu sau khi Neon ngủ.
@@ -219,10 +219,10 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 
 ### 5.4 Backend trên Vercel
 
-- [ ] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
+- [x] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
 - [x] `backend/vercel.json`: vùng `sin1`, tối đa 60 giây, bỏ `tests/`.
 - [x] **Tệp dữ liệu:** `python -m pipelines.publish_data` gom và nén tệp; backend tự tải về `/tmp/data` khi cần (`core/datafiles.py`).
-- [ ] Tạo kho Vercel Blob riêng tư và tải gói lên. Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
+- [ ] Tạo kho Vercel Blob riêng tư và tải gói lên. Dùng gói tạo bằng `--cong-khai` (không danh bạ, không giá thuê, giá bán). Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
 - [x] Tác vụ đồng bộ chạy nền tự tắt trên Vercel.
 - [x] Thiếu tệp hoặc kho không trả lời thì báo rõ, không làm sập ứng dụng; tệp tải về được đối chiếu mã SHA-256.
 - [x] Font PDF DejaVu Sans kèm giấy phép nằm trong `backend/app/assets/`.
