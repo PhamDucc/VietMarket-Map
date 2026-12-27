@@ -1411,9 +1411,10 @@
       if (!state.drawing) {
         const cluster = clusterAt(e.point);
         if (cluster) { popup.remove(); window.mapClusters.open(map, cluster.source, cluster.feature); }
-        // Bấm trúng cụm hay công ty thì không để WeGeocoder tra địa chỉ và bay đi chỗ khác.
+        // Bấm trúng cụm hay công ty thì không để WeGeocoder tra địa chỉ và bay đi chỗ khác. Màn hình nhỏ
+        // thì cú chạm nào cũng vậy: thẻ địa chỉ che hết bản đồ, mà người dùng đang chọn phường.
         // Hàm này chạy trước hàm của WeGeocoder; syncGeocoder() hiện lại ô tìm sau cú bấm.
-        if (state.geocoder && (cluster || companyHit(e.point))) { state.geocoder.hide(); syncGeocoder(); }
+        if (state.geocoder && (cluster || companyHit(e.point) || matchMedia("(max-width: 700px)").matches)) { state.geocoder.hide(); syncGeocoder(); }
         return;
       }
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);
