@@ -370,9 +370,9 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
 - [ ] Giảm thời gian tải địa giới: đã nén gzip và cho trình duyệt nhớ 120 giây; còn thiếu đơn giản hóa ranh giới theo mức thu phóng (3 MB trước khi nén).
 - [ ] Đo và ghi thời gian phản hồi của hồ sơ, tìm kiếm, phân tích vị trí.
-- [ ] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung.
+- [x] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung (`frontend/app/security.py`). Mọi kịch bản e2e tự hỏng nếu CSP chặn thứ gì.
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
-- [ ] Test trên máy đọc phải token thật trong `.env` khi biến môi trường để trống, làm sai vài test. Sửa để test luôn tách khỏi `.env`.
+- [x] Test không còn đọc `.env` của máy (`tests/conftest.py` ở cả hai ứng dụng).
 - [ ] `mypy` trong Docker trên Windows báo "Bus error": đã có cách tránh (`--cache-dir=/tmp/mypy`), nên đặt sẵn trong cấu hình.
 - [ ] Chạy thử README và [submission.md](submission.md) trên một máy sạch; mỗi thành viên tự chạy được một lần.
 - [ ] Thêm giấy phép mã nguồn (`LICENSE`), tách với giấy phép dữ liệu.

@@ -79,6 +79,8 @@ Schema (migration 0001–0016; 0016 là `users.policy_version`; 0015 là `projec
 
 **Chính sách:** `/terms`, `/privacy`, `/refund` ở `policies.py` và `templates/policies/`; đổi nội dung thì đổi `ui.POLICY_VERSION`. Lưu thêm dữ liệu cá nhân, gọi thêm bên thứ ba hoặc đổi thời hạn lưu thì phải sửa `/privacy` cùng lúc. Bảng mới gắn với người dùng cần `ON DELETE CASCADE` để xóa tài khoản xóa hết. Chân trang (`partials/footer.html`) nằm trong `base.html`; trang bản đồ và Studio tự đặt chỗ riêng.
 
+**Tiêu đề bảo mật:** `frontend/app/security.py`. Trang gọi thêm máy chủ ngoài thì khai vào `csp()` và `/privacy`; thẻ `<script>` viết trong trang phải có `nonce="{{ request.state.csp_nonce }}"`; không dùng `onclick=` trong HTML, `hx-on` hay `hx-vals='js:…'`.
+
 **Dự án đã lưu:** `projects.content` là JSON có `kind` (`map` | `sites` | `grid`), cấu trúc ở `schemas/project.py`; chỉ lưu lựa chọn, không lưu kết quả tính. Thêm lựa chọn mới ở tab Vị trí thì thêm trường (có giá trị mặc định) vào `MapPlan` và `PROJECT_FIELDS` trong `map.js`. Mở bằng `/?project=<id>` hoặc `/studio?project=<id>`.
 
 Có bốn loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường, 30/25/20 quy về 100%, min-max), điểm lưới 250 m Cầu Giấy (60% hút khách, 40% ít cạnh tranh, chia cho giá trị lớn nhất), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
@@ -125,7 +127,7 @@ Sau khi sửa code: chạy ruff, mypy và pytest của ứng dụng liên quan t
 - Backend: `TEST_DATABASE_URL` phải trỏ tới database **riêng** (`vmm_test`): `tests/seed.py` (fixture `db_url` gọi) chạy `alembic downgrade base` → `upgrade head` rồi nạp `tests/fixtures/test_areas.geojson`, tức là xóa sạch database đó. Không đặt biến thì test `db` tự bỏ qua.
 - Frontend: unit test thay backend bằng `httpx.MockTransport` (override `get_api`). Test đánh dấu `backend` (integration, e2e) cần `TEST_BACKEND_URL` trỏ tới backend đang chạy trên DB đã seed; không đặt thì tự bỏ qua.
 - Test chạy với `WEMAP_ACCESS_TOKEN=""`: trang dùng bản đồ nội bộ, không nạp SDK WeMap. Vì vậy e2e kiểm tra HTMX và bản đồ nội bộ; phần bản đồ WeMap phải thử tay với token thật, bằng Chrome có cửa sổ.
-- Chạy test frontend trên máy có `.env` chứa token thật thì vài test sai, vì `env_ignore_empty` bỏ qua biến rỗng và đọc token từ `../.env`. Chạy unit test trong Docker, hoặc chạy từ bản sao không có `.env`.
+- `tests/conftest.py` ở cả hai ứng dụng tắt việc đọc `.env` của máy, nên test không dùng token hay khóa thật.
 - Thêm dữ liệu mẫu thì sửa `backend/tests/fixtures/test_areas.geojson` và cập nhật số đếm trong `backend/tests/integration/` và `frontend/tests/integration/`, `frontend/tests/e2e/`.
 
 ## Bẫy đã gặp

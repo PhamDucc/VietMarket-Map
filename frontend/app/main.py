@@ -22,6 +22,7 @@ from app.payment import router as payment_router
 from app.policies import router as policy_router
 from app.projects import router as project_router
 from app.routes import router, templates
+from app.security import SecurityHeaders, secure
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.add_middleware(CompressData, minimum_size=2048, compresslevel=3)
     app.add_middleware(SameOriginOnly)
+    app.add_middleware(SecurityHeaders)
     app.include_router(account_router)
     app.include_router(payment_router)
     app.include_router(project_router)
@@ -90,10 +92,15 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     def unexpected(request: Request, e: Exception) -> Response:
         # Lỗi gốc vẫn được máy chủ ghi vào log; trang không hiện chi tiết kỹ thuật
-        if not wants_page(request):
-            return JSONResponse({"detail": "Máy chủ gặp lỗi."}, status_code=500)
         message = "Lỗi này do máy chủ, không phải do bạn. Đợi một chút rồi thử lại."
-        return error_page(request, 500, "Trang đang gặp lỗi", message, retry=True)
+        response = (
+            error_page(request, 500, "Trang đang gặp lỗi", message, retry=True)
+            if wants_page(request)
+            else JSONResponse({"detail": "Máy chủ gặp lỗi."}, status_code=500)
+        )
+        # Starlette xử lý lỗi này bên ngoài middleware nên phải gắn tiêu đề tại đây
+        secure(response.headers)
+        return response
 
     @app.exception_handler(BackendError)
     def backend_down(request: Request, e: BackendError) -> Response:

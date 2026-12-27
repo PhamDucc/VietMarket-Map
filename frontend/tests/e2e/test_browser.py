@@ -27,6 +27,15 @@ from tests.conftest import TEST_PASSWORD
 pytestmark = [pytest.mark.e2e, pytest.mark.backend]
 
 
+@pytest.fixture(autouse=True)
+def nothing_blocked_by_csp(page: Page) -> Iterator[None]:
+    """Mọi kịch bản đều phải chạy được mà không bị chính sách nội dung chặn thứ gì."""
+    blocked: list[str] = []
+    page.on("console", lambda m: blocked.append(m.text) if "Content Security Policy" in m.text else None)
+    yield
+    assert not blocked, blocked
+
+
 def _free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

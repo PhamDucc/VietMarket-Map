@@ -15,12 +15,16 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Settings
+
 # Tài khoản do backend/tests/seed.py tạo, chỉ có trong database test
 TEST_PASSWORD = "mat-khau-thu-nghiem"
 TEST_BACKEND = os.getenv("TEST_BACKEND_URL")
 
 # Đặt trước khi import app. Không dùng token thật khi test: trang ở chế độ "chưa có token".
 os.environ["WEMAP_ACCESS_TOKEN"] = ""
+# Biến rỗng bị bỏ qua (env_ignore_empty), nên phải tắt hẳn việc đọc .env của máy
+Settings.model_config["env_file"] = None
 if TEST_BACKEND:
     os.environ["BACKEND_URL"] = TEST_BACKEND
 
