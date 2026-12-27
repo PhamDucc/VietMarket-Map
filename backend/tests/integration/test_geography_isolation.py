@@ -5,7 +5,8 @@ import pytest
 from psycopg.rows import dict_row
 
 from app.api.v1.endpoints import locations
-from app.repositories import stats
+from app.repositories import regions, stats
+from app.services import regions as region_service
 from pipelines.load.osm import load_boundaries
 
 pytestmark = pytest.mark.db
@@ -41,3 +42,48 @@ def test_demo_fallback_and_boundary_isolation(db_url, monkeypatch):
         assert stats.population_in_polygon(g) is None
         with pytest.raises(ValueError, match="separate database"):
             load_boundaries(conn, [{"geo_code": "OTHER"}])
+
+
+def test_province_outline_is_lighter_but_keeps_islands(db_url, monkeypatch):
+    """Đường bờ răng cưa khoảng 30 m cùng một đảo nhỏ: cấp tỉnh bỏ răng cưa, xã giữ nguyên, đảo luôn còn."""
+    coast = [[105 + i / 1000, 20 + (0.0003 if i % 2 else 0)] for i in range(101)]
+    mainland = [*coast, [105.1, 20.1], [105, 20.1], [105, 20]]
+    islet = [[106, 20], [106.0004, 20], [106.0004, 20.0004], [106, 20.0004], [106, 20]]
+    shape = json.dumps({"type": "MultiPolygon", "coordinates": [[mainland], [islet]]})
+    with psycopg.connect(db_url, row_factory=dict_row) as conn, conn.transaction(force_rollback=True):
+        monkeypatch.setattr(regions, "query", lambda sql, args: conn.execute(sql, args).fetchall())
+        for level in ("tinh", "xa_phuong"):
+            conn.execute(
+                "INSERT INTO admin_units(geo_code,name,level,parent_code,geom) "
+                "VALUES (%s,%s,%s,'THU',ST_SetSRID(ST_GeomFromGeoJSON(%s),4326))",
+                (f"THU-{level}", level, level, shape),
+            )
+        got = {r["level"]: r["geometry"]["coordinates"] for r in regions.with_geometry(parent="THU")}
+    assert {level: len(parts) for level, parts in got.items()} == {"tinh": 2, "xa_phuong": 2}
+    assert len(got["tinh"][0][0]) < 10 < 100 < len(got["xa_phuong"][0][0])
+
+
+@pytest.mark.parametrize(
+    "level,n_poi,known",
+    [("tinh", 0, False), ("quoc_gia", 9, False), ("tinh", 9, True), ("xa_phuong", 0, True)],
+)
+def test_uncollected_areas_are_missing_not_zero(level, n_poi, known):
+    row = {
+        "geo_code": "X",
+        "level": level,
+        "area_km2": 2.0,
+        "population": 10,
+        "n_poi": n_poi,
+        "n_verified": 0,
+    }
+    row |= {
+        "n_cafe": 0,
+        "n_education": 0,
+        "n_office": 0,
+        "n_transit": 0,
+        "pop_status": None,
+        "demand_index": None,
+    }
+    region_service._densities(row)
+    assert (row["cafe_density"] is not None, row["n_cafe"] is not None) == (known, known)
+    assert any("mới thu thập trong Hà Nội" in n for n in region_service.data_notes(row)) != known

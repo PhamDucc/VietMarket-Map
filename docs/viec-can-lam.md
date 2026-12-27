@@ -304,7 +304,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [ ] Bấm điểm hút khách gần nhất để chỉ đường: lưới Cầu Giấy đã liệt kê 3 điểm, chưa bấm được.
 - [ ] Nút quay về cấp hành chính cao hơn.
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
-- [ ] Bản đồ toàn quốc: mới có dân số của 1/34 tỉnh. Nạp dân số 33 tỉnh còn lại từ nguồn chính thức, hoặc ẩn chỉ số này ở cấp tỉnh.
+- [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
 - [x] Trang lỗi tiếng Việt cho 404, 500 và khi mất kết nối dữ liệu; không hiện chi tiết kỹ thuật.
@@ -368,7 +368,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [x] CI chạy xanh trên GitHub (commit `b2f0b06`).
 - [x] Sửa đường dẫn huy hiệu CI ở đầu README.
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
-- [ ] Giảm thời gian tải địa giới: đã nén gzip và cho trình duyệt nhớ 120 giây; còn thiếu đơn giản hóa ranh giới theo mức thu phóng (3 MB trước khi nén).
+- [x] Giảm thời gian tải địa giới: ranh giới tỉnh và cả nước giản lược khoảng 100 m, còn khoảng 425 KB sau nén (trước là 1.092 KB); ranh giới phường giữ nguyên.
 - [ ] Đo và ghi thời gian phản hồi của hồ sơ, tìm kiếm, phân tích vị trí.
 - [x] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung (`frontend/app/security.py`). Mọi kịch bản e2e tự hỏng nếu CSP chặn thứ gì.
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
