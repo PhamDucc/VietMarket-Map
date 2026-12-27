@@ -2,6 +2,8 @@
 
 Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (địa giới 126 xã, phường VN-2025), sử dụng chế độ **bản đồ nội bộ** để trình bày và kiểm thử ổn định mà không tiêu hạn mức WeMap.
 
+Kịch bản cho buổi bảo vệ, chạy trên trang thật: [kich-ban-demo.md](kich-ban-demo.md). Phần dưới dành cho bản chạy trên máy nội bộ.
+
 ---
 
 ## 1. Chuẩn bị nhanh trước khi demo
@@ -58,7 +60,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 Chọn **Nhóm ngành** ở cột trái (9 ngành OSM, mặc định `Cà phê`):
 
 1. **Tổng quan:** xem biểu đồ **Tám địa bàn cao nhất** (đổi thước đo giữa chỉ số nhu cầu, mật độ trên 10.000 dân, trên km², số đối thủ, dân số…), bấm vào từng dòng để thêm/bỏ khỏi bảng **So sánh địa bàn đã chọn**, hoặc tìm theo tên/mã 5 chữ số trong **Danh sách địa bàn**.
-2. **Mặt bằng:** bấm **Thêm mặt bằng** hoặc **Đặt trên bản đồ** rồi bấm lên bản đồ WeMap, kéo số để chỉnh; cũng có thể nhập tay. Chọn 2–8 mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu cục bộ trên trình duyệt; dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
+2. **Mặt bằng:** bấm **Thêm mặt bằng** hoặc **Đặt trên bản đồ** rồi bấm lên bản đồ WeMap, kéo số để chỉnh; cũng có thể nhập tay. Chọn 2–8 mặt bằng tại Hà Nội cùng **Bán kính (m)** (`100–3.000 m`) rồi bấm **So sánh**. Đặt **Tên phương án** và bấm **Lưu phương án** để lưu vào tài khoản (chưa đăng nhập thì lưu trên trình duyệt); dùng hộp **Mở phương án đã lưu** hoặc **Xóa bản lưu** khi cần.
 3. **Doanh nghiệp:** tra cứu hồ sơ danh bạ theo **Độ tin cậy của vị trí** và **Nguồn ngành nghề**; mục **Ưu tiên xác thực địa chỉ** mô phỏng 0–30 lượt ưu tiên ngõ nội thành mà không gọi WeMap.
 4. **Theo dõi:** chọn địa bàn ở Tổng quan, sang tab **Theo dõi** và bấm **Theo dõi địa bàn đã chọn** để ghi nhận thay đổi cục bộ trên trình duyệt (tự đối chiếu khi mở trang, bấm **Cập nhật dữ liệu** hoặc mỗi 5 phút lúc trang đang mở).
 
@@ -122,7 +124,7 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
 | Thấy banner `DỮ LIỆU DEMO` hoặc `Chưa có dữ liệu địa bàn` | PostGIS chưa nạp bộ dữ liệu Hà Nội | Nạp dữ liệu Hà Nội theo hướng dẫn cài đặt và tải lại trang. |
 | Không tải được **Thị trường mở rộng**, **Độ phủ**, **Điểm kinh doanh** hoặc **Chuyên đề cà phê** | Thiếu tệp trong `data/processed/` hoặc backend chưa sẵn sàng | Kiểm tra các tệp `.sqlite`/`.json` trong `data/processed/`, kiểm tra `docker compose logs backend` rồi bấm nút tải lại trên giao diện. |
 | Mở từ nút **Xem bản đồ** trong kết quả tra cứu chỉ thấy 1 điểm | Ô tìm kiếm đang giữ mã hồ sơ (`q=<id>`) để khoanh đúng điểm | Xóa mã trong ô tìm kiếm của bảng **Thị trường mở rộng** rồi bấm **Tìm kiếm** để xem lại toàn lớp. |
-| Không lưu được phương án hoặc mất phương án sau khi đổi máy | Phương án mặt bằng, lưới Cầu Giấy và danh sách theo dõi lưu cục bộ trên trình duyệt (`localStorage`) | Dùng cùng trình duyệt ở chế độ thường (không ẩn danh); tải PDF/Excel nếu cần lưu trữ hoặc chia sẻ sang máy khác. |
+| Không lưu được phương án hoặc mất phương án sau khi đổi máy | Khi chưa đăng nhập, phương án chỉ lưu trên trình duyệt (`localStorage`); danh sách theo dõi luôn lưu như vậy | Đăng nhập trước khi lưu phương án, hoặc dùng cùng trình duyệt ở chế độ thường (không ẩn danh); tải PDF/Excel nếu cần lưu trữ hoặc chia sẻ sang máy khác. |
 | Mở tệp CSV bằng Excel bị mất số `0` đầu ở mã xã (`00166`) hoặc MST | Excel tự ép kiểu số khi mở CSV trực tiếp | Dùng tính năng **Tải Excel (`.xlsx`)** từ Studio, hoặc khi nhập CSV hãy đặt định dạng cột mã xã/mã số là **Text (Văn bản)**. |
 
 ---

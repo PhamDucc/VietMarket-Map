@@ -346,7 +346,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.
 - [ ] Biến production (`DATABASE_URL`, `INTERNAL_API_KEY`, khóa VNPay) không nằm trong repo.
 - [ ] CI cho mọi PR; badge trong README.
-- [ ] Mở link trên máy chưa cài gì, đi hết kịch bản demo.
+- [ ] Mở link trên máy chưa cài gì, đi hết [kịch bản demo](docs/kich-ban-demo.md).
 
 ### 5.7 Sửa lỗi và rà nguồn (cả nhóm)
 - [ ] Sửa lỗi từ kiểm thử tuần 4.
@@ -357,7 +357,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 5.9 Sản phẩm bàn giao
 - [ ] `docs/user-guide.md` có ảnh (Tú/Đăng).
-- [ ] Video demo 3–5 phút theo kịch bản 12 bước (Đăng).
+- [ ] Video demo 3–5 phút theo [kịch bản 10 bước](docs/kich-ban-demo.md) (Đăng).
 - [ ] Slide: bài toán, kiến trúc, tích hợp WeMap, mô hình điểm, kết quả, mô hình kinh doanh (Tú).
 - [ ] Top 3 ô điểm cao nhất; 2–3 nhận định về nhu cầu khách hàng từ nguồn thứ cấp; kết quả kiểm chứng chuỗi.
 - [ ] Báo cáo tổng kết + tỷ lệ đóng góp từng thành viên (Đăng).
