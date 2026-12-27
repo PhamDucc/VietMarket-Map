@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     # Khóa VNPay sandbox. Thiếu một trong hai thì không mở thanh toán
     vnpay_tmn_code: str = ""
     vnpay_hash_secret: SecretStr | None = None
+    # Vercel tự đặt VERCEL=1: đổi cách giữ kết nối database, bắt buộc có khóa nội bộ, tắt tác vụ nền
+    vercel: bool = False
+    # Khóa mà frontend gửi kèm mỗi yêu cầu. Để trống khi backend chỉ mở trong mạng nội bộ (Docker)
+    internal_api_key: SecretStr | None = None
+    # Kho tệp riêng tư, gồm cả phiên bản: https://<mã kho>.private.blob.vercel-storage.com/<phiên bản>
+    data_store_url: str = ""
+    blob_read_write_token: SecretStr | None = None
     wemap_backend_enabled: bool = False
     wemap_backend_budget: int = Field(default=0, ge=0)
     wemap_backend_key: SecretStr | None = None

@@ -1,0 +1,27 @@
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% else %}
+<ol class="check-list">
+  {% for i in r["items"] %}
+  <li>
+    <h3>{{ i.title }}</h3>
+    <p>{{ i.evidence }}</p>
+    <p class="hint"><strong>Cách kiểm tra:</strong> {{ i.how }}</p>
+    {% if i.places %}
+    <details><summary>{{ i.places | length }} điểm gần nhất</summary>
+      <ul>{% for p in i.places %}<li>{{ p.name }}, {{ p.distance_m | fmt }} m</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    <label class="check-result">Kết quả
+      <select class="input" data-check="{{ i.id }}" aria-label="Kết quả: {{ i.title }}">
+        <option value="">Chưa kiểm tra</option>
+        <option value="ok">Ổn</option>
+        <option value="issue">Có vấn đề</option>
+      </select>
+    </label>
+  </li>
+  {% endfor %}
+</ol>
+<p class="hint">Bấm Lưu dự án ở đầu tab để giữ kết quả. Đổi điểm A thì danh sách làm lại từ đầu.</p>
+<p class="hint">{{ r.note }} {{ r.attribution }}</p>
+{% endif %}

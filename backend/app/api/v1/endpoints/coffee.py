@@ -10,7 +10,7 @@ from pipelines.coffee_prices import benchmark
 from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
-from pipelines.customer_balance import compare_supply
+from pipelines.customer_balance import compare_supply, verdict
 from pipelines.customer_choices import choices
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
@@ -62,6 +62,7 @@ def detail(code: str):
     row = next((r for r in d["wards"] if r["code"] == code), None)
     if not row:
         raise HTTPException(404, "Không có địa bàn.")
+    balance = compare_supply(row, d["wards"])
     return dict(
         segments=segments(row),
         prices=benchmark(),
@@ -69,5 +70,6 @@ def detail(code: str):
         points=d["points"].get(code, []),
         check=cross_check(code),
         personas=profiles(row),
-        balance=compare_supply(row, d["wards"]),
+        balance=balance,
+        verdict=verdict(balance),
     )

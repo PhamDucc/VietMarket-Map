@@ -12,4 +12,5 @@ class MetaOut(BaseModel):
     weights: dict[str, float]
     weight_labels: dict[str, str]
     weight_short_labels: dict[str, str]
+    unused_weights: list[str]  # chỉ tiêu cả thành phố chưa có số liệu, không tính vào điểm
     max_compare: int

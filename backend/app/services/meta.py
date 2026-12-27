@@ -11,5 +11,6 @@ def meta() -> dict[str, Any]:
     r["weights"] = DEFAULT_WEIGHTS
     r["weight_labels"] = LABELS
     r["weight_short_labels"] = SHORT_LABELS
+    r["unused_weights"] = [] if repo.has_direct_demand() else ["demand"]
     r["max_compare"] = MAX_COMPARE
     return r

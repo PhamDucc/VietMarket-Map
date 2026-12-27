@@ -20,6 +20,10 @@ dev = [
     "pytest-playwright>=0.5",
 ]
 
+# Vercel phục vụ /static từ CDN. SameOriginOnly chỉ chặn yêu cầu ghi nên không cần cho tệp tĩnh
+[tool.vercel.fastapi.static]
+cdn = true
+
 [tool.uv]
 package = false
 

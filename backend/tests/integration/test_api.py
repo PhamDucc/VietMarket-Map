@@ -124,6 +124,11 @@ def test_rank_and_weights(client):
         ("TEST-A", True, 1),
         ("TEST-B", False, 0),
     ]
+    assert [x["status"] for x in r["results"]][1] == "unknown" and r["summary"]["unknown"] == 1
+    assert sum(r["summary"][k] for k in ("ahead", "below", "unknown")) == 2
+    # Dữ liệu mẫu không có nhu cầu trực tiếp: tỷ trọng chia lại cho ba chỉ tiêu, giao diện biết để ẩn thanh.
+    assert "demand" not in r["shares"] and sum(r["shares"].values()) == pytest.approx(100)
+    assert client.get("/api/v1/meta").json()["unused_weights"] == ["demand"]
     zero = dict.fromkeys(r["weights"], 0)
     assert client.post("/api/v1/scoring/rank", json={"weights": zero}).status_code == 422
     assert client.post("/api/v1/scoring/rank", json={"codes": []}).json()["results"] == []

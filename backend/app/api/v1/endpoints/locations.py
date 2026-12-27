@@ -1,11 +1,12 @@
 """Compare concentric catchments using distances in metres."""
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db.session import query
+from app.services.site_checks import checklist
 from app.services.survey import count_in_polygon
 
 router = APIRouter(prefix="/locations", tags=["locations"])
@@ -14,6 +15,19 @@ router = APIRouter(prefix="/locations", tags=["locations"])
 class Location(BaseModel):
     lng: float = Field(ge=-180, le=180, allow_inf_nan=False, strict=True)
     lat: float = Field(ge=-90, le=90, allow_inf_nan=False, strict=True)
+
+
+class CheckedLocation(Location):
+    category: Literal["cafe", "food", "retail", "finance", "health"] = "cafe"
+
+
+@router.post("/checklist")
+def site_checklist(body: CheckedLocation) -> dict[str, Any]:
+    """Bước Xác minh: những điều cần kiểm tra tại chỗ quanh một điểm."""
+    result = checklist(body.lng, body.lat, body.category)
+    if result is None:
+        raise HTTPException(422, "Điểm nằm ngoài địa bàn đã nạp.")
+    return result
 
 
 @router.post("/analyze")

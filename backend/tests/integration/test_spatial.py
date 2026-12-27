@@ -39,3 +39,15 @@ def test_cross_layer_search(client):
 
 def test_other_versions_excluded_from_hanoi_coverage(client):
     assert client.get("/api/v1/regions/coverage").json()["wards"] == 0
+
+
+def test_site_checklist(client):
+    url = "/api/v1/locations/checklist"
+    r = client.post(url, json={"lng": 105.785, "lat": 21.025})
+    assert r.status_code == 200, r.text
+    items = {i["id"]: i for i in r.json()["items"]}
+    assert "2 quán cà phê trong 400 m" in items["competition"]["evidence"]
+    assert 145 < items["competition"]["places"][0]["distance_m"] < 160
+    assert "người trong 400 m" in items["residents"]["evidence"]
+    assert client.post(url, json={"lng": 105.6, "lat": 21}).status_code == 422
+    assert client.post(url, json={"lng": 105.785, "lat": 21.025, "category": "x"}).status_code == 422

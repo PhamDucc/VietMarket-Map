@@ -8,6 +8,24 @@ from app.services.scoring import score_all
 
 CHAIN = re.compile(r"^(?:highlands coffee|the coffee house|phuc long|cong ca ?phe)(?:\b|$)")
 
+# Các cách xếp để so với mô hình, chốt trước khi chạy và luôn báo đủ. Đây là phép thử giải thích,
+# không dùng kết quả để chọn lại trọng số: vị trí chuỗi không phải là doanh thu.
+VARIANTS = (
+    ("Bỏ phần trừ điểm cạnh tranh", {"competition": 0}),
+    ("Chỉ quy mô khách", {"access": 0, "demand": 0, "competition": 0}),
+    ("Chỉ tiếp cận", {"size": 0, "demand": 0, "competition": 0}),
+    ("Chỉ mức ít cạnh tranh", {"size": 0, "access": 0, "demand": 0}),
+)
+
+
+def _variants(areas, held, top):
+    """Số bản ghi chuỗi trong nhóm đầu của từng cách xếp, trên cùng tập địa bàn và cùng số nơi."""
+    rows = []
+    for name, weights in VARIANTS:
+        ranking = sorted(score_all(areas, weights), key=lambda r: (-r["score"], r["geo_code"]))
+        rows.append(dict(name=name, hits=sum(held[r["geo_code"]] for r in ranking[:top])))
+    return rows
+
 
 def validate(wards, points):
     areas = []
@@ -52,7 +70,18 @@ def validate(wards, points):
         key=lambda a: (-a["population"] / a["area_km2"], a["geo_code"]),
     )[: len(top)]
     density_hits = sum(held[a["geo_code"]] for a in dense)
+    top_codes = {r["geo_code"] for r in top}
+    ranked = [a for a in areas if a["geo_code"] in codes]
+
+    def top_pct(key):
+        return round(
+            100 * sum(a[key] for a in ranked if a["geo_code"] in top_codes) / sum(a[key] for a in ranked), 1
+        )
+
     return dict(
+        area_pct=top_pct("area_km2"),
+        population_pct=top_pct("population"),
+        variants=_variants(ranked, held, len(top)),
         eligible=len(ranking),
         sample=total,
         hits=hits,

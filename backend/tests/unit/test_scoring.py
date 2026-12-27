@@ -9,6 +9,7 @@ from app.services.scoring import (
     normalize,
     rank_with_sensitivity,
     resolve_weights,
+    scenario_shares,
     score_all,
 )
 
@@ -189,7 +190,7 @@ def test_missing_data_marks_ineligible_without_redistribution():
         assert row["contributions"] == {}
         assert row["base"] == 0.0
         assert set(row["missing"]) == expected_missing
-        assert "Ưu tiên" not in row["recommendation"]
+        assert row["status"] == "unknown" and row["reason"].startswith("Lý do: chưa có")
         assert "Không đủ dữ liệu để xếp hạng cùng tập" in row["flags"]
         assert any("Thiếu dữ liệu" in f for f in row["flags"])
 
@@ -216,7 +217,7 @@ def test_all_unsurveyed_uses_common_no_demand_scenario():
     assert "demand" not in by_code["x1"]["contributions"]
     assert by_code["x1"]["missing"] == ["demand"]
     assert by_code["x1"]["confidence"] < surveyed_x1["confidence"]
-    assert "Ưu tiên" not in by_code["x1"]["recommendation"]
+    assert "chưa chắc" in by_code["x1"]["recommendation"]
 
     assert by_code["x2"]["eligible"] is True
     assert by_code["x2"]["rank"] == 2
@@ -288,8 +289,9 @@ def test_unobserved_cafes_are_missing_for_hanoi(monkeypatch):
     by_code = {x["geo_code"]: x for x in ranking.rank(None)["results"]}
     assert not by_code["1"]["eligible"]
     assert "competition" in by_code["1"]["missing"]
-    assert by_code["2"]["recommendation"] == "Không đề xuất (điểm thấp)"
-    assert by_code["3"]["recommendation"] == "Đối chiếu nguồn thứ cấp"
+    assert "không có nghĩa là không có đối thủ" in by_code["1"]["reason"]
+    assert by_code["2"]["recommendation"] == "Điểm dưới ngưỡng 60"
+    assert by_code["3"]["recommendation"] == "Nên khảo sát tiếp, số liệu chưa chắc"
     assert rows[0]["n_cafe"] == 0
 
 
@@ -299,17 +301,17 @@ def test_recommendations_respect_score_and_confidence():
     res = {r["geo_code"]: r for r in score_all([high, low])}
     assert res["high"]["score"] == 100.0
     assert res["high"]["confidence"] == 1.0
-    assert res["high"]["recommendation"] == "Ưu tiên đối chiếu nguồn bổ sung"
+    assert res["high"]["recommendation"] == "Nên khảo sát trước"
     assert res["low"]["score"] == 0.0
     assert res["low"]["confidence"] == 1.0
-    assert res["low"]["recommendation"] == "Không đề xuất (điểm thấp)"
-    assert "Ưu tiên" not in res["low"]["recommendation"]
+    assert res["low"]["recommendation"] == "Điểm dưới ngưỡng 60"
+    assert res["low"]["status"] == "below" and res["high"]["status"] == "ahead"
 
     high_low_conf = area("hlc", population=50000, edu=10, cafe=0, verified=0, demand=1.0, pop_status="demo")
     res_hlc = {r["geo_code"]: r for r in score_all([high_low_conf, low])}
     assert res_hlc["hlc"]["score"] == 100.0
     assert res_hlc["hlc"]["confidence"] < 0.6
-    assert res_hlc["hlc"]["recommendation"] == "Đối chiếu nguồn thứ cấp"
+    assert res_hlc["hlc"]["recommendation"] == "Nên khảo sát tiếp, số liệu chưa chắc"
 
 
 # a đông khách hơn b một chút nhưng nhiều đối thủ; c là khu nhỏ để chuẩn hóa không đẩy a, b về hai cực
@@ -351,3 +353,22 @@ def test_rank_change_when_eligibility_changes():
 def test_default_weights_match_report_formula():
     # 30% quy mô + 25% tiếp cận + 25% nhu cầu - 20% cạnh tranh (báo cáo tuần 1 mục 4.3)
     assert DEFAULT_WEIGHTS == {"size": 30.0, "access": 25.0, "demand": 25.0, "competition": 20.0}
+
+
+def test_reason_names_the_deciding_factor():
+    rows = [
+        area("crowded", population=50000, edu=9, cafe=40, demand=None),
+        area("quiet", population=9000, edu=1, cafe=2, demand=None),
+        area("best", population=48000, edu=10, cafe=1, demand=None),
+    ]
+    res = {r["geo_code"]: r for r in score_all(rows, {"size": 20, "access": 20, "competition": 60})}
+    assert res["crowded"]["reason"] == "Mất điểm nhiều nhất: đã có nhiều quán cà phê trên km²."
+    assert res["best"]["reason"] == "Mạnh nhất: ít quán cà phê trên km²."
+    assert "Mất điểm" in {r["geo_code"]: r for r in score_all(rows)}["quiet"]["reason"]
+
+
+def test_shares_leave_out_demand_only_when_nobody_has_it():
+    none = [area("a", demand=None), area("b", demand=None)]
+    assert scenario_shares(none) == pytest.approx({"size": 40, "access": 100 / 3, "competition": 80 / 3})
+    assert scenario_shares([*none, area("c", demand=0.4)]) == DEFAULT_WEIGHTS
+    assert scenario_shares(none, {"size": 0, "access": 0, "competition": 0})["demand"] == 100

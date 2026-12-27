@@ -42,3 +42,8 @@ def polygon_area_km2(geojson: str) -> float | None:
         (geojson,),
     )
     return row["km2"] if row else None
+
+
+def has_direct_demand() -> bool:
+    """Có địa bàn nào có chỉ số nhu cầu ghi nhận trực tiếp hay không."""
+    return query_one("SELECT 1 AS ok FROM area_overview WHERE demand_index IS NOT NULL LIMIT 1") is not None

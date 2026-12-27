@@ -224,6 +224,7 @@ def index(request: Request, api: Api, settings: SettingsDep, project: str = "") 
             "error": project_error,
             "weights": meta["weights"] if meta else {},
             "weight_labels": meta["weight_labels"] if meta else {},
+            "unused_weights": meta["unused_weights"] if meta else [],
             "weight_short": meta["weight_short_labels"] if meta else {},
         },
         headers=headers,
@@ -242,7 +243,9 @@ def ui_profile(request: Request, api: Api, geo_code: str) -> Html:
     p = api.profile(geo_code)
     if not p:
         raise HTTPException(404, "Không tìm thấy địa bàn")
-    return templates.TemplateResponse(request, "partials/area_profile.html", {"p": p})
+    pilot = geo_code == ui.PILOT_WARD
+    ctx = {"p": p, "pilot": pilot, "demand": api.demand(geo_code) if pilot else None}
+    return templates.TemplateResponse(request, "partials/area_profile.html", ctx)
 
 
 @router.post("/ui/ranking", response_class=HTMLResponse)
@@ -323,6 +326,21 @@ def ui_isochrones(
     return templates.TemplateResponse(request, "partials/isochrones.html", ctx)
 
 
+@router.post("/ui/site-checks", response_class=HTMLResponse)
+def ui_site_checks(
+    request: Request,
+    api: Api,
+    lng: Annotated[float | None, Form()] = None,
+    lat: Annotated[float | None, Form()] = None,
+    category: Annotated[str, Form()] = "cafe",
+) -> Html:
+    """Bước Xác minh: việc cần kiểm tra tại chỗ quanh cửa hàng A."""
+    r, error = None, "Chọn vị trí cửa hàng (A) trước."
+    if lng is not None and lat is not None:
+        r, error = api.analyze("locations/checklist", {"lng": lng, "lat": lat, "category": category})
+    return templates.TemplateResponse(request, "partials/site_checks.html", {"r": r, "error": error})
+
+
 @router.post("/ui/route", response_class=HTMLResponse)
 def ui_route(
     request: Request,
@@ -375,12 +393,18 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
     if r.status_code in (401, 403) and "text/html" in request.headers.get("accept", ""):
         return RedirectResponse("/pricing?feature=export", 303)  # bấm link tải tệp khi chưa có quyền
     headers = {}
-    if r.status_code == 200 and path in {"regions", "pois", "roads"}:
-        headers["Cache-Control"] = "private, max-age=120"
+    if r.status_code == 200 and (path in PUBLIC_DATA or re.fullmatch(r"coffee/(?:[0-9]{5}|grid)", path)):
+        # Giống nhau với mọi người xem: CDN giữ một ngày, triển khai lại là có bản mới. Trình duyệt chỉ nhớ
+        # các lớp bản đồ lớn, để dữ liệu vừa nạp lại hiện ngay ở những phần khác.
+        keep = 120 if path in {"regions", "pois", "roads"} else 0
+        headers["Cache-Control"] = f"public, max-age={keep}, s-maxage=86400"
     return Response(
         r.content, status_code=r.status_code, media_type=r.headers.get("content-type"), headers=headers
     )
 
+
+# Không phụ thuộc người đăng nhập. Không thêm đường dẫn có kiểm tra gói hoặc dữ liệu riêng vào đây
+PUBLIC_DATA = frozenset({"regions", "pois", "roads", "expansion", "expansion/summary", "coffee"})
 
 READ_ROUTES = frozenset(
     {

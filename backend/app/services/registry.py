@@ -5,6 +5,7 @@ import re
 from collections import defaultdict
 from typing import Any
 
+from app.core.datafiles import ready
 from app.services.industry import hint
 from pipelines.load.common import DATA_DIR
 
@@ -12,7 +13,7 @@ Row = dict[str, Any]
 
 
 def supplement() -> dict[str, Row]:
-    path = DATA_DIR / "exports/hanoi/registry_delta.json"
+    path = ready(DATA_DIR / "exports/hanoi/registry_delta.json")
     if not path.is_file():
         return {}
     raw = json.loads(path.read_text("utf8"))

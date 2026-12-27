@@ -7,10 +7,13 @@ from collections.abc import Iterator
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
-from app.api_client import BackendClient, get_api
+from app.account import client_ip
+from app.api_client import BackendClient, BackendError, get_api
 from app.config import Settings, get_settings
 from app.main import app
+from app.routes import PUBLIC_DATA, READ_ROUTES
 
 META = {
     "n_areas": 1,
@@ -26,6 +29,7 @@ META = {
         "competition": "Cạnh tranh",
     },
     "weight_short_labels": {"size": "QM", "access": "TC", "demand": "NC", "competition": "CT"},
+    "unused_weights": ["demand"],
     "max_compare": 2,
 }
 ROW = {
@@ -37,13 +41,26 @@ ROW = {
     "rank_change": 0,
     "confidence": 0.5,
     "confidence_label": "trung bình",
+    "eligible": True,
+    "status": "ahead",
     "recommendation": "Cần khảo sát",
+    "reason": "Mạnh nhất: đông dân.",
     "contributions": {},
     "base": 0.0,
     "missing": [],
     "flags": [],
-    "raw": {},
+    "raw": {"size": 1000, "access": 2.0, "competition": None},
 }
+
+UNKNOWN = ROW | {
+    "geo_code": "Z",
+    "name": "Khu Z",
+    "eligible": False,
+    "score": 0.0,
+    "rank": 0,
+    "status": "unknown",
+}
+UNKNOWN |= {"recommendation": "Chưa đủ dữ liệu để kết luận", "reason": "Lý do: chưa có dân số."}
 
 
 def fake_backend(request: httpx.Request) -> httpx.Response:
@@ -63,11 +80,13 @@ def fake_backend(request: httpx.Request) -> httpx.Response:
             200,
             json={
                 "weights": weights,
+                "shares": {k: weights[k] for k in ("size", "access", "competition")},
+                "summary": {"threshold": 60, "ahead": 1, "below": 0, "unknown": 1},
                 "labels": META["weight_labels"],
                 "short_labels": META["weight_short_labels"],
                 "max_compare": META["max_compare"],
                 "disclaimer": "thử nghiệm",
-                "results": [ROW],
+                "results": [ROW, UNKNOWN],
                 "stability": {
                     "eligible": 1,
                     "stable_count": 1,
@@ -197,7 +216,7 @@ def test_profile_404(client):
 
 def test_ranking_sends_weights_and_limits_pins(client):
     html = client.post("/ui/ranking", data={"competition": 0, "pin": ["X", "Y", "Z"]}).text
-    assert "CT <b>0</b>" in html and "QM <b>30</b>" in html
+    assert "CT <b>0%</b>" in html and "QM <b>30%</b>" in html and "NC <b>" not in html
     assert "tối đa 2" in html
     assert 'id="rank-stability"' in html and "1/1" in html and "1–1" in html
 
@@ -357,3 +376,120 @@ def test_static_urls_change_with_the_file(client):
         assert own and all(re.search(r"\?v=\d+$", url) for url in own), page
         assert all(client.get(url).status_code == 200 for url in own)
         assert not re.search(r"http://testserver/static/(?:css|js)/", html)
+
+
+def test_pilot_profile_shows_demand_or_says_missing():
+    area = {
+        "geo_code": "00166", "name": "Phường Cầu Giấy", "geography_version": "VN-2025", "population": None,
+        "pop_period": None, "pop_status": None, "cafe_density": 1, "area_km2": 1, "n_cafe": 1, "n_education": 1,
+        "n_office": 1, "n_transit": 1, "n_poi": 0, "n_verified": 0, "demand_index": None, "notes": [], "sources": [],
+    }  # fmt: skip
+    study = {
+        "personas": [{"label": "Người học", "need": "Đồ uống", "want": "Giá rõ"}],
+        "verdict": "Nguồn cung đã cao.",
+    }
+    asked = []
+
+    def backend(has_study: bool):
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path.removeprefix("/api/v1")
+            asked.append(path)
+            if path.endswith("/profile"):
+                return httpx.Response(200, json={**area, "geo_code": path.split("/")[2]})
+            return (
+                httpx.Response(200, json=study)
+                if has_study
+                else httpx.Response(503, json={"detail": "thiếu"})
+            )
+
+        return handler
+
+    for c in _client(backend(True)):
+        html = c.get("/ui/regions/00166/profile").text
+        assert "Cần: Đồ uống" in html and "Muốn: Giá rõ" in html and "Nguồn cung đã cao." in html
+        assert "chưa khảo sát khách" in html
+        asked.clear()
+        assert "Cần:" not in c.get("/ui/regions/00001/profile").text and asked == ["/regions/00001/profile"]
+    for c in _client(backend(False)):
+        r = c.get("/ui/regions/00166/profile")
+        assert r.status_code == 200 and "chưa có dữ liệu nghiên cứu" in r.text and "Phường Cầu Giấy" in r.text
+
+
+def test_site_checks_need_a_point_and_show_backend_reasons():
+    item = {
+        "id": "access",
+        "title": "Dễ ghé không?",
+        "evidence": "Đường <b>A</b>",
+        "how": "Đi xem",
+        "places": [],
+    }
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        if sent[-1]["lng"] < 100:
+            return httpx.Response(422, json={"detail": "Điểm nằm ngoài địa bàn đã nạp."})
+        return httpx.Response(200, json={"items": [item], "note": "giả thuyết", "attribution": "OSM"})
+
+    for c in _client(handler):
+        assert "Chọn vị trí cửa hàng (A) trước" in c.post("/ui/site-checks", data={"lng": "", "lat": ""}).text
+        assert not sent
+        html = c.post("/ui/site-checks", data={"lng": 105.8, "lat": 21, "category": "food"}).text
+        assert 'data-check="access"' in html and "&lt;b&gt;A" in html and sent[-1]["category"] == "food"
+        assert "ngoài địa bàn" in c.post("/ui/site-checks", data={"lng": 1, "lat": 21}).text
+
+
+def test_missing_data_is_not_shown_as_a_low_score(client):
+    html = client.post("/ui/ranking", data={}).text
+    known, unknown = html.split('<details class="rank-unknown"')
+    assert "Khu X" in known and "Mạnh nhất: đông dân." in known and "Khu Z" not in known
+    assert "Khu Z" in unknown and "0,0" not in unknown and "chưa có dân số" in unknown
+    assert unknown.lstrip().startswith(">")  # đóng sẵn
+    pinned = client.post("/ui/ranking", data={"pin": ["X", "Z"]}).text
+    assert '<details class="rank-unknown" open>' in pinned and "chưa đủ dữ liệu</td>" in pinned
+
+
+def test_unused_weight_has_no_slider(client):
+    html = client.get("/?map=local").text
+    label = html.split('<label title="Nhu cầu"')[1].split("</label>")[0]
+    assert label.lstrip().startswith("hidden") and "disabled" in label
+    assert "nhóm không khảo sát khách hàng" in html
+
+
+def test_internal_key_is_sent_and_never_shown(caplog):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("X-Internal-Key"))
+        return httpx.Response(403, json={"detail": "x"}, headers={"X-Rejected": "internal-key"})
+
+    api = BackendClient("http://backend", transport=httpx.MockTransport(handler), internal_key="khoa-thu")
+    with pytest.raises(BackendError) as e:
+        api.for_token("phien").meta()
+    assert seen == ["khoa-thu"]
+    assert "khoa-thu" not in str(e.value) + caplog.text and "INTERNAL_API_KEY" in caplog.text
+
+
+def test_only_shared_data_is_cached_by_the_cdn():
+    ok = BackendClient("http://b", transport=httpx.MockTransport(lambda _: httpx.Response(200, json={})))
+    app.dependency_overrides[get_api] = lambda: ok
+    try:
+        web = TestClient(app)
+        for path in PUBLIC_DATA | {"coffee/00166", "coffee/grid"}:
+            assert "s-maxage=86400" in web.get(f"/api/v1/{path}").headers["Cache-Control"], path
+        for path in READ_ROUTES - PUBLIC_DATA | {"coffee/report.pdf"}:
+            assert "public" not in web.get(f"/api/v1/{path}").headers.get("Cache-Control", ""), path
+    finally:
+        app.dependency_overrides.pop(get_api)
+    assert not {"projects", "scoring/secondary.csv", "companies/candidates"} & PUBLIC_DATA
+
+
+def test_client_ip_comes_from_vercel(monkeypatch):
+    request = Request(
+        {"type": "http", "headers": [(b"x-real-ip", b"203.0.113.7")], "client": ("10.0.0.1", 1)}
+    )
+    for vercel, expected in ((True, "203.0.113.7"), (False, "10.0.0.1")):
+        monkeypatch.setattr(
+            "app.account.get_settings", lambda v=vercel: Settings(vercel=v, client_ip_header="")
+        )
+        assert client_ip(request) == expected

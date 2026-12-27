@@ -28,6 +28,7 @@
     <li><b class="site-pin b">B</b><span><strong>Điểm đi</strong><span id="site-b">chưa chọn</span></span>
       <button type="button" class="btn small" data-pick="b" {% if not render_sdk %}disabled{% endif %}>Chọn trên bản đồ</button></li>
   </ul>
+  <p id="site-distance" class="site-distance" aria-live="polite" hidden></p>
   <p class="hint" id="site-hint" aria-live="polite">{% if render_sdk %}Kéo điểm A, B trên bản đồ để chỉnh vị trí.{% else %}Bản đồ nội bộ không chấm điểm được: dùng nút A, B ở từng gợi ý.{% endif %}</p>
   <button type="button" class="btn small" id="site-clear">Xóa điểm và lớp phân tích</button>
 </section>
@@ -68,4 +69,14 @@
   </form>
   <p class="hint">Dịch vụ chỉ đường WeMap hiện chỉ trả tuyến ô tô. Tuyến đi bộ, xe máy tính trên mạng đường OSM.</p>
   <div id="site-route" aria-live="polite"></div>
+</section>
+
+<section class="step">
+  <h2>Xác minh trước khi thuê</h2>
+  <p class="hint">Những điều dữ liệu chưa trả lời được ở điểm A, cần xem tận nơi hoặc hỏi người biết khu vực.</p>
+  <form id="site-checks-form" class="site-form" hx-post="/ui/site-checks" hx-target="#site-checks" hx-sync="this:replace"
+        hx-include='#site-lng, #site-lat, #site-recs-form [name="category"]'>
+    <button class="btn primary">Lập danh sách</button>
+  </form>
+  <div id="site-checks" aria-live="polite"></div>
 </section>

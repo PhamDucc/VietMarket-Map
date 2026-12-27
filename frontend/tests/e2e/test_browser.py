@@ -231,7 +231,9 @@ def test_project_saved_here_opens_on_another_device(page: Page, live_server: str
         'input[name="competition"]',
         "e => { e.value = 0; e.dispatchEvent(new Event('input', {bubbles: true})); }",
     )
-    expect(page.locator(".weights-now")).to_contain_text(re.compile(r"0\s*$"))
+    expect(page.locator(".weights-now")).to_contain_text(re.compile(r" 0%\s*$"))
+    if not page.locator(".rank-unknown[open]").count():
+        page.click(".rank-unknown > summary")
     for code in ("TEST-A", "TEST-B"):
         page.check(f'#rank-results input[name="pin"][value="{code}"]')
         expect(page.locator(f'#rank-results input[value="{code}"]')).to_be_checked()
@@ -311,6 +313,41 @@ def test_points_survive_save_and_sign_in(page: Page, live_server: str) -> None:
     page.click(".project-list h2 a")
     expect(page.locator("#site-a")).to_contain_text("105.8")
     expect(page.locator('#site-zones-form [name="direction"]')).to_have_value("outbound")
+
+
+def test_site_checks_are_saved_with_the_project(page: Page, live_server: str) -> None:
+    """Bước Xác minh: lập danh sách từ dữ liệu thật của điểm A, ghi kết quả, lưu và mở lại."""
+    sign_in(page, live_server, "pro@example.test")
+    page.click('label[for="tab-site"]')
+    page.click("#site-checks-form button")
+    expect(page.locator("#site-checks")).to_contain_text("Chọn vị trí cửa hàng (A) trước")
+    draft = {"kind": "map", "ward": None, "ward_name": "", "a": [105.785, 21.025], "b": None, "pins": []}
+    draft |= {"weights": {"size": 30, "access": 25, "demand": 25, "competition": 20}, "radius_m": 400}
+    draft |= {"category": "cafe", "zone_mode": "walk", "zone_direction": "inbound", "route_mode": "walk"}
+    page.evaluate("d => sessionStorage.setItem('vmm.draft', JSON.stringify(d))", draft | {"name": "Nháp"})
+    page.reload()
+    expect(page.locator("#site-a")).to_contain_text("21.025")
+    page.click("#site-checks-form button")
+    expect(page.locator("#site-checks li h3")).to_have_count(6)
+    expect(page.locator("#site-checks")).to_contain_text("2 quán cà phê trong 400 m")
+    page.select_option('[data-check="competition"]', "issue")
+    page.select_option('[data-check="access"]', "ok")
+    page.select_option('[data-check="permits"]', "ok")
+    page.select_option('[data-check="permits"]', "")
+    name = f"Xác minh {time.time_ns()}"
+    page.fill("#project-name", name)
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    page.goto(live_server + "/projects")
+    page.click(f'h2 a:has-text("{name}")')
+    expect(page.locator('[data-check="competition"]')).to_have_value("issue")
+    expect(page.locator('[data-check="access"]')).to_have_value("ok")
+    expect(page.locator('[data-check="permits"]')).to_have_value("")
+    shot(page, "site-checks")
+    page.select_option('#site-recs-form [name="category"]', "food")
+    expect(page.locator("#site-checks[data-stale]")).to_have_count(1)
+    page.click("#site-clear")
+    expect(page.locator("#site-checks")).to_be_empty()
 
 
 def test_browser_plans_move_to_account(page: Page, live_server: str) -> None:
@@ -447,9 +484,9 @@ def test_ranking_updates_when_weight_changes(page: Page, live_server: str) -> No
     page.click('label[for="tab-rank"]')
     expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
     page.locator('input[name="competition"]').fill("0")
-    expect(page.locator("#rank-results .weights-now")).to_contain_text("Cạnh tranh (trừ điểm) 0")
+    expect(page.locator("#rank-results .weights-now")).to_contain_text("Cạnh tranh (trừ điểm) 0%")
     page.click('button[type="reset"]')
-    expect(page.locator("#rank-results .weights-now")).to_contain_text("Cạnh tranh (trừ điểm) 20")
+    expect(page.locator("#rank-results .weights-now")).to_contain_text("Cạnh tranh (trừ điểm) 27%")
 
 
 def test_compare_two_areas(page: Page, live_server: str) -> None:
@@ -458,8 +495,11 @@ def test_compare_two_areas(page: Page, live_server: str) -> None:
     expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
     page.check('input[name="pin"][value="TEST-A"]')
     expect(page.locator("#rank-results")).to_contain_text("Chọn thêm ít nhất một khu vực")
+    page.click(".rank-unknown > summary")
     page.check('input[name="pin"][value="TEST-B"]')
     expect(page.locator("#rank-results .compare")).to_contain_text("So sánh 2 khu vực")
+    expect(page.locator("#rank-results .compare")).to_contain_text("chưa đủ dữ liệu")
+    expect(page.locator(".rank-unknown")).to_have_attribute("open", "")
 
 
 def test_click_rank_name_opens_profile(page: Page, live_server: str) -> None:
@@ -511,9 +551,12 @@ def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -
     expect(page.locator("#local-sites path")).to_have_count(2)
     page.locator('[data-use="a"]').first.click()
     page.locator('[data-use="b"]').last.click()
-    expect(page.locator("#local-sites path")).to_have_count(4)
-    page.click("#site-zones-form button")
     expect(page.locator("#local-sites path")).to_have_count(5)
+    # Hai điểm cách nhau 0,01 độ kinh ở vĩ độ 21,03: khoảng 1,04 km đường thẳng
+    expect(page.locator("#site-distance")).to_have_text("Đường thẳng A–B: 1,04 km")
+    expect(page.locator("#local-sites path.straight")).to_have_count(1)
+    page.click("#site-zones-form button")
+    expect(page.locator("#local-sites path")).to_have_count(6)
     assert "lng=105.81" in sent[0] and "direction=inbound" in sent[0]
     # Chú giải có thêm vùng phục vụ; đổi phương tiện thì kết quả cũ bị ghi là cũ
     expect(page.locator("#legend")).to_contain_text("Vùng phục vụ 5 phút")
@@ -525,9 +568,10 @@ def test_recommended_points_draw_zones_and_route(page: Page, live_server: str) -
     # Đổi điểm A thì vùng phục vụ cũ phải biến mất
     page.locator('[data-use="a"]').last.click()
     expect(page.locator("#site-zones")).to_be_empty()
-    expect(page.locator("#local-sites path")).to_have_count(4)
+    expect(page.locator("#local-sites path")).to_have_count(5)
     page.click("#site-clear")
     expect(page.locator("#local-sites path")).to_have_count(0)
+    expect(page.locator("#site-distance")).to_be_hidden()
 
 
 def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server: str) -> None:

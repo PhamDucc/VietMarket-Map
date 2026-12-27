@@ -24,12 +24,29 @@
   <p><label class="btn" for="tab-site">Tìm vị trí trong địa bàn này</label></p>
   {% endif %}
 
+  {% if pilot %}
+  <section class="demand" aria-labelledby="demand-title">
+    <h3 id="demand-title">Khách mua cà phê cần gì, muốn gì</h3>
+    {% if demand %}
+    <ul class="demand-list">
+      {% for s in demand.personas %}
+      <li><strong>{{ s.label }}</strong><span>Cần: {{ s.need }}</span><span>Muốn: {{ s.want }}</span></li>
+      {% endfor %}
+    </ul>
+    <p>{{ demand.verdict }}</p>
+    <p class="hint">Nhu cầu và mong muốn là giả định từ nguồn thứ cấp, chưa khảo sát khách. Số quán ở phần này gộp OSM với nguồn bổ sung nên cao hơn số ở đầu hồ sơ; dữ liệu có thể thiếu hoặc trùng.</p>
+    {% else %}
+    <p class="hint">Máy chủ chưa có dữ liệu nghiên cứu cà phê.</p>
+    {% endif %}
+    <p><a href="/studio#demand">Xem nguồn, mức giá và lưới 250 m</a></p>
+  </section>
+  {% endif %}
+
   <h3>Độ tin cậy của số liệu</h3>
   <dl class="stats">
     {{ row("Đã xác minh thực địa", (p.n_verified | fmt) ~ "/" ~ (p.n_poi | fmt), "điểm (" ~ verified ~ "%)") }}
     <div class="dl-row"><dt>Khảo sát nhu cầu</dt>
       <dd>{% if p.demand_index is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.demand_index | fmt(1) }}{% endif %}</dd></div>
-    {% if p.geo_code == "00166" %}<div><dt>Nghiên cứu cà phê</dt><dd><a href="/studio#demand">Nhu cầu, mức giá và lưới 250 m</a></dd></div>{% endif %}
   </dl>
   {% if p.notes %}
   <ul class="notes">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>

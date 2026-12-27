@@ -42,7 +42,8 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 - Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
-  - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 4 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Bằng chứng nhu cầu`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**.
+  - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 3 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**. Không có thanh nhu cầu trực tiếp vì nhóm không khảo sát khách hàng.
+    - Danh sách chia ba nhóm: **Nên khảo sát tiếp** (từ 60 điểm), **Điểm dưới 60** và **Chưa đủ dữ liệu** (đóng sẵn, bấm để mở). Nhóm cuối không phải là điểm thấp. Mốc 60 do nhóm tự đặt, chưa được kiểm định.
     - Tích chọn **So sánh** trên 2–5 địa bàn để mở bảng so sánh trực tiếp.
     - Mở mục **Độ ổn định** để xem số địa bàn luôn giữ nhóm đầu khi thay đổi từng trọng số đang dùng `±20%` (tính đồng thời hạng tốt nhất, thấp nhất và số lần vào nhóm đầu).
   - **Đường phố và ngõ:** phóng gần vào một phường (khung nhìn tối đa `0,13°` mỗi trục), mở mục **Đường phố và ngõ**, tích **Hiện đường trong vùng nhìn** và chọn **Ngõ, ngách và hẻm** (ngõ màu cam, đường khác màu xám). Có thể tìm theo tên đường trong vùng nhìn.
@@ -75,6 +76,7 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
    - Quan sát bản đồ lưới SVG (Bắc ở trên; xanh đậm là điểm cao, xám là thiếu dữ liệu, nét đứt là tín hiệu yếu, viền cam là ô đang chọn). Bấm trực tiếp vào một ô phù hợp hoặc chọn trong danh sách **Ô phù hợp** để đọc điểm, độ tin cậy và **3 điểm hút khách gần nhất**.
    - **Lưu và mở lại phương án:** bấm **Lưu phương án** để lưu mã ô cùng bộ lọc vào trình duyệt (tối đa 20 phương án), sau đó chọn lại trong hộp **Mở phương án đã lưu**.
    - Đọc mục **Kiểm chứng trên chuỗi đã tách** (72/82 ô đủ tín hiệu; nhóm 17 ô đầu tính cả đồng hạng chiếm 23,3% diện tích chứa 1/10 điểm chuỗi kiểm tra) và dòng độ ổn định top 5 toàn Hà Nội.
+   - Ở phần kiểm tra trên nhiều địa bàn, mở **Vì sao mô hình thua cách xếp theo dân số?** để xem từng phần của điểm ảnh hưởng thế nào.
 3. **Phần dưới tab `#demand` (Nhu cầu nền & đơn hàng tổng hợp):**
    - Xem **Chỉ số nhu cầu theo địa bàn** (60% dân số + 40% POI bổ trợ), thử nhập **Giao dịch tổng hợp** theo tháng dạng `ma_xa,so_don` (không nhập thông tin cá nhân; cần ít nhất 5 cặp hợp lệ biến thiên để tính tương quan Spearman), và so sánh **Giá dự kiến (đ)** ở mục **Giá đồ uống tham khảo**.
 

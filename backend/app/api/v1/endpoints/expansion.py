@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.core.datafiles import ready
 from app.services.coverage_index import COVERAGE_INDEX, VIEWS
 from app.services.expansion import INDEX, LAYERS, fold
 from app.services.pois import BadRequest, parse_bbox
@@ -30,7 +31,7 @@ def catalogue(coverage: bool = False, outlets: bool = False) -> Iterator[sqlite3
     path = COVERAGE_INDEX if coverage else INDEX
     if outlets:
         path = INDEX.with_name("outlets.sqlite")
-    if not path.is_file():
+    if not ready(path).is_file():
         raise HTTPException(503, "Chưa nạp các gói dữ liệu thị trường.")
     try:
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -42,7 +43,7 @@ def catalogue(coverage: bool = False, outlets: bool = False) -> Iterator[sqlite3
 
 @router.get("/summary")
 def summary() -> dict[str, Any]:
-    if not INDEX.is_file():
+    if not ready(INDEX).is_file():
         return {"available": False}
     with catalogue() as db:
         row = db.execute("SELECT payload FROM stats").fetchone()
@@ -53,7 +54,7 @@ def summary() -> dict[str, Any]:
             dict(r)
             for r in db.execute("SELECT batch,site_id,warning FROM reviews ORDER BY warning DESC,site_id")
         ]
-        if COVERAGE_INDEX.is_file():
+        if ready(COVERAGE_INDEX).is_file():
             try:
                 with catalogue(True) as snapshot:
                     raw = snapshot.execute("SELECT payload FROM stats").fetchone()
@@ -93,7 +94,7 @@ def summary() -> dict[str, Any]:
                             payload["coverage"] = coverage
             except (HTTPException, ValueError, AttributeError, TypeError):
                 payload["coverage_error"] = True
-        if INDEX.with_name("outlets.sqlite").exists():
+        if ready(INDEX.with_name("outlets.sqlite")).exists():
             try:
                 with catalogue(outlets=True) as combined:
                     obj = json.loads(combined.execute("select payload from stats").fetchone()[0])
@@ -108,7 +109,7 @@ def summary() -> dict[str, Any]:
                     payload["outlets"] = obj
             except (ValueError, TypeError, KeyError, AttributeError, HTTPException):
                 payload["outlet_error"] = True
-        audit = INDEX.with_name("alley_audit.json")
+        audit = ready(INDEX.with_name("alley_audit.json"))
         if audit.is_file():
             try:
                 lanes = json.loads(audit.read_text("utf8"))

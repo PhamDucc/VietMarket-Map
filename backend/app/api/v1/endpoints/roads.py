@@ -16,7 +16,7 @@ def roads(
     highway: str | None = None,
     alley: bool = False,
     hanoi_only: bool = False,
-    limit: int = Query(1000, ge=1, le=10000),
+    limit: int = Query(1000, ge=1, le=8000),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
     try:

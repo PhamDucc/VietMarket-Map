@@ -165,7 +165,7 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 - [x] Hồ sơ phường Cầu Giấy có đường dẫn sang phần nghiên cứu.
 - [x] Nhận định cho Cầu Giấy: nhiều văn phòng nhưng nguồn cung quán đã cao, nên cân nhắc kỹ trước khi mở thêm.
 - [x] Ghi giới hạn của nguồn.
-- [ ] Hiện 2–3 dòng tóm tắt ngay trong hồ sơ Cầu Giấy, thay vì chỉ có đường dẫn.
+- [x] Hiện nhu cầu, mong muốn của ba nhóm khách và nhận định ngay trong hồ sơ Cầu Giấy, có ghi là giả định.
 - [ ] Đưa bảng và nhận định vào báo cáo, slide.
 - [ ] Kiểm tra điều khoản của Foody trước khi công khai phần điểm đánh giá.
 
@@ -175,6 +175,8 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ## 5. P0: Triển khai trực tuyến trên Vercel
 
+**Phần mã đã chuẩn bị xong** và đã thử trên máy trong điều kiện giống Vercel. Còn lại là việc cần tài khoản của nhóm: chủ repo tạo dự án theo [tao-du-an-vercel.md](tao-du-an-vercel.md), người giữ dữ liệu làm theo [deploy-vercel.md](deploy-vercel.md). Link mong muốn: `https://vietmarketmap.vercel.app`.
+
 Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Docker Compose và không có sẵn PostGIS**. Docker Compose vẫn dùng để phát triển trên máy.
 
 | Phần | Nơi chạy | Ghi chú |
@@ -182,61 +184,58 @@ Vercel chạy được cả hai ứng dụng FastAPI, nhưng **không chạy Doc
 | `frontend/` | Dự án Vercel thứ nhất | Địa chỉ công khai duy nhất đưa cho người xem |
 | `backend/` | Dự án Vercel thứ hai, cùng repo | Chỉ nhận yêu cầu từ frontend |
 | PostGIS | Neon, vùng Singapore | Gói miễn phí 1 GB; database hiện 115 MB |
-| Tệp trong `data/` mà backend đọc lúc chạy | Kho tệp riêng tư, ví dụ Vercel Blob | Khoảng 15 MB, **chưa tính 5 tệp của các lớp mới**; không đưa lên Git |
+| Tệp trong `data/` mà backend đọc lúc chạy | Kho tệp riêng tư, ví dụ Vercel Blob | 14 tệp, 40 MB sau khi nén; không đưa lên Git |
 
 ### 5.1 Đối chiếu với giới hạn của Vercel
 
-Số đo trên máy ngày 25/12/2026, trước khi có các lớp mới; đo lại sau khi có đủ dữ liệu; giới hạn lấy từ tài liệu Vercel và Neon cùng ngày.
+Đo lại ngày 27/12/2026 với đủ dữ liệu, trong môi trường giả Vercel trên máy.
 
 | Hạng mục | Đang có | Giới hạn | Kết luận |
 | --- | --- | --- | --- |
 | Thư viện backend (không gồm dev) | 274 MB | 500 MB cho Python | Đủ |
-| RAM backend | khoảng 200 MB | 2 GB (Hobby) | Đủ khi chạy nhẹ; chưa đo lúc tính vùng phục vụ |
+| RAM backend | cao nhất 303 MB khi tính vùng phục vụ | 2 GB (Hobby) | Đủ |
 | `/api/v1/regions` | 3,1 MB | 4,5 MB mỗi phản hồi | Đủ nhưng sát, nên giảm |
 | `/api/v1/pois` (8.000 điểm) | 1,9 MB | 4,5 MB | Đủ |
-| `/api/v1/roads?limit=10000` | 5,0 MB | 4,5 MB | **Vượt** khi gọi thẳng với `limit` tối đa; giao diện chỉ xin 1.500 đường mỗi lần nên không vượt |
-| Truyền dữ liệu từ database | khoảng 5 MB mỗi lần mở bản đồ (ước tính từ hai dòng trên) | 5 GB/tháng (Neon miễn phí) | Khoảng 1.000 lượt mở là hết, phải có bộ nhớ đệm |
+| `/api/v1/roads` (tối đa 8.000 đường) | 3,7 MB | 4,5 MB | Đủ, đã hạ mức tối đa từ 10.000 |
+| Truyền dữ liệu từ database | khoảng 5 MB mỗi lần mở bản đồ (ước tính từ hai dòng trên) | 5 GB/tháng (Neon miễn phí) | Đã cho CDN giữ một ngày các dữ liệu dùng chung |
 
 ### 5.2 Làm trước: thử nhanh để biết có đi tiếp được không
 
 - [ ] **Quyền repo:** repo thuộc tài khoản cá nhân `PhamDucc`. Theo tài liệu Vercel, chỉ chủ repo tạo được dự án từ repo cá nhân, cộng tác viên thì không. Chủ repo tạo dự án, hoặc chuyển repo. Nếu repo để riêng tư, gói Hobby chỉ triển khai commit của chính chủ tài khoản Vercel.
 - [ ] Đọc điều khoản gói Hobby xem có cho dùng với sản phẩm bán gói dịch vụ không; các trang tài liệu đã xem không nêu rõ.
-- [ ] **Thử `rasterio` trên Vercel.** Thư viện này cần `libexpat1`; Dockerfile đang cài riêng, còn Vercel có thể không có. `isochrones.py` nạp `rasterio` ngay lúc khởi động nên thiếu là cả backend không chạy.
-- [ ] Nếu `rasterio` lỗi: chỉ nạp khi tính vùng phục vụ, rồi thay `rasterize`/`shapes` bằng cách khác.
+- [x] Vùng phục vụ không còn dùng `rasterio` (thư viện cần `libexpat1`, Vercel có thể không có). Thay bằng `services/raster.py`; so 8 vùng trên mạng đường thật, lệch nhiều nhất 0,002% diện tích.
 - [ ] Đặt hạn cho bước thử này. Không qua được thì dùng **phương án dự phòng**: frontend trên Vercel, backend và PostGIS chạy Docker trên một máy chủ có HTTPS.
 
 ### 5.3 Database trên Neon
 
-- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 16. Neon dùng PostGIS 3.3, máy đang dùng 3.4: chạy thử toàn bộ truy vấn.
+- [ ] Tạo dự án Neon ở vùng Singapore (`aws-ap-southeast-1`), PostgreSQL 17 (PostGIS 3.5; máy đang dùng 3.4). Chưa thử truy vấn trên bản này.
 - [ ] Chạy `alembic upgrade head` bằng **địa chỉ kết nối trực tiếp** (không có `-pooler`). Không chạy migration mỗi lần ứng dụng khởi động như Docker đang làm.
-- [ ] Sao dữ liệu từ máy: `pg_dump --data-only`, bỏ `alembic_version` và `spatial_ref_sys`; nạp xong thì `REFRESH MATERIALIZED VIEW area_stats`.
+- [ ] Sao dữ liệu từ máy theo [deploy-vercel.md](deploy-vercel.md#1-database-trên-neon). Lệnh đã thử trên database tạm với tài khoản thường: đủ dòng, đủ trigger, không mang theo tài khoản người dùng.
 - [ ] So số dòng từng bảng với database trên máy, rồi chạy `python -m tests.accept_hanoi` trỏ vào Neon.
-- [ ] Ứng dụng dùng **địa chỉ có `-pooler`**; giảm `DB_POOL_MAX` xuống 1–2, đặt `prepare_threshold=None` trong `session.py` để tránh lỗi câu lệnh chuẩn bị sẵn qua pooler.
-- [ ] Neon miễn phí ngủ sau 5 phút không dùng: kiểm tra pool tự nối lại, và lần mở đầu tiên không báo lỗi.
+- [x] Kết nối hợp với pooler: không dùng câu lệnh chuẩn bị sẵn, không giữ sẵn kết nối, tự nối lại khi bị ngắt. Đã thử qua PgBouncer.
+- [ ] Đặt `DATABASE_URL` là **địa chỉ có `-pooler`**, `DB_POOL_MAX=2`; xem lần mở đầu sau khi Neon ngủ.
 - [ ] Dùng tài khoản database riêng cho ứng dụng, chỉ có quyền cần thiết.
 - [ ] Sao lưu trước buổi demo, thử khôi phục một lần.
 
 ### 5.4 Backend trên Vercel
 
 - [ ] Tạo dự án với Root Directory là `backend`; điểm vào `app/main.py` được Vercel tự nhận.
-- [ ] Thêm `backend/vercel.json`: vùng `sin1` (gần Neon và người dùng), `excludeFiles` bỏ `tests/`.
-- [ ] **Tệp dữ liệu:** `data/` nằm trong `.gitignore` nên Vercel không có. Đưa các tệp dưới đây lên kho riêng tư; khi cần thì tải về `/tmp/data` và đặt `DATA_DIR=/tmp/data`. Ngoài `/tmp`, ổ đĩa trên Vercel chỉ đọc.
-  - `processed/`: `market_expansion.sqlite`, `company_coverage.sqlite`, `outlets.sqlite`, `coffee.json`, `alley_audit.json`. Đo dung lượng trước: `/tmp` có trần 500 MB và tải lâu thì lần mở đầu chậm.
-  - `raw/hanoi_network.npz`, `raw/hanoi_osm.json`: vùng phục vụ và chỉ đường.
-  - `exports/hanoi/`: `ten_cu_tham_khao.csv`, `Loi_vao_ngo.geojson`, `ward_crosswalk.json`, `lane_audit.csv`; thêm `registry_delta.json` nếu có.
-- [ ] Đặt `COVERAGE_AUTO_SYNC=0`: tác vụ đồng bộ chạy nền mỗi 120 giây không hợp với Vercel.
-- [ ] Hai tệp `raw/` phải cùng kỳ; thiếu tệp thì báo rõ, không làm sập cả ứng dụng.
-- [ ] **Font PDF:** mã đang tìm DejaVu Sans trong hệ thống. Đưa tệp font kèm giấy phép vào repo và ưu tiên đọc từ đó, nếu không xuất PDF sẽ báo lỗi 503.
-- [ ] Hạ `limit` tối đa của `/roads` để phản hồi dưới 4,5 MB; giảm số chữ số tọa độ hoặc đơn giản hóa ranh giới ở `/regions`.
-- [ ] **Khóa nội bộ:** backend trên Vercel có địa chỉ công khai. Frontend gửi kèm một khóa bí mật trong header; backend từ chối yêu cầu thiếu khóa. Trên production, tắt `/docs` và `/openapi.json`.
+- [x] `backend/vercel.json`: vùng `sin1`, tối đa 60 giây, bỏ `tests/`.
+- [x] **Tệp dữ liệu:** `python -m pipelines.publish_data` gom và nén tệp; backend tự tải về `/tmp/data` khi cần (`core/datafiles.py`).
+- [ ] Tạo kho Vercel Blob riêng tư và tải gói lên. Vượt 10 GB truyền tải mỗi tháng thì kho bị khóa 30 ngày.
+- [x] Tác vụ đồng bộ chạy nền tự tắt trên Vercel.
+- [x] Thiếu tệp hoặc kho không trả lời thì báo rõ, không làm sập ứng dụng; tệp tải về được đối chiếu mã SHA-256.
+- [x] Font PDF DejaVu Sans kèm giấy phép nằm trong `backend/app/assets/`.
+- [x] Hạ `limit` tối đa của `/roads` còn 8.000. `/regions` 3,1 MB nên giữ nguyên.
+- [x] **Khóa nội bộ** `INTERNAL_API_KEY`: backend từ chối yêu cầu thiếu khóa và ẩn `/docs`, `/openapi.json`. Trên Vercel mà quên đặt khóa thì từ chối tất cả.
 - [ ] Giới hạn đăng nhập và lượt dùng đã lưu trong database. Phần lượt gọi WeMap thì chưa: bộ nhớ của từng phiên bản chạy không dùng chung (`wemap_budget.py` đang đếm trong bộ nhớ).
 
 ### 5.5 Frontend trên Vercel
 
 - [ ] Tạo dự án với Root Directory là `frontend`, vùng `sin1`; kiểm tra CSS và JS ở `/static` tải được.
-- [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend; `BackendClient` gửi khóa nội bộ. Tăng `BACKEND_TIMEOUT` nếu lần khởi động đầu vượt 30 giây.
-- [ ] Đổi `Cache-Control` sang `public, s-maxage` cho dữ liệu công khai ít đổi. Hiện là `private, max-age=120`, chỉ trình duyệt nhớ nên mỗi người mở trang vẫn tải từ database. **Không** lưu đệm trang có đăng nhập, dự án, đơn hàng.
-- [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Đặt `CLIENT_IP_HEADER` theo header địa chỉ thật của Vercel, nếu không mọi người dùng chung một hạn mức đăng nhập.
+- [ ] `BACKEND_URL` trỏ tới địa chỉ production của backend, `BACKEND_TIMEOUT=55`. `BackendClient` đã gửi khóa nội bộ.
+- [x] CDN giữ một ngày các dữ liệu dùng chung (`PUBLIC_DATA` trong `routes.py`). Trang có đăng nhập, dự án, đơn hàng không được lưu đệm (có test).
+- [ ] Kiểm tra cookie phiên có `Secure` và đăng nhập được trên HTTPS. Địa chỉ người dùng tự lấy từ `x-real-ip` khi chạy trên Vercel.
 
 ### 5.6 Biến môi trường và bảo mật
 
@@ -244,8 +243,8 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 
 | Dự án | Biến |
 | --- | --- |
-| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `DATA_DIR`, `COVERAGE_AUTO_SYNC`, `PLANS_ENFORCED`, khóa kho tệp, khóa nội bộ (tên biến chốt khi viết mã) |
-| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `WEMAP_ACCESS_TOKEN`, `CLIENT_IP_HEADER`, khóa nội bộ |
+| Backend | `DATABASE_URL`, `DB_POOL_MAX`, `INTERNAL_API_KEY`, `DATA_STORE_URL`, `BLOB_READ_WRITE_TOKEN` |
+| Frontend | `BACKEND_URL`, `BACKEND_TIMEOUT`, `INTERNAL_API_KEY`, `WEMAP_ACCESS_TOKEN`, `CONTACT_EMAIL` |
 | Khi có thanh toán | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `PUBLIC_URL` (đặt ở backend) |
 
 - [ ] Bản xem thử (Preview) dùng database riêng, ví dụ một nhánh Neon; không ghi vào dữ liệu demo.
@@ -279,10 +278,11 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Xem lại lớp lưới trên **nền WeMap trực tuyến** với token thật (27/12/2026): lưới, thẻ ô, đổi nền đều chạy; đã sửa lỗi thẻ tìm địa chỉ WeMap che thẻ ô.
 - [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
-- [ ] Đo khoảng cách đường thẳng giữa hai điểm trên bản đồ.
+- [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
 - [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
-- [ ] Đủ luồng 4 bước Chọn – Khám phá – So sánh – Xác minh: phần chọn nhóm khách và ngân sách đã có nhưng nằm trong Studio; còn thiếu bước Xác minh (việc cần kiểm tra tại chỗ) và sự liền mạch giữa các bước.
-- [ ] Hiện địa chỉ của điểm A, B vừa chấm bằng `weGeoCoderProvider(...).reverse(...)` của WeMap, thay vì chỉ có tọa độ.
+- [x] Bước **Xác minh**: tab Vị trí lập 6 điều cần kiểm tra ở điểm A từ dữ liệu quanh đó, ghi kết quả từng mục và lưu cùng dự án.
+- [ ] Luồng 4 bước Chọn – Khám phá – So sánh – Xác minh liền mạch: đã có đủ bốn phần, nhưng chọn nhóm khách và ngân sách còn nằm trong Studio.
+- [x] Hiện địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse(...)` của WeMap; bản đồ nội bộ chỉ có tọa độ. Đã ghi vào `/privacy`. Mỗi lần đặt điểm tốn một lượt gọi WeMap.
 
 **Xong khi:** mỗi mục có ảnh chụp và dòng tương ứng trong `mapping-bao-cao.md` đã cập nhật.
 
@@ -312,11 +312,14 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 
 ### 7.1 Làm cho điểm số thuyết phục
 
-Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xuất", 55 "Thiếu dữ liệu", 5 "Đối chiếu nguồn thứ cấp". Người dùng không nhận được đề xuất rõ ràng nào.
+Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên khảo sát tiếp, 66 nơi điểm dưới 60, 55 nơi chưa đủ dữ liệu. Cầu Giấy hạng 11/71 với 55,7 điểm, thuộc nhóm dưới 60.
 
-- [ ] Xem lại ngưỡng và cách gọi tên nhãn. Không hạ ngưỡng chỉ để có kết quả đẹp; ghi lý do chọn ngưỡng.
-- [ ] Chỉ tiêu nhu cầu trực tiếp luôn trống vì không phát phiếu: bỏ khỏi thanh trọng số, hoặc ghi rõ là không dùng. Không thay bằng số tự đặt.
-- [ ] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận".
+- [x] Xem lại ngưỡng và cách gọi tên nhãn. Giữ mốc 60; đổi "Không đề xuất" thành "Điểm dưới ngưỡng 60", mỗi nơi có một dòng lý do.
+  - Mốc 60 do nhóm tự đặt để rút gọn danh sách, chưa được kiểm định; giao diện ghi rõ điều này.
+  - Số nơi đạt mốc: 55 điểm có 11 nơi, 60 điểm có 5 nơi, 65 điểm có 3 nơi. Không hạ mốc để Cầu Giấy lọt vào danh sách.
+- [x] Chỉ tiêu nhu cầu trực tiếp: ẩn thanh trọng số khi không địa bàn nào có số liệu, kèm dòng giải thích. Tỷ trọng thật là 40/33/27% và hiện trên màn hình.
+- [x] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận". Cả 55 nơi chưa đủ dữ liệu là do OSM chưa ghi quán cà phê nào.
+- [ ] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
 - [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. Khác `PLAN.md` (±10 điểm phần trăm, top 10) nên cần sửa kế hoạch theo mã.
 - [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 
@@ -332,9 +335,10 @@ Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xu�
 
 **Cả hai phép thử, mô hình đều thua mốc so sánh.** Đây là câu dễ bị hỏi nhất khi bảo vệ.
 
-- [ ] Viết phần giải thích: chuỗi thường mở ở nơi đông và cạnh tranh cao, còn mô hình trừ điểm cạnh tranh; mẫu ở Cầu Giấy chỉ có 10 điểm; vị trí chuỗi không phải là doanh thu. Nêu đây là cách hiểu của nhóm, chưa được chứng minh.
-- [ ] Không gọi điểm là "dự báo" ở giao diện, slide hay báo cáo; dùng "sàng lọc sơ bộ".
-- [ ] Nếu còn thời gian: thử bỏ trọng số cạnh tranh và ghi lại kết quả. Không chỉnh trọng số cho tới khi đẹp rồi báo như kết quả độc lập.
+- [x] Viết phần giải thích: [customer-study.md](customer-study.md#vì-sao-mô-hình-thua-cách-xếp-theo-dân-số), và mục "Vì sao mô hình thua cách xếp theo dân số?" trong Studio.
+- [x] Thử bỏ phần trừ điểm cạnh tranh: 145 lên 176/251, gần bằng mật độ dân số (177). Phần thua gần như chỉ do điểm trừ này. Giữ nguyên trọng số.
+- [x] Rà giao diện và tài liệu: không chỗ nào gọi điểm là "dự báo". Tab Xếp hạng ghi "sàng lọc sơ bộ".
+- [ ] Đưa bảng và phần giải thích vào báo cáo, slide; cũng không dùng chữ "dự báo" ở đó.
 
 ### 7.3 Xác minh thực địa
 
@@ -422,7 +426,7 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 | --- | --- |
 | Hệ thống này là thương mại điện tử ở chỗ nào? | Luồng gói dịch vụ, thanh toán (mục 3) |
 | Ai trả tiền, vì sao không dùng Google Maps? | [business-model.md](business-model.md), cộng giá gói và bảng so sánh còn thiếu (3.5) |
-| Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Phần giải thích ở 7.2 và độ ổn định ở 7.1 |
+| Mô hình thua cả cách xếp theo dân số, vậy dùng để làm gì? | Bỏ điểm trừ cạnh tranh thì mô hình ngang cách xếp theo dân số (7.2). Nhóm giữ điểm trừ vì người mới mở quán cần tránh nơi đã nhiều quán. Thêm độ ổn định ở 7.1 |
 | Khách hàng cần gì, sao không khảo sát? | Bảng nhu cầu – mong muốn có nguồn (mục 4), kèm giới hạn của nguồn thứ cấp |
 | Dữ liệu lấy ở đâu, có được phép dùng không? | Bảng nguồn và giấy phép (7.5) |
 | WeMap dùng vào những việc gì? | Bản đồ nền, tìm địa chỉ, chỉ đường ô tô; nêu rõ phần nào dùng OSM |

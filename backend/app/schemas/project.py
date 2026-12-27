@@ -18,6 +18,10 @@ Lat = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 Weight = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
 
 
+# Các mục của bước Xác minh, trùng "id" trong services/site_checks.py
+CheckId = Literal["competition", "customers", "residents", "access", "premises", "permits"]
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -44,6 +48,7 @@ class MapPlan(Strict):
     zone_mode: Literal["walk", "motorbike"] = "walk"
     zone_direction: Literal["inbound", "outbound"] = "inbound"
     route_mode: Literal["car", "walk", "motorbike"] = "walk"
+    checks: dict[CheckId, Literal["ok", "issue"]] = Field(default_factory=dict)  # mục đã kiểm tra tại điểm A
 
 
 class SitesPlan(Strict):

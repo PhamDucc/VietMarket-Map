@@ -26,6 +26,7 @@ MAP = {
     "zone_mode": "motorbike",
     "zone_direction": "outbound",
     "route_mode": "car",
+    "checks": {"competition": "issue", "access": "ok"},
 }
 SITES = {
     "kind": "sites",

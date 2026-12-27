@@ -18,6 +18,9 @@ from reportlab.pdfgen.canvas import Canvas
 from app.services.order_validation import order_validation
 from app.services.studio import Comparison, Input, Study, compare, dashboard
 
+# Font đi kèm mã nguồn (giấy phép: DejaVuSans-LICENSE.txt), không phụ thuộc máy chủ có cài hay không
+FONT = Path(__file__).resolve().parents[1] / "assets" / "DejaVuSans.ttf"
+
 
 class Report(Input):
     study: Study
@@ -188,15 +191,8 @@ def workbook(tabs: dict[str, Table]) -> bytes:
 
 @lru_cache
 def font() -> str:
-    for path in (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-    ):
-        if Path(path).is_file():
-            pdfmetrics.registerFont(TTFont("VietMarket", path))
-            return "VietMarket"
-    raise HTTPException(503, "Cần cài font DejaVu Sans để xuất PDF.")
+    pdfmetrics.registerFont(TTFont("VietMarket", str(FONT)))
+    return "VietMarket"
 
 
 def pdf(tabs: dict[str, Table]) -> bytes:

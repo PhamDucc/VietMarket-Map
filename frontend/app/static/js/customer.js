@@ -84,7 +84,17 @@ window.customerResearch = (() => {
       test.append(node("p","Tách "+v.sample+" bản ghi có tên khớp bốn chuỗi trước khi xếp hạng. So nhóm "+v.top+" địa bàn dẫn đầu trong "+v.eligible+" địa bàn đủ dữ liệu."),
         bar("Theo mô hình",v.hits,v.sample),bar("Theo mật độ dân số",v.density_hits,v.sample),
         node("p","Tỷ lệ điểm chuỗi trong nhóm đầu là "+format(v.share)+"%. Xếp theo mật độ dân số đạt "+format(100*v.density_hits/v.sample)+"%."),
+        node("p","Nhóm này chiếm "+format(v.area_pct)+"% diện tích và "+format(v.population_pct)+"% dân số của các địa bàn được xếp."),
         node("p","Kiểm tra vị trí hiện hữu, không đo doanh thu. Các điểm có thể trùng, mức độ ghi nhận khác nhau giữa trung tâm và ngoại thành.","cr-note"));
+      if(v.variants?.length){
+        const why=node("details");
+        why.append(node("summary","Vì sao mô hình thua cách xếp theo dân số?"),
+          node("p","Tính lại với từng phần của điểm, cùng "+v.eligible+" địa bàn và cùng lấy "+v.top+" nơi đầu. Số bản ghi chuỗi trong nhóm đầu:"),
+          bar("Theo mô hình",v.hits,v.sample));
+        v.variants.forEach(x=>why.append(bar(x.name,x.hits,v.sample)));
+        why.append(node("p","Mô hình trừ điểm nơi đã nhiều quán, còn chuỗi lại hay nằm ở những nơi đó. Trọng số vẫn giữ nguyên: mục đích là tìm nơi nên khảo sát, không phải đoán chỗ chuỗi đã mở.","cr-note"));
+        test.append(why);
+      }
       const details=node("details");
       details.append(node("summary","Xem "+v.eligible+" địa bàn theo hạng thử nghiệm"));
       const list=node("div",null,"cr-scroll");
