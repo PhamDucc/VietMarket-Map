@@ -21,6 +21,7 @@
   const NO_DATA = "#D5D6D2";
   const ZONE_COLORS = { 5: "#1f4f86", 10: "#5b8dc4", 15: "#98b7dc" };
   const ROUTE_COLOR = "#b5482f";
+  const GRID_BREAKS = [50, 60, 70, 80];  // ngưỡng cố định: lọc ô không làm đổi màu các ô còn lại
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -48,6 +49,8 @@
     zones: EMPTY,
     route: EMPTY,
     geocoder: null,       // điều khiển WeGeocoder của WeMap SDK
+    grid: null,           // lưới 250 m đang bật: { cells, total, picked }
+    gridRun: 0,           // bỏ kết quả lưới về muộn sau khi đã đổi bộ lọc
     routeRun: 0,          // bỏ kết quả chỉ đường về muộn sau khi điểm đã đổi
   };
 
@@ -133,23 +136,28 @@
   function renderLegend() {
     const el = $("#legend");
     if (!el) return;
-    if (!state.areas || state.areas.features.length === 0) { el.hidden = true; return; }
-    const ind = indicatorDef();
-    const colors = classColors(state.breaks.length);
-    const b = state.breaks;
+    if (!state.grid && (!state.areas || state.areas.features.length === 0)) { el.hidden = true; return; }
+    const ind = state.grid ? { label: "Điểm ô 250 m, Cầu Giấy", unit: "thang 0–100", digits: 0,
+      note: "Sàng lọc sơ bộ: 60% điểm hút khách trong 400 m, 40% ít quán trong ô." } : indicatorDef();
+    const b = state.grid ? GRID_BREAKS : state.breaks;
+    const base = state.grid ? null : state.base;
+    const colors = classColors(b.length);
     // Tăng số chữ số thập phân tới khi các ngưỡng không còn in ra trùng nhau (0,02 không thành "0")
     let digits = Number(ind.digits || 0), marks;
-    const ticks = state.base === null ? b : [state.base, ...b];
+    // Dân số cấp tỉnh: số bảy chữ số không đủ chỗ dưới thang màu, đổi sang triệu
+    const million = Math.max(...b) >= 1e6;
+    const ticks = (base === null ? b : [base, ...b]).map((t) => million ? t / 1e6 : t);
+    if (million) digits = 1;
     do {
       const nf = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits });
       marks = ticks.map((t) => nf.format(t));
     } while (new Set(marks).size < marks.length && digits++ < 3);
-    if (state.base === null) marks.unshift("thấp hơn");
+    if (base === null) marks.unshift("0");
     el.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = ind.label + " ";
     const unit = document.createElement("small");
-    unit.textContent = "(" + ind.unit + ")";
+    unit.textContent = "(" + (million ? "triệu " : "") + ind.unit + ")";
     // Thang màu liền nhau, số ghi ngay tại ranh giới giữa hai lớp
     const scale = document.createElement("div");
     scale.className = "legend-scale";
@@ -157,7 +165,7 @@
       const cell = document.createElement("span");
       cell.style.background = c;
       const hi = marks[i + 1];
-      cell.title = i === 0 ? (hi ? "Dưới " + hi : "Mọi địa bàn")
+      cell.title = i === 0 ? (hi ? "Dưới " + hi : "Mọi giá trị")
         : hi ? marks[i] + " đến dưới " + hi : "Từ " + marks[i] + " trở lên";
       const mark = document.createElement("b");
       mark.textContent = marks[i];
@@ -174,7 +182,11 @@
       d.append(i, text);
       rows.append(d);
     };
-    if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)");
+    if (state.grid) {
+      const missing = state.grid.cells.filter((c) => c.score === null).length;
+      if (missing) row(NO_DATA, "Không đủ dữ liệu để chấm (" + fmt(missing) + " ô)");
+      if (state.grid.cells.some(isWeak)) row("", "Ô ít tín hiệu, kém tin cậy", "weak");
+    } else if (state.missing > 0) row(NO_DATA, "Chưa có dữ liệu (" + fmt(state.missing) + " địa bàn)");
     if (state.zones.features.length)
       Object.entries(ZONE_COLORS).forEach(([m, c]) => row(c, "Vùng phục vụ " + m + " phút"));
     if (state.route.features.length) row(ROUTE_COLOR, "Tuyến từ B tới A", "line");
@@ -223,6 +235,17 @@
         layout: { "line-join": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 6 } });
       map.addLayer({ id: "areas-selected", type: "line", source: "areas", filter: none,
         layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 2.5 } });
+    }
+    if (!map.getSource("grid")) {
+      map.addSource("grid", { type: "geojson", data: EMPTY });
+      map.addLayer({ id: "grid-fill", type: "fill", source: "grid",
+        paint: { "fill-color": gridExpression(), "fill-opacity": 0.7 } }, under);
+      map.addLayer({ id: "grid-line", type: "line", source: "grid", filter: ["!", ["get", "weak"]],
+        paint: { "line-color": "#5B6962", "line-width": 0.8 } }, under);
+      map.addLayer({ id: "grid-weak", type: "line", source: "grid", filter: ["get", "weak"],
+        paint: { "line-color": "#5B6962", "line-width": 1.2, "line-dasharray": [3, 2] } }, under);
+      map.addLayer({ id: "grid-selected", type: "line", source: "grid", filter: ["==", ["get", "id"], ""],
+        layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 3 } });
     }
     if (!map.getSource("pois")) {
       map.addSource("pois", { type: "geojson", data: EMPTY });
@@ -275,9 +298,12 @@
     updatePaint();
   }
 
+  const siteOpacity = () => state.zones.features.length ? Math.min(state.opacity, 0.25) : state.opacity;
+
   function updatePaint() {
     // Đang xem vùng phục vụ thì làm nhạt lớp chỉ số để hai thang màu không lẫn vào nhau
-    const opacity = state.zones.features.length ? Math.min(state.opacity, 0.25) : state.opacity;
+    // và ẩn hẳn khi bật lưới, vì hai lớp dùng chung một dải màu
+    const opacity = state.grid ? 0 : siteOpacity();
     if (state.local) state.local.highlight(state.selected, opacity);
     const map = state.map;
     if (!state.ready || !map.getLayer("areas-fill")) return;
@@ -287,6 +313,136 @@
       ["interpolate", ["linear"], ["zoom"], 11, opacity, 14, opacity * 0.4]);
     for (const id of ["areas-selected-casing", "areas-selected"])
       map.setFilter(id, ["==", ["get", "geo_code"], state.selected || ""]);
+  }
+
+  // ---------- lưới 250 m phường Cầu Giấy: điểm và bộ lọc tính ở backend, ở đây chỉ vẽ ----------
+  const isWeak = (c) => c.confidence !== "Tham khảo";
+  const cellLabel = (c) => c.score === null ? "chưa chấm điểm · " + c.confidence
+    : "Điểm " + fmt(c.score, 1) + " · " + c.confidence;
+
+  function gridColour(score) {
+    return typeof score === "number"
+      ? classColors(GRID_BREAKS.length)[GRID_BREAKS.filter((t) => score >= t).length] : NO_DATA;
+  }
+
+  function gridExpression() {
+    const [first, ...rest] = classColors(GRID_BREAKS.length);
+    return ["case", ["==", ["typeof", ["get", "score"]], "number"],
+      ["step", ["get", "score"], first, ...GRID_BREAKS.flatMap((t, i) => [t, rest[i]])], NO_DATA];
+  }
+
+  function updateGrid(zoomTo) {
+    const fc = { type: "FeatureCollection", features: (state.grid?.cells || []).map((c) => ({
+      type: "Feature", geometry: c.geometry,
+      properties: { id: c.id, score: c.score, weak: isWeak(c), label: "Ô " + c.id + ": " + cellLabel(c) } })) };
+    const picked = state.grid?.picked || "";
+    state.local?.grid(fc, gridColour, siteOpacity(), picked, zoomTo);
+    if (!state.ready) return;
+    state.map.getSource("grid")?.setData(fc);
+    const opacity = siteOpacity();
+    state.map.setPaintProperty("grid-fill", "fill-opacity",
+      ["interpolate", ["linear"], ["zoom"], 14, opacity, 17, opacity * 0.4]);
+    state.map.setFilter("grid-selected", ["==", ["get", "id"], picked]);
+    const b = zoomTo && bboxOf(fc);
+    if (b) state.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40 });
+  }
+
+  function cellCard(c) {
+    const box = document.createElement("div");
+    box.className = "cell-card";
+    const add = (tag, text) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      box.append(el);
+      return el;
+    };
+    add("strong", "Ô " + c.id);
+    add("p", cellLabel(c));
+    add("p", fmt(c.near) + " điểm hút khách trong 400 m, " + fmt(c.other) + " quán cà phê trong ô (không tính "
+      + "chuỗi tách riêng để kiểm chứng). Trường gần nhất: " + (c.school === null ? "chưa có dữ liệu" : fmt(c.school) + " m") + ".");
+    if (c.nearest.length) {
+      const list = add("ul", "");
+      for (const a of c.nearest) {
+        const li = document.createElement("li");
+        const kind = CATS.find((k) => k.id === a.category)?.label || a.category;
+        li.textContent = (a.name === a.category ? kind + " chưa có tên" : a.name) + ", " + fmt(a.distance) + " m";
+        list.append(li);
+      }
+    }
+    const use = add("button", "Đặt cửa hàng (A) ở ô này");
+    use.type = "button";
+    use.className = "btn small";
+    use.addEventListener("click", () => {
+      setPicking(null);
+      $("#tab-site").checked = true;
+      setPoint("a", [c.x, c.y]);
+      closeCell();
+    });
+    return box;
+  }
+
+  function unpickCell() {
+    if (!state.grid?.picked) return;
+    state.grid.picked = "";
+    updateGrid();
+  }
+
+  /** Đóng thẻ và bỏ viền ô đang chọn. */
+  function closeCell() {
+    state.cellPopup?.remove();
+    state.local?.card(null);
+    unpickCell();
+  }
+
+  function pickCell(id) {
+    const c = state.grid?.cells.find((x) => x.id === id);
+    if (!c) return;
+    closeCell();
+    state.grid.picked = id;
+    updateGrid();
+    if (state.local) state.local.card(cellCard(c));
+    else state.cellPopup.setLngLat([c.x, c.y]).setDOMContent(cellCard(c)).addTo(state.map);
+  }
+
+  async function loadGrid(zoomTo) {
+    const run = ++state.gridRun;
+    const status = $("#grid-status"), check = $("#grid-check"), cafes = $("#grid-cafes");
+    if (!$("#grid-enabled").checked) {
+      closeCell();
+      state.grid = null;
+      check.hidden = true;
+      status.textContent = "Lớp đang tắt.";
+    } else {
+      if (!cafes.reportValidity()) return;
+      status.textContent = "Đang tải lưới…";
+      try {
+        const q = new URLSearchParams({ school_m: $("#grid-school").value });
+        if (cafes.value !== "") q.set("max_cafes", cafes.value);
+        const { cells, total, holdout: h } = await getJSON("/coffee/grid?" + q);
+        if (run !== state.gridRun) return;
+        closeCell();
+        state.grid = { cells, total, picked: "" };
+        status.textContent = cells.length ? fmt(cells.length) + "/" + fmt(total) + " ô phù hợp. Bấm một ô để xem chi tiết."
+          : "Không có ô phù hợp. Hãy nới điều kiện.";
+        check.textContent = "Kiểm chứng: nhóm " + fmt(h.top) + " ô điểm cao nhất chứa " + fmt(h.hits) + "/" + fmt(h.sample)
+          + " điểm chuỗi đã tách riêng, trên " + fmt(h.area_pct, 1) + "% diện tích. "
+          + (h.hit_pct <= h.area_pct ? "Điểm ô chưa chỉ ra được nơi các chuỗi chọn mở, chỉ nên dùng để chọn chỗ đi khảo sát."
+            : "Mẫu nhỏ, chưa chứng minh khả năng sinh lời.");
+        check.hidden = !h.sample;
+      } catch (err) {
+        if (run !== state.gridRun) return;
+        closeCell();
+        state.grid = null;
+        check.hidden = true;
+        status.textContent = err.message.startsWith("503") ? "Máy chủ chưa có dữ liệu lưới Cầu Giấy."
+          : "Không tải được lưới. Tắt rồi bật lại lớp để thử lại.";
+      }
+    }
+    if (zoomTo && state.grid) state.fitted = true;  // địa giới tải xong sau thì không kéo khung nhìn đi chỗ khác
+    renderLegend();
+    updatePaint();
+    syncGeocoder();
+    updateGrid(zoomTo);
   }
 
   function updatePois() {
@@ -324,6 +480,7 @@
   // ---------- chọn địa bàn: tô viền, bay tới, nạp hồ sơ bằng HTMX ----------
   function selectArea(code, opts) {
     opts = opts || {};
+    closeCell();
     state.selected = code;
     updatePaint();
     const sel = $("#selected-code");
@@ -349,15 +506,16 @@
   // ---------- phân tích vị trí: gợi ý địa điểm, vùng phục vụ, chỉ đường ----------
   const busy = () => state.drawing || Boolean(state.picking);
 
-  /** WeGeocoder tra ngược địa chỉ ở mỗi cú bấm: ẩn nó khi đang chấm điểm để khỏi che bản đồ và tốn lượt gọi. */
+  /** WeGeocoder tra ngược địa chỉ ở mỗi cú bấm: ẩn nó khi đang chấm điểm hoặc bật lưới 250 m
+      để khỏi che thẻ của ô, che bản đồ và tốn lượt gọi. */
   function syncGeocoder() {
     if (!state.geocoder) return;
-    if (busy()) {
+    if (busy() || state.grid) {
       state.geocoder.clear();
       state.geocoder.hide();
     } else {
       // Chờ cú bấm hiện tại đi hết các hàm xử lý rồi mới hiện lại
-      setTimeout(() => { if (!busy()) state.geocoder.show(); }, 0);
+      setTimeout(() => { if (!busy() && !state.grid) state.geocoder.show(); }, 0);
     }
   }
 
@@ -379,6 +537,7 @@
   function updateSiteLayers() {
     renderLegend();
     updatePaint();
+    if (state.grid) updateGrid();
     state.local?.sites(state.zones, state.route, ZONE_COLORS,
       state.markers.sites.map((s) => s.at), state.points);
     if (!state.ready) return;
@@ -714,7 +873,7 @@
 
   function initMap() {
     if ($("#local-map")) {
-      state.local = window.localCompanyMap(selectArea);
+      state.local = window.localCompanyMap(selectArea, pickCell);
       return;
     }
     if (!$("#map")) return;
@@ -823,23 +982,27 @@
       }
       state.ready = true;
       refreshRoads();
-      updateAreas(); updatePois(); updateDraw();
+      updateAreas(); updateGrid(); updatePois(); updateDraw();
       fitToData();
     });
 
     const companyHit = window.installCompanyLayers(map, gl, busy, () => state.ready);
     // Bước 5: tương tác với feature.
     const popup = new gl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+    state.cellPopup = new gl.Popup({ closeButton: true, closeOnClick: false, maxWidth: "280px" });
+    state.cellPopup.on("close", unpickCell);
+    const cellAt = (point) => state.grid && map.getLayer("grid-fill")
+      ? map.queryRenderedFeatures(point, { layers: ["grid-fill"] })[0]?.properties : null;
     map.on("mousemove", "areas-fill", (e) => {
       if (busy()) return;
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
-      const p = e.features?.[0]?.properties || {};
+      const p = e.features?.[0]?.properties || {}, cell = cellAt(e.point);
       const ind = indicatorDef();
       const div = document.createElement("div"), name = document.createElement("strong");
       div.className = "map-tip";
-      name.textContent = p.name || "";
-      div.append(name, typeof p.v === "number"
+      name.textContent = (cell ? cell.label.split(": ")[0] : p.name) || "";
+      div.append(name, cell ? cell.label.split(": ")[1] : typeof p.v === "number"
         ? ind.label + ": " + fmt(p.v, Number(ind.digits || 0)) + " " + ind.unit : ind.label + ": chưa có dữ liệu");
       popup.setLngLat(e.lngLat).setDOMContent(div).addTo(map);
     });
@@ -849,6 +1012,8 @@
     });
     map.on("click", "areas-fill", (e) => {
       if (busy() || companyHit(e.point)) return;
+      const cell = cellAt(e.point);
+      if (cell) { popup.remove(); pickCell(cell.id); return; }
       const f = e.features && e.features[0];
       if (f) selectArea(f.properties.geo_code);
     });
@@ -870,13 +1035,17 @@
     $$('input[name="indicator"]').forEach((el) =>
       el.addEventListener("change", () => { state.indicator = el.value; updateAreas(); }));
     const op = $("#opacity");
-    if (op) op.addEventListener("input", () => { state.opacity = Number(op.value); updatePaint(); });
+    if (op) op.addEventListener("input", () => { state.opacity = Number(op.value); updatePaint(); updateGrid(); });
     $$('input[name="cat"]').forEach((el) =>
       el.addEventListener("change", () => {
         state.visibleCats = $$('input[name="cat"]:checked').map((x) => x.value);
         updatePois();
         loadPois();
       }));
+
+    $("#grid-enabled").addEventListener("change", () => loadGrid(true));
+    $("#grid-form").addEventListener("change", () => { if ($("#grid-enabled").checked) loadGrid(); });
+    $("#grid-form").addEventListener("submit", (e) => e.preventDefault());
 
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
     if (start) start.addEventListener("click", () => { clearDraw(); setPicking(null); state.drawing = true; renderDrawButtons(); });

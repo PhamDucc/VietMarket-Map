@@ -28,3 +28,5 @@ Loại ô nhỏ hơn 15.625 m² hoặc thiếu điểm hút khách. Trọng số
 ## Vận hành
 
 Chạy từ backend với bộ nguồn đầy đủ. Dùng python -m pipelines.outlet_index rồi python -m pipelines.coffee_sync. Kiểm tra bằng python -m tests.accept_coffee. Tệp coffee.json tách riêng để dùng offline. Backend kiểm tra thay đổi mỗi 120 giây khi tác vụ đồng bộ bật và có đủ nguồn trong pipelines/coffee_sync.py. Chỉ có ZIP thì dùng bản chụp. Sau khi đổi thuật toán cần chạy lại lệnh dựng. Dữ liệu thô và cấu hình nằm ngoài Git.
+
+Máy chỉ có dữ liệu OSM và các tệp trong exports/hanoi thì chạy python -m pipelines.coffee_grid. Lệnh này ghi processed/coffee_grid.json, đủ cho lưới Cầu Giấy trên bản đồ và trong Studio, cùng cách tính với coffee_sync. Có coffee.json thì API dùng coffee.json. PDF và phần còn lại của chuyên đề vẫn cần gói đầy đủ.

@@ -21,8 +21,11 @@ def run(client: TestClient) -> dict[str, Any]:
     for level, expected in [("quoc_gia", 1), ("tinh", 34), ("xa_phuong", 126)]:
         shapes = call("regions", level=level)["features"]
         assert len(shapes) == expected and all(f["geometry"] for f in shapes), level
-    population = call("regions/01/profile")["population"]
-    assert population and sum(f["properties"]["population"] for f in shapes) == population
+    city = call("regions/01/profile")
+    wards = sum(f["properties"]["population"] for f in shapes)
+    # Số cấp tỉnh của Cục Thống kê và tổng xã/phường theo đề án 2025 là hai nguồn khác nhau, lệch dưới 1%.
+    allowed = 0.01 * wards if city["pop_source"] == "nso_province_2025" else 0
+    assert city["population"] and abs(wards - city["population"]) <= allowed
     assert call("roads", ward="00166", limit=1)["features"]
     assert call("pois", ward="00166", limit=1)["features"]
     data = call("data/quality")
@@ -63,7 +66,7 @@ def run(client: TestClient) -> dict[str, Any]:
     assert not top["flags"] and round(sum(f["points"] for f in top["evidence"]["factors"]), 4) == top["score"]
     assert len(call("scoring/rank", {"weights": {}})["results"]) == 126
     return {
-        "population": population,
+        "population": city["population"],
         "layers": loaded,
         "companies": data["summary"],
         "communes_with_examples": examples["with_examples"],

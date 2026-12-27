@@ -127,19 +127,32 @@ class Geography:
         return len(polys) == 1 and self.districts.get(w) == {d} and bool(polys[0].contains(sh.Point(*p.xy)))
 
 
+# Điểm chính hãng không có điểm tin cậy của nguồn nên không dùng để suy ra vị trí công ty.
+MATCHED = "layer=? AND verified=0 AND lon IS NOT NULL AND lat IS NOT NULL AND id NOT LIKE 'ATP-%'"
+
+
 def pins(db: sqlite3.Connection, layer: str) -> list[Pin]:
     return [
         Pin(i, layer, n, a, w, (x, y), s, src, lic, b, t)
         for i, n, a, w, x, y, s, src, lic, b, t in db.execute(
-            """SELECT id,name,address,ward,lon,lat,score,source,license,batch,observed
-                FROM records WHERE layer=? AND verified=0 AND lon IS NOT NULL AND lat IS NOT NULL ORDER BY id""",
+            f"""SELECT id,name,address,ward,lon,lat,score,source,license,batch,observed
+                FROM records WHERE {MATCHED} ORDER BY id""",
             (layer,),
         )
     ]
 
 
+def published(db: sqlite3.Connection, layer: str) -> int:
+    """Số điểm của một lớp ghi trong stats lúc dựng tệp; lệch với số đọc được nghĩa là tệp bị thiếu."""
+    layers = json.loads(db.execute("SELECT payload FROM stats").fetchone()[0])["layers"]
+    skipped = db.execute(
+        "SELECT count(*) FROM records WHERE layer=? AND id LIKE 'ATP-%'", (layer,)
+    ).fetchone()[0]
+    return sum(r["points"] for r in layers if r["key"] == layer) - skipped
+
+
 def businesses(db: sqlite3.Connection) -> list[Pin]:
     data = pins(db, "business")
-    if len(data) != 13249:
+    if not data or len(data) != published(db, "business"):
         raise ValueError("Missing business batch")
     return data

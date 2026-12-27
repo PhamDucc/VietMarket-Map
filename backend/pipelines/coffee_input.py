@@ -10,9 +10,9 @@ from pipelines.outlet_dedup import clean
 Row = dict[str, Any]
 
 
-def collect(root: Path, db: sqlite3.Connection):
-    geo = Geography(root / "raw", {})
-    anchors = []
+def osm_points(root: Path, geo: Geography) -> tuple[list[Row], list[Row]]:
+    """Quán cà phê và điểm hút khách trong 126 xã/phường, chỉ từ lớp điểm OSM."""
+    anchors: list[Row] = []
     points: list[Row] = []
     with gzip.open(root / "raw/hanoi_pois.jsonl.gz", "rt", encoding="utf8") as fd:
         for rid, name, category, x, y in map(json.loads, fd):
@@ -25,6 +25,12 @@ def collect(root: Path, db: sqlite3.Connection):
                 points.append(dict(id=rid, name=name or "", ward=ward, x=x, y=y, source="osm"))
             else:
                 anchors.append(dict(name=name or category, category=category, x=x, y=y))
+    return points, anchors
+
+
+def collect(root: Path, db: sqlite3.Connection):
+    geo = Geography(root / "raw", {})
+    points, anchors = osm_points(root, geo)
     for rid, name, ward, x, y in db.execute(
         "select id,name,ward,lon,lat from records where layer='food' and subtype in ('coffee_shop','cafe') order by id"
     ):

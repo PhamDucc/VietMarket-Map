@@ -220,7 +220,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Dân số cấp tỉnh (Cục Thống kê) vào `indicator_value`.
 - [ ] WorldPop ~100 m cho phường, `observation_status = 'modeled'`, nhãn "ước tính".
 - [ ] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A).
-- [ ] Thực địa (Đăng): ghi `verify_status` từng quán; đếm `[x]/[y]` và số tuyến phố.
+- [ ] Thực địa: nhóm không đi được. Đã thay bằng đối chiếu trực tuyến ([docs/doi-chieu-truc-tuyen.md](docs/doi-chieu-truc-tuyen.md)); báo cáo không ghi "đã xác minh thực địa".
 - [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`.
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
@@ -262,8 +262,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Kết quả luôn ghi năm, cấp dữ liệu, nguồn; không có kết quả thì báo rõ.
 
 ### 4.4 Giao diện ba cột và so sánh (Đức) ⭐
-- [ ] Lớp lưới tô theo S; chú giải thang 0–100 + công thức đang dùng.
-- [ ] Ô tin cậy thấp: viền nét đứt + nhãn "Cần khảo sát thêm".
+- [x] Lớp lưới tô theo điểm ô; chú giải thang 0–100 + công thức đang dùng (60% hút khách, 40% ít cạnh tranh, khác công thức S ở mục 4.2).
+- [x] Ô tin cậy thấp: viền nét đứt; nhãn thực tế là "Ít tín hiệu", "Thiếu điểm hút khách", "Thiếu diện tích".
 - [ ] Partial hồ sơ ô: S, đóng góp Q/A/C, tin cậy, số quán/trường/văn phòng gần.
 - [ ] Thanh trượt trọng số (form HTMX `hx-trigger="change"`) → partial xếp hạng + `map.js` tô lại lưới.
 - [ ] Partial so sánh tối đa 5 ô, cập nhật ngay khi kéo trọng số.

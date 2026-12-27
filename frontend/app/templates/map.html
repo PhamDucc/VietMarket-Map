@@ -46,6 +46,25 @@
       <input id="opacity" type="range" min="0.2" max="1" step="0.05" value="0.7">
     </details>
 
+    <details class="group" id="grid-panel">
+      <summary>Lưới 250 m, phường Cầu Giấy</summary>
+      <label class="check"><input id="grid-enabled" type="checkbox" autocomplete="off"><span>Hiện điểm từng ô</span></label>
+      <form id="grid-form">
+        <label class="field" for="grid-cafes">Số quán cà phê tối đa trong ô</label>
+        <input id="grid-cafes" class="input" type="number" min="0" max="1000" placeholder="Không giới hạn">
+        <label class="field" for="grid-school">Trường học gần nhất</label>
+        <select id="grid-school" class="input">
+          <option value="0">Không giới hạn</option>
+          <option value="200">Trong 200 m</option>
+          <option value="400">Trong 400 m</option>
+          <option value="800">Trong 800 m</option>
+        </select>
+      </form>
+      <p class="hint" id="grid-status" role="status">Bật lớp để tô màu từng ô 250 m. Màu theo xã, phường tạm ẩn.</p>
+      <p class="hint" id="grid-check" hidden></p>
+      <a class="btn small" href="/studio#demand">Lưu ô và tải PDF trong Phân tích</a>
+    </details>
+
     <details class="group" id="market-panel">
       <summary>Thị trường mở rộng</summary>
       <label class="check"><input id="market-enabled" type="checkbox"><span>Hiện điểm và cụm</span><i class="market-key"></i></label>
@@ -179,6 +198,7 @@
         </div>
         <svg role="img" aria-label="Địa giới và các điểm doanh nghiệp theo lớp đang bật">
           <g id="local-areas" fill-rule="evenodd"></g>
+          <g id="local-grid"></g>
           <g id="local-sites" fill="none"></g>
           <g id="local-roads" fill="none"></g>
           <g id="local-pois"></g>

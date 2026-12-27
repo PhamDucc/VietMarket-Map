@@ -2,6 +2,21 @@
 
 Bản Hà Nội sử dụng các nguồn, kỳ và giới hạn nêu trong [báo cáo thứ cấp](research-hanoi.md) và [bộ dữ liệu](person-two.md). Các phương án khảo sát và nguồn bên dưới là tài liệu tham khảo.
 
+## Nguồn đang dùng, cập nhật 27/12/2026
+
+| Nguồn | Cấp nhỏ nhất | Kỳ | Giấy phép | Số bản ghi | Hạn chế |
+|---|---|---|---|---:|---|
+| OpenStreetMap qua Geofabrik | điểm, đường | 18/12/2026 | ODbL 1.0 | 14.729 điểm; 208.148 đường | Thiếu quán chưa được nhập |
+| Overture Maps, bản 2026-12-16 | điểm | cập nhật nguồn 12/2026 | CDLA-Permissive-2.0, CC0, Apache-2.0 | 95.545 điểm sau lọc | Phần lớn từ trang Facebook của cơ sở; chưa xác minh, có thể đã đóng cửa |
+| AllThePlaces, bản 2026-12-12 | điểm | 12/2026 | CC0-1.0 | 703 điểm mới, 1.322 điểm trùng Overture | Circle K, WinMart, Techcombank, Bưu điện, Trung Nguyên, Pizza Hut; lấy từ website chính hãng |
+| Đề án sắp xếp Hà Nội 2025 | xã/phường | 2025 | Tham chiếu | 126 | Không phải số thống kê |
+| Cục Thống kê, dân số trung bình | tỉnh | 2025 | Số liệu công bố | 34 tỉnh và cả nước | Tệp xuất không ghi sơ bộ hay chính thức; không chia xuống phường |
+| Vietnamese Provinces Database 5.2.0 | xã/phường | VN-2025 | MIT | 161 địa bàn | Ranh giới đã đơn giản hóa |
+
+Cách nạp Overture và dân số tỉnh: [market-expansion.md](market-expansion.md).
+
+## Lần nạp cũ ngày 12/12/2026
+
 Số liệu dưới đây lấy từ lần nạp ngày **12/12/2026**, khung bản đồ `BBOX=20.93,105.72,21.06,105.88` (khu vực Cầu Giấy, Thanh Xuân, Từ Liêm, Hà Đông, Hoàng Mai, Ba Đình, Hoàn Kiếm, Đống Đa, Hai Bà Trưng cũ). Ô ghi "chưa làm" nghĩa là chưa kiểm tra.
 
 | Nguồn | Cấp địa lý nhỏ nhất | Kỳ dữ liệu | Giấy phép | Số bản ghi nạp được | Hạn chế đã thấy | Tự động hóa |
@@ -31,7 +46,9 @@ Số "công bố" là quy mô dân số ghi khi thành lập phường mới the
 
 ## Xác minh mẫu điểm bán (bằng chứng cho nhận định "dữ liệu mở có thể thiếu")
 
-Chưa làm. Cách làm: chọn ngẫu nhiên 30 quán cà phê trong dữ liệu, kiểm tra trên bản đồ hoặc đi thực địa, ghi lại trạng thái còn hoạt động / đã đóng / sai vị trí. Quán đã kiểm tra thì đánh dấu `verified = true` trong bảng `pois`.
+Không đi thực địa; thay bằng [đối chiếu trực tuyến](doi-chieu-truc-tuyen.md): 464/1.277 quán OSM có tên được nguồn khác ghi cùng tên trong 80 m. Không gọi kết quả này là đã xác minh.
+
+Nếu sau này đi được: phiếu 30 quán chọn ngẫu nhiên (15 OpenStreetMap, 15 Overture) và lệnh nạp đã có: xem [thuc-dia.md](thuc-dia.md). Khi nạp, quán OSM còn mở và đúng chỗ được đánh dấu `verified = true` trong bảng `pois`.
 
 ## Ghi nguồn
 

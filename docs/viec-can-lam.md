@@ -32,7 +32,7 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 | Đường phố, ngõ ngách | 208.148 đường, có bộ lọc ngõ |
 | PoI | 14.729 điểm OSM, 9 nhóm |
 | Dân số theo xã/phường | Đủ 126/126, số tham chiếu năm 2025 |
-| Công ty | 19.468 hồ sơ trong danh bạ; 8.634 hồ sơ có mốc trên bản đồ, trong đó chỉ 51 hồ sơ đã duyệt |
+| Công ty | 19.468 hồ sơ trong danh bạ; 10.329 hồ sơ có mốc trên bản đồ, trong đó chỉ 51 hồ sơ đã duyệt |
 | WeMap SDK | Bản đồ nền, đổi kiểu nền, tìm địa chỉ, chỉ đường ô tô; thêm chế độ SDK chạy với nền nội bộ khi không có mạng |
 | Hỗ trợ quyết định | Xếp hạng kèm độ ổn định, so sánh, gợi ý địa điểm, vùng phục vụ 5/10/15 phút, lưới 250 m Cầu Giấy |
 | Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy |
@@ -275,7 +275,9 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục có ⭐ là bắt buộc nghiệm thu theo `PLAN.md`. Bỏ mục nào thì ghi lý do vào phần hạn chế của báo cáo.
 
 - [x] ⭐ **Tìm theo tiêu chí:** lưới Cầu Giấy lọc theo số quán tối đa và khoảng cách tới trường; danh sách phường lọc theo số quán. Không có kết quả thì báo rõ.
-- [ ] ⭐ **Lưới 250 m của Cầu Giấy:** đã có điểm số, tô màu, lọc và PDF trong Studio, nhưng vẽ bằng SVG. Còn thiếu lớp lưới **trên bản đồ WeMap**.
+- [x] ⭐ **Lưới 250 m của Cầu Giấy:** có trên bản đồ chính (lớp WeMap SDK và bản đồ nội bộ) và trong Studio: điểm số, tô màu, lọc, thẻ chi tiết từng ô, đặt cửa hàng A vào ô. Máy thiếu `coffee.json` thì chạy `docker compose exec backend python -m pipelines.coffee_grid`.
+- [x] Xem lại lớp lưới trên **nền WeMap trực tuyến** với token thật (27/12/2026): lưới, thẻ ô, đổi nền đều chạy; đã sửa lỗi thẻ tìm địa chỉ WeMap che thẻ ô.
+- [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
 - [ ] Đo khoảng cách đường thẳng giữa hai điểm trên bản đồ.
 - [ ] Bộ lọc theo ngành, nhóm khách, năm, nguồn: đã có ngành và nhóm khách trong Studio. Lớp nào chỉ có một năm thì ghi năm đó, không làm bộ lọc giả.
@@ -336,10 +338,10 @@ Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xu�
 
 ### 7.3 Xác minh thực địa
 
-- [ ] Phường Cầu Giấy đang có 0/356 điểm được xác minh. Kiểm tra trước 30–50 quán: còn mở không, đúng vị trí không, tầm giá.
+- [ ] Phường Cầu Giấy đang có 0/356 điểm được xác minh. Nhóm không đi thực địa: đã thay bằng [đối chiếu trực tuyến](doi-chieu-truc-tuyen.md) (20/49 quán OSM có tên ở Cầu Giấy có nguồn thứ hai).
 - [ ] Chụp ảnh mặt tiền, ghi ngày; tránh chụp rõ mặt người.
 - [ ] Tính tỷ lệ OSM đúng, sai, thiếu và ghi vào báo cáo.
-- [ ] Duyệt thêm địa chỉ công ty: tài liệu nhóm ghi 51 hồ sơ đã duyệt trên 8.634 hồ sơ có mốc.
+- [ ] Duyệt thêm địa chỉ công ty: đã duyệt 51 trên 10.329 hồ sơ có mốc.
 
 ### 7.4 Thử với người dùng
 
@@ -349,13 +351,13 @@ Với trọng số mặc định, 126 xã/phường nhận: 66 "Không đề xu�
 
 ### 7.5 Nguồn và giấy phép
 
-- [ ] Cập nhật `docs/data-sources.md`: vẫn là số liệu nạp ngày 12/12, chưa có các nguồn mới (Overture Maps, hai gói thị trường mở rộng, Q&Me, Foody). Ghi giấy phép và giới hạn từng lớp.
+- [ ] Bổ sung `docs/data-sources.md`: đã có OSM, Overture Maps, dân số tỉnh; còn thiếu hai gói thị trường của nhóm, Q&Me, Foody.
 - [ ] Phần lớn hồ sơ công ty thiếu ngành (17.312/19.007 lúc rà 25/12): đếm lại, bổ sung được bao nhiêu thì ghi rõ, còn lại hiện "chưa rõ".
 - [ ] Ghi công WeMap và OpenStreetMap ở mọi bản đồ, PDF, Excel.
 
 ## 8. P1: Chất lượng kỹ thuật
 
-- [ ] **Chia sẻ gói dữ liệu cho cả nhóm:** 5 tệp trong `data/processed/` ở mục 5.4 không có trên Git. Thiếu chúng thì các lớp mới trống và `compose.submit.yml` không khởi động được.
+- [ ] **Cả nhóm dùng chung gói `VietMarket-Hanoi-10329`** (không có trên Git), cách nạp ở [market-expansion.md](market-expansion.md#dùng-gói-vietmarket-hanoi-10329-của-nhóm). Không có gói thì dựng lại từ dữ liệu mở theo [market-expansion.md](market-expansion.md#dựng-từ-dữ-liệu-mở-khi-không-có-gói-của-nhóm); bản dựng lại không có giá thuê, giá bán.
 - [x] CI chạy xanh trên GitHub (commit `b2f0b06`).
 - [x] Sửa đường dẫn huy hiệu CI ở đầu README.
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
@@ -435,12 +437,11 @@ Trang giới thiệu ở bước 1 chưa làm; bước 4 cần khóa VNPay trong
 - [ ] Mã giảm giá hoặc dùng thử Pro có thời hạn.
 - [ ] Trang quản trị: người dùng, đơn hàng, doanh thu thử nghiệm.
 - [ ] Chia sẻ dự án bằng đường dẫn chỉ xem.
-- [ ] Lớp giá thuê mặt bằng, nếu tìm được nguồn hợp lệ.
 - [ ] Thêm ngành hàng có phân tích riêng, không chỉ đổi bộ lọc.
 
 ## 13. Thứ tự làm
 
-1. **Song song ngay:** chốt quyết định (mục 2), xin gói dữ liệu mới, đi thực địa, chốt giá gói, duyệt nội dung chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
+1. **Song song ngay:** chốt quyết định (mục 2), chốt giá gói, duyệt nội dung chính sách, liên hệ WeMap, đăng ký VNPay sandbox. Các việc này phụ thuộc người khác hoặc cần thời gian chờ.
 2. **Mã:** mục 6.1.
 3. **Triển khai sớm một bản thử lên Vercel** (mục 5.2), không đợi đến cuối.
 4. **Giải thích kết quả kiểm chứng, thử với người dùng,** rồi mục 6.2.

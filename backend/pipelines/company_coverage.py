@@ -18,7 +18,10 @@ from pipelines.load.common import DATA_DIR
 from pipelines.location_confidence import METHODS, Run, baseline, reconcile
 from pipelines.market_expansion import text
 
+# Nhật ký để trong bộ nhớ: SQLite không tạo được tệp -journal trên thư mục Docker gắn từ Windows.
+# Tệp luôn dựng ở chỗ tạm rồi mới thay vào nên không mất an toàn.
 SCHEMA = """
+PRAGMA journal_mode=MEMORY;
 CREATE TABLE records(
   layer TEXT NOT NULL, id TEXT NOT NULL, name TEXT, address TEXT, ward TEXT, ward_name TEXT,
   lon REAL,lat REAL,score REAL,method TEXT,subtype TEXT,source TEXT,license TEXT,observed TEXT,batch INT,
