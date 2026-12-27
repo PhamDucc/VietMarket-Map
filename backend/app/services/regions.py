@@ -66,6 +66,10 @@ def search_places(q: str, limit: int = 8, kind: str = "region", extended: bool =
     results = []
     if q:
         results = repo.search(q, limit, kind, True) if extended else repo.search(q, limit, kind)
+    if extended and kind in {"all", "company"}:
+        from app.services.directory_map import locate_results
+
+        locate_results(results)
     message = None
     if q and not results:
         message = (

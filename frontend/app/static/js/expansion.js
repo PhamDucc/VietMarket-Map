@@ -91,5 +91,5 @@ window.marketCatalogue = (() => {
     input("q").value = (url.get("q") || "").slice(0,100);
     return syncFacets(url.get("source"), url.get("year"));
   }
-  return {get, params, bind, form, input, element, format, describe, price, label};
+  return {get, params, bind, syncFacets, form, input, element, format, describe, price, label};
 })();

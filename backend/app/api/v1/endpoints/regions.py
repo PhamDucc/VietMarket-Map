@@ -69,7 +69,7 @@ def legacy_names(q: str = Query(min_length=2, max_length=100)) -> dict[str, Any]
         raise HTTPException(422, "Tên cũ quá ngắn")
     try:
         with ready(DATA_DIR / "exports/hanoi/ten_cu_tham_khao.csv").open(encoding="utf-8-sig") as f:
-            rows = [
+            rows: list[dict[str, Any]] = [
                 {
                     "former": r["don_vi_cu"],
                     "district": r["cap_huyen_cu"],
@@ -81,7 +81,24 @@ def legacy_names(q: str = Query(min_length=2, max_length=100)) -> dict[str, Any]
                 if key in _fold(r["don_vi_cu"] + " " + r["cap_huyen_cu"]) and r["phien_ban"] == "VN-2025"
             ]
     except (OSError, ValueError, KeyError, csv.Error) as exc:
-        raise HTTPException(503, "Kiểm tra tệp tên cũ Hà Nội") from exc
+        crosswalk = ready(DATA_DIR / "exports/hanoi/ward_crosswalk.json")
+        if not crosswalk.is_file():
+            raise HTTPException(503, "Kiểm tra tệp tên cũ Hà Nội") from exc
+        try:
+            aliases = json.loads(crosswalk.read_text(encoding="utf-8-sig"))["suggestions"]
+            rows = [
+                dict(
+                    former=label.partition("|")[0],
+                    district=label.partition("|")[2],
+                    ward=code,
+                    evidence_sites=None,
+                    version="VN-2025",
+                )
+                for label, code in aliases.items()
+                if key in _fold(label.replace("|", " "))
+            ]
+        except (OSError, ValueError, KeyError, AttributeError) as err:
+            raise HTTPException(503, "Không đọc được bộ đối chiếu địa danh.") from err
     return {
         "results": rows,
         "requires_confirmation": True,

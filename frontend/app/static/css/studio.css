@@ -120,3 +120,6 @@ td .btn { min-height: 0; padding: 1px 8px; line-height: 1.5; font-weight: 400; w
   .flex input[type="search"].input, article .flex > .input, .flex form, .flex form .input { width: 100%; }
   td .btn { min-height: 32px; }
 }
+
+#industry, .rail #market-source { min-width: 0; max-width: min(100%, 20rem); }
+#insight, #source-info { overflow-wrap: anywhere; }

@@ -402,7 +402,8 @@
         "Đã tải " + fmtNum(wards.length) + " xã, phường. Dữ liệu chỉ phục vụ sàng lọc tham khảo.",
         false
       );
-      const initialCode = wardMap.has(DEFAULT_WARD) ? DEFAULT_WARD : wards[0].code;
+      const linked=byId("ward")?.value || new URLSearchParams(location.search).get("ward");
+      const initialCode = wardMap.has(linked)?linked:wardMap.has(DEFAULT_WARD) ? DEFAULT_WARD : wards[0].code;
       selectWard(initialCode, false);
     } catch (err) {
       retryBtn.hidden = false;
@@ -426,7 +427,11 @@
   }
 
   wardSelect.addEventListener("change", () => {
-    if (wardSelect.value) selectWard(wardSelect.value, false);
+    if (wardSelect.value) {
+      selectWard(wardSelect.value, false);
+      const other=byId("ward");
+      if(other?.options.length && other.value!==wardSelect.value){other.value=wardSelect.value;other.dispatchEvent(new Event("change"));}
+    }
   });
   searchInput.addEventListener("input", renderWardTable);
   maxInput.addEventListener("input", renderWardTable);

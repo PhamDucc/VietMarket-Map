@@ -71,7 +71,7 @@ def search(q: str, limit: int, kind: str = "region", extended: bool = False) -> 
           coalesce(tier='V',false) AS verified
         FROM matches WHERE exact OR strpos(unaccent(lower(name)),unaccent(lower(%(q)s)))>0
           OR strpos(unaccent(lower(address)),unaccent(lower(%(q)s)))>0
-        ORDER BY exact DESC, (kind='region') DESC, (unaccent(lower(name))=unaccent(lower(%(q)s))) DESC,
+        ORDER BY exact DESC, CASE WHEN %(kind)s='all' THEN row_number() over(partition by kind order by exact desc, (unaccent(lower(name))=unaccent(lower(%(q)s))) desc,name,id) ELSE 0 END, (kind='region') DESC, (unaccent(lower(name))=unaccent(lower(%(q)s))) DESC,
           name,kind,id LIMIT %(limit)s""",
         {"kind": kind, "q": q, "tax": q.replace("-", ""), "limit": limit, "extended": extended},
     )

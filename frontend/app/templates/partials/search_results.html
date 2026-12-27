@@ -1,8 +1,10 @@
 {% if results %}
 <ul class="results">
   {% for r in results %}
-  <li><button type="button" data-select-area="{{ r.geo_code }}" data-lng="{{ r.lng }}" data-lat="{{ r.lat }}"
-              data-clear-search>{{ r.name }}</button></li>
+  <li>{% if r.kind and r.kind != 'region' %}
+  <button type="button" data-place="{{ r.kind }}" data-lng="{{ r.lng }}" data-lat="{{ r.lat }}" data-code="{{ r.id }}">{{ {'company':'Doanh nghiệp','road':'Đường','poi':'POI'}.get(r.kind,r.kind) }} · {{ r.name }}{% if r.kind=='company' %} · {{ 'đã duyệt' if r.verified else ('tham khảo' if r.lng is not none else 'tra hồ sơ') }}{% endif %}</button>
+  {% else %}<button type="button" data-select-area="{{ r.geo_code }}" data-lng="{{ r.lng }}" data-lat="{{ r.lat }}"
+              data-clear-search>{{ r.name }}</button>{% endif %}</li>
   {% endfor %}
 </ul>
 {% elif message %}

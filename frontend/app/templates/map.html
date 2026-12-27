@@ -67,7 +67,12 @@
     </details>
 
     <details class="group" id="market-panel">
-      <summary>Thị trường mở rộng</summary>
+      <summary>Doanh nghiệp và thị trường mở rộng</summary>
+      <p id="unified-count" class="hint"></p>
+      <div class="btn-row"><button type="button" class="btn small" data-directory="coverage">Toàn danh bạ có mốc</button>
+      <button type="button" class="btn small" data-directory="numbered">Khớp địa chỉ</button>
+      <button type="button" class="btn small" data-directory="approved">Đã duyệt</button>
+      <button type="button" class="btn small" data-directory="improved">Đã nâng cấp</button></div>
       <label class="check"><input id="market-enabled" type="checkbox"><span>Hiện điểm và cụm</span><i class="market-key"></i></label>
       {% include "partials/market_filters.html" %}
       <label hidden><input id="outlet-heat" type="checkbox"> Bản đồ nhiệt · vùng màu rộng hơn khi cụm có nhiều điểm trong khung nhìn</label>
@@ -78,6 +83,15 @@
     </details>
     <details class="group" open>
       <summary>Điểm quan tâm</summary>
+      <label class="field">Nguồn cạnh tranh cà phê<select class="input" id="market-source" name="supply"><option value="osm">OSM</option><option value="merged">Hợp nhất · gồm điểm cần kiểm tra</option><option value="strict">Hợp nhất · loại mốc nghi trùng</option></select></label>
+      <label class="field">Lớp nghiên cứu<select id="supply-points" class="input"><option value="">Tắt</option><option value="cafe">Quán cà phê theo nguồn</option><option value="alleys">Lối vào ngõ và điểm kinh doanh</option></select></label>
+      <p class="hint" id="supply-note" role="status">Nguồn áp dụng cho lớp nghiên cứu, vùng phục vụ và phân tích. Lớp POI gốc bên dưới theo OSM.</p>
+      <a class="btn small" id="ward-study" href="/studio#demand">Phân tích nhu cầu và đối thủ</a>
+      <p id="map-insight" class="hint"></p>
+      <details><summary>Đối chiếu tên địa bàn cũ</summary>
+        <form id="aliases"><label class="field">Tên cũ hoặc quận, huyện cũ<input class="input" name="former" required minlength="2" maxlength="100" placeholder="Ví dụ: Bách Khoa"></label><button class="btn small">Tìm tên cũ</button></form>
+        <p class="hint">Mã địa bàn chỉ là gợi ý từ hồ sơ. Chọn để kiểm tra trên bản đồ.</p><div id="alias-list" aria-live="polite"></div>
+      </details>
       <p class="error" id="poi-error" role="alert" hidden>Không tải được điểm quan tâm. Bật lại lớp để thử lại.</p>
       <div class="options">
         {% for c in CATS %}
@@ -91,7 +105,7 @@
     </details>
 
     <details class="group">
-      <summary>Doanh nghiệp</summary>
+      <summary>Danh bạ gốc theo mức đối chiếu</summary><p class="hint">Mở lớp gốc sẽ tắt lớp mở rộng để tránh đếm hai lần.</p>
       <a class="btn small" href="/?map={{ 'offline' if offline_sdk else ('online' if has_token else 'local') }}&amp;companies=off&amp;layer=coverage">Xem thêm mốc đề xuất trên toàn thành phố</a>
       <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
         <div class="btn-row">
@@ -311,5 +325,6 @@
 {% if not render_sdk %}<script src="{{ asset('js/local-map.js') }}"></script>{% endif %}
 <script src="{{ asset('js/expansion.js') }}"></script>
 <script src="{{ asset('js/expansion-map.js') }}"></script>
+<script src="{{ asset('js/research-map.js') }}"></script>
 <script src="{{ asset('js/map.js') }}"></script>
 {% endblock %}
