@@ -360,6 +360,8 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 #local-popup .cell-card p, .cell-card p { margin: 0; padding: 0; border: 0; }
 .cell-card ul { margin: 0; padding-left: 16px; color: var(--muted); }
 .cell-card .btn { justify-self: start; }
+.cell-card .link { font: inherit; }
+.map-canvas .mapboxgl-popup { z-index: 4; }  /* trên chấm doanh nghiệp và điểm A, B */
 .map-canvas .mapboxgl-popup:has(.map-tip) { z-index: 5; }  /* trên bảng chú giải */
 .map-tip strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
 .company-popup { max-height: 230px; overflow: auto; overflow-wrap: anywhere; font: 400 12px/1.5 var(--sans); }
@@ -550,11 +552,11 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .panel.right { border: 0; border-top: 1px solid var(--line); }
   .panel.left { border: 0; }
   .radio, .check { min-height: 40px; }
-  .btn.small { min-height: 36px; }
+  .btn.small, .cell-card .link { min-height: 36px; }
   .legend { left: var(--s2); bottom: 56px; width: 196px; padding: 6px var(--s2); }
   .stage:has(#local-map) .legend { bottom: 58px; }
   /* Dòng cuối là nguồn bản đồ: OpenStreetMap yêu cầu luôn hiện */
-  .legend p:not(:last-child), .cell-card ul { display: none; }
+  .legend p:not(:last-child) { display: none; }
   .legend p { margin-top: 2px; font-size: 10px; }
   .map-canvas .we-geocoder-detail-container { max-height: calc(44dvh - 80px); }
   /* Thẻ địa chỉ đang mở: bảng màu chỉ còn dòng nguồn nằm dưới thẻ, ẩn thước tỉ lệ vì nó đè lên thẻ */
@@ -562,7 +564,23 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .stage:has(.we-geocoder-detail-container[style*="block"]) .legend { bottom: 1px; width: auto; padding: 0 4px; border: 0; }
   .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :not(:last-child) { display: none; }
   .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :last-child { margin: 0; }
-  #local-popup:has(.cell-card) { max-height: 80%; }
+  /* Thẻ ô nằm ở nửa dưới bản đồ và cuộn được, việc cần bấm lên trước; chú giải chỉ còn dòng nguồn */
+  .cell-card { gap: 2px; grid-template-columns: minmax(0, 1fr); }
+  .cell-card .cell-detail { order: 1; }
+  .cell-card ul { padding: 0; list-style: none; }
+  .cell-card .link { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #local-popup:has(.cell-card) { top: auto; bottom: 58px; max-height: 50%; }
+  #local-popup:has(.cell-card) > button { float: right; }
+  .stage:has(#local-popup:not([hidden]) .cell-card) .legend { display: none; }
+  .map-canvas .mapboxgl-popup:has(.cell-card) { inset: auto var(--s2) 24px; height: 55%; max-width: none !important; transform: none !important; }
+  .map-canvas .mapboxgl-popup:has(.cell-card) .mapboxgl-popup-tip { display: none; }
+  .map-canvas .mapboxgl-popup:has(.cell-card) .mapboxgl-popup-content { width: 100%; max-height: 100%; overflow: auto; }
+  .stage:has(.mapboxgl-popup .cell-card) .legend { bottom: 1px; width: auto; padding: 0 4px; border: 0; }
+  .stage:has(.mapboxgl-popup .cell-card) .legend > :not(:last-child),
+  .stage:has(.mapboxgl-popup .cell-card) .mapboxgl-ctrl-scale { display: none; }
+  .stage:has(.mapboxgl-popup .cell-card) .legend > :last-child { margin: 0; }
+  /* Đang xem tuyến: bỏ thang màu để chú giải không che điểm A, B */
+  .legend:has(i.line) > :is(strong, small, .legend-scale), .legend:has(i.line) .legend-rows > :has(i.weak, i.nodata) { display: none; }
   .local-toolbar { right: var(--s2); }
   .local-toolbar button { min-height: 40px; }
 }

@@ -295,13 +295,12 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.
 - [x] Đường dẫn qua lại: cả sáu tab của Phân tích mở được đúng phường, mặt bằng, ô lưới, hồ sơ hoặc điểm trên bản đồ. Từ bản đồ mang được phường, nhóm so sánh, cửa hàng A, các điểm gợi ý và ô lưới sang Phân tích.
-- [ ] Trang giới thiệu: sản phẩm cho ai, làm được gì, nút dùng thử, bảng giá.
 - [x] Hướng dẫn nhanh 4 bước ở đầu tab Chọn: mở sẵn khi chưa đăng nhập, thu gọn khi đã đăng nhập; không lưu gì vào trình duyệt.
 - [x] Tab Hồ sơ lúc chưa chọn phường: có hướng dẫn và nút mở phường thí điểm Cầu Giấy.
 - [x] Sửa nhãn dân số còn hiện chữ thô "reference" thành "Tham chiếu".
 - [ ] Vẽ vòng 400/800 m quanh điểm A (API `locations/analyze` đã có).
 - [ ] Hiện khoảng trống thị trường trên bản đồ (API `market/gaps` đã có).
-- [ ] Bấm điểm hút khách gần nhất để chỉ đường: lưới Cầu Giấy đã liệt kê 3 điểm, chưa bấm được.
+- [x] Bấm điểm hút khách gần nhất ở thẻ ô lưới để chỉ đường từ đó tới ô (WeMap ô tô; bản đồ nội bộ dùng đi bộ OSM).
 - [ ] Nút quay về cấp hành chính cao hơn.
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
 - [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
