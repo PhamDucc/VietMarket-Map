@@ -135,7 +135,17 @@ def test_market_expansion_read_only_routes():
         response = c.get("/api/v1/expansion?ward=00166")
         assert response.json() == {"path": "/api/v1/expansion", "ward": "00166"}
         assert c.get("/api/v1/expansion/summary").json()["path"] == "/api/v1/expansion/summary"
+        assert c.get("/api/v1/expansion/facets?layer=food").json()["path"] == "/api/v1/expansion/facets"
         assert c.post("/api/v1/expansion", json={}).status_code in (404, 405)
+
+
+def test_single_source_layer_states_its_date(client, monkeypatch):
+    assert "Nguồn duy nhất: OpenStreetMap." in client.get("/?map=local").text
+    monkeypatch.setitem(META, "poi_from", "2026-12-24")
+    monkeypatch.setitem(META, "poi_to", "2026-12-24")
+    assert "chụp ngày 24/12/2026." in client.get("/?map=local").text
+    monkeypatch.setitem(META, "poi_from", "2026-11-01")
+    assert "chụp ngày 01/11/2026 – 24/12/2026." in client.get("/?map=local").text
 
 
 @pytest.fixture
@@ -415,6 +425,35 @@ def test_pilot_profile_shows_demand_or_says_missing():
         assert r.status_code == 200 and "chưa có dữ liệu nghiên cứu" in r.text and "Phường Cầu Giấy" in r.text
 
 
+def test_start_step_shows_choices_and_says_when_data_is_missing():
+    area = {
+        "geo_code": "00001", "name": "Phường <b>A</b>", "rank": 1, "best": 1, "worst": 3, "access": 12.5, "cafes": 40,
+    }  # fmt: skip
+    answer = {
+        "persona": {"need": "Mua nhanh", "want": "Đặt trước", "moment": "Buổi trưa", "caveat": "Chưa đếm."},
+        "menu": {"budget": 30000, "total": 14, "lowest": 29000, "checked_on": "2026-12-22", "items": []},
+        "areas": {"total": 51, "top": [area, area | {"geo_code": "00002"}], "asked": area | {"rank": 13}},
+    }
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(dict(request.url.params))
+        if asked[-1]["group"] == "x":
+            return httpx.Response(422, json={"detail": []})
+        return httpx.Response(200, json=answer)
+
+    for c in _client(handler):
+        html = c.get("/ui/start", params={"group": "education", "budget": 30000}).text
+        assert asked[-1] == {"group": "education", "budget": "30000", "ward": "00166"}
+        assert "Mua nhanh" in html and "chưa khảo sát khách" in html and "22/12/2026" in html
+        assert "0/14 món mẫu trong 30.000 đ" in html and "29.000 đ" in html
+        assert 'data-compare="00001,00002"' in html and "&lt;b&gt;A" in html and "hạng 1–3" in html
+        assert "12,5 trường học trên km²" in html and "<b>13</b>" in html
+        answer["areas"] = None
+        assert "chưa có dữ liệu nghiên cứu" in c.get("/ui/start").text
+        assert "không hợp lệ" in c.get("/ui/start?group=x").text
+
+
 def test_site_checks_need_a_point_and_show_backend_reasons():
     item = {
         "id": "access",
@@ -436,6 +475,9 @@ def test_site_checks_need_a_point_and_show_backend_reasons():
         assert not sent
         html = c.post("/ui/site-checks", data={"lng": 105.8, "lat": 21, "category": "food"}).text
         assert 'data-check="access"' in html and "&lt;b&gt;A" in html and sent[-1]["category"] == "food"
+        assert sent[-1]["group"] is None and sent[-1]["budget"] is None
+        c.post("/ui/site-checks", data={"lng": 105.8, "lat": 21, "group": "office", "budget": 35000})
+        assert sent[-1]["group"] == "office" and sent[-1]["budget"] == 35000
         assert "ngoài địa bàn" in c.post("/ui/site-checks", data={"lng": 1, "lat": 21}).text
 
 

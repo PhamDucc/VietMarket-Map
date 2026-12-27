@@ -149,16 +149,38 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 .tabs label:hover { color: var(--ink); }
 .tabs label[for="tab-layers"] { display: none; }
 #tab-layers:checked ~ .tabs label[for="tab-layers"],
+#tab-start:checked ~ .tabs label[for="tab-start"],
 #tab-profile:checked ~ .tabs label[for="tab-profile"],
 #tab-rank:checked ~ .tabs label[for="tab-rank"],
 #tab-site:checked ~ .tabs label[for="tab-site"] { color: var(--ink); font-weight: 500; border-color: var(--accent); }
 #tab-layers:focus-visible ~ .tabs label[for="tab-layers"],
+#tab-start:focus-visible ~ .tabs label[for="tab-start"],
 #tab-profile:focus-visible ~ .tabs label[for="tab-profile"],
 #tab-rank:focus-visible ~ .tabs label[for="tab-rank"],
 #tab-site:focus-visible ~ .tabs label[for="tab-site"] { outline: 2px solid var(--accent); outline-offset: -2px; padding-inline: 6px; margin-inline: -6px; }
 .tab-panel { display: none; padding: var(--s4); }
-#tab-profile:checked ~ #panel-profile, #tab-rank:checked ~ #panel-rank, #tab-site:checked ~ #panel-site { display: block; }
-@media (min-width: 1101px) { #tab-layers:checked ~ #panel-profile { display: block; } }
+#tab-start:checked ~ #panel-start, #tab-profile:checked ~ #panel-profile, #tab-rank:checked ~ #panel-rank, #tab-site:checked ~ #panel-site { display: block; }
+@media (min-width: 1101px) { #tab-layers:checked ~ #panel-start { display: block; } }
+
+/* luồng bốn bước và bước Chọn */
+.flow { display: flex; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); font-size: 12px; color: var(--muted); }
+.link { padding: 0; border: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--accent-ink); }
+.flow .link { flex: none; }
+.site-form .wide { grid-column: 1 / -1; }
+.start-areas span { white-space: nowrap; }
+.start-fixed span { display: block; font-size: 12px; color: var(--muted); }
+.start-facts { margin-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.start-facts div { display: grid; grid-template-columns: 64px 1fr; padding: 6px 0; border-top: 1px solid var(--line); }
+.start-menu { font-size: 13px; }
+.start-menu summary { color: var(--accent); }
+.start-menu ul, .start-areas { list-style: none; margin: var(--s2) 0; padding: 0; }
+.start-menu li { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s1) 0; }
+.start-menu li span { flex: none; }
+.start-areas li { display: grid; grid-template-columns: 28px 1fr; padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.start-areas b { font: 400 13px/1.6 var(--mono); color: var(--muted); }
+.start-areas .link { font-weight: 500; }
+.start-areas small { display: block; font-size: 12px; color: var(--muted); }
 
 /* hồ sơ địa bàn */
 .intro h2 { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; margin: var(--s2) 0 var(--s3); }

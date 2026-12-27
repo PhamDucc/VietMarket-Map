@@ -38,6 +38,9 @@ templates.env.globals.update(
     INDICATORS=ui.INDICATORS,
     DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
     SITE_CATS=ui.SITE_CATS,
+    START_GROUPS=ui.START_GROUPS,
+    START_BUDGETS=ui.START_BUDGETS,
+    DEFAULT_BUDGET=ui.DEFAULT_BUDGET,
     policy_version=ui.POLICY_VERSION,
     issues_url=ui.ISSUES_URL,
     contact_email=lambda: get_settings().contact_email,
@@ -194,6 +197,7 @@ def index(request: Request, api: Api, settings: SettingsDep, project: str = "") 
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
         "defaultIndicator": ui.DEFAULT_INDICATOR,
+        "poiPeriod": ui.poi_period(meta),
         "project": opened["content"] if opened else None,
     }
     headers = {"Cache-Control": "private, no-store"}
@@ -238,13 +242,25 @@ def ui_search(request: Request, api: Api, q: str = "") -> Html:
     return templates.TemplateResponse(request, "partials/search_results.html", ctx)
 
 
+@router.get("/ui/start", response_class=HTMLResponse)
+def ui_start(request: Request, api: Api, group: str = "office", budget: int = ui.DEFAULT_BUDGET) -> Html:
+    """Bước Chọn: nhóm khách và ngân sách một ly dẫn tới vài phường nên xem trước."""
+    r = api.start(group, budget, ui.PILOT_WARD)
+    ctx = {
+        "r": r,
+        "error": "" if r else "Lựa chọn không hợp lệ. Chọn lại nhóm khách và ngân sách.",
+        "anchor": next((g["anchor"] for g in ui.START_GROUPS if g["id"] == group), ""),
+    }
+    return templates.TemplateResponse(request, "partials/start.html", ctx)
+
+
 @router.get("/ui/regions/{geo_code}/profile", response_class=HTMLResponse)
-def ui_profile(request: Request, api: Api, geo_code: str) -> Html:
+def ui_profile(request: Request, api: Api, geo_code: str, group: str = "") -> Html:
     p = api.profile(geo_code)
     if not p:
         raise HTTPException(404, "Không tìm thấy địa bàn")
     pilot = geo_code == ui.PILOT_WARD
-    ctx = {"p": p, "pilot": pilot, "demand": api.demand(geo_code) if pilot else None}
+    ctx = {"p": p, "pilot": pilot, "demand": api.demand(geo_code) if pilot else None, "group": group}
     return templates.TemplateResponse(request, "partials/area_profile.html", ctx)
 
 
@@ -333,11 +349,14 @@ def ui_site_checks(
     lng: Annotated[float | None, Form()] = None,
     lat: Annotated[float | None, Form()] = None,
     category: Annotated[str, Form()] = "cafe",
+    group: Annotated[str, Form()] = "",
+    budget: Annotated[int | None, Form()] = None,
 ) -> Html:
     """Bước Xác minh: việc cần kiểm tra tại chỗ quanh cửa hàng A."""
     r, error = None, "Chọn vị trí cửa hàng (A) trước."
     if lng is not None and lat is not None:
-        r, error = api.analyze("locations/checklist", {"lng": lng, "lat": lat, "category": category})
+        payload = {"lng": lng, "lat": lat, "category": category, "group": group or None, "budget": budget}
+        r, error = api.analyze("locations/checklist", payload)
     return templates.TemplateResponse(request, "partials/site_checks.html", {"r": r, "error": error})
 
 
@@ -404,12 +423,15 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
 
 
 # Không phụ thuộc người đăng nhập. Không thêm đường dẫn có kiểm tra gói hoặc dữ liệu riêng vào đây
-PUBLIC_DATA = frozenset({"regions", "pois", "roads", "expansion", "expansion/summary", "coffee"})
+PUBLIC_DATA = frozenset(
+    {"regions", "pois", "roads", "expansion", "expansion/summary", "expansion/facets", "coffee"}
+)
 
 READ_ROUTES = frozenset(
     {
         "expansion",
         "expansion/summary",
+        "expansion/facets",
         "studio/verification",
         "meta",
         "pois",

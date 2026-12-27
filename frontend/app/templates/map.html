@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/flow.html" import flow %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ asset('css/expansion.css') }}">
@@ -86,7 +87,7 @@
         </label>
         {% endfor %}
       </div>
-      <p class="hint">Nguồn: OpenStreetMap, có thể thiếu điểm.</p>
+      <p class="hint">Nguồn duy nhất: OpenStreetMap{% if app_config.poiPeriod %}, chụp ngày {{ app_config.poiPeriod }}{% endif %}. Có thể thiếu điểm.</p>
     </details>
 
     <details class="group">
@@ -221,20 +222,45 @@
 
   <aside class="panel right" aria-label="Hồ sơ, xếp hạng và phân tích vị trí">
     <input type="radio" name="tab" id="tab-layers" class="tab-input" aria-label="Lớp dữ liệu">
-    <input type="radio" name="tab" id="tab-profile" class="tab-input" aria-label="Hồ sơ" checked>
+    <input type="radio" name="tab" id="tab-start" class="tab-input" aria-label="Chọn" checked>
+    <input type="radio" name="tab" id="tab-profile" class="tab-input" aria-label="Hồ sơ">
     <input type="radio" name="tab" id="tab-rank" class="tab-input" aria-label="Xếp hạng">
     <input type="radio" name="tab" id="tab-site" class="tab-input" aria-label="Vị trí">
     <div class="tabs">
       <label for="tab-layers">Lớp</label>
+      <label for="tab-start">Chọn</label>
       <label for="tab-profile">Hồ sơ</label>
       <label for="tab-rank">Xếp hạng</label>
       <label for="tab-site">Vị trí</label>
     </div>
 
+    <div class="tab-panel" id="panel-start">
+      {{ flow(1, "Chọn khách và ngân sách", "tab-profile", "Khám phá") }}
+      <div class="intro">
+        <h2>Khu vực nào đáng khảo sát để bán cà phê mang đi?</h2>
+        <p>Chọn khách bạn nhắm tới và mức giá một ly để có danh sách phường nên xem trước.</p>
+      </div>
+      <form id="start-form" class="site-form" hx-get="/ui/start" hx-target="#start-results" hx-sync="this:replace" hx-trigger="load, change">
+        <p class="start-fixed"><span>Ngành hàng</span>Cà phê mang đi</p>
+        <label>Ngân sách một ly
+          <select class="input" name="budget">
+            {% for b in START_BUDGETS %}<option value="{{ b }}" {% if b == DEFAULT_BUDGET %}selected{% endif %}>{{ b | fmt }} đ</option>{% endfor %}
+          </select>
+        </label>
+        <label class="wide">Nhóm khách
+          <select class="input" name="group">
+            {% for g in START_GROUPS %}<option value="{{ g.id }}">{{ g.label }}</option>{% endfor %}
+          </select>
+        </label>
+      </form>
+      <div id="start-results" aria-live="polite"></div>
+    </div>
+
     <div class="tab-panel" id="panel-profile">
+      {{ flow(2, "Khám phá khu vực", "tab-rank", "So sánh") }}
       <div id="profile" aria-live="polite">
         <div class="intro">
-          <h2>Khu vực nào đáng khảo sát để bán cà phê mang đi?</h2>
+          <h2>Chưa chọn khu vực</h2>
           <p>Bấm vào một xã, phường trên bản đồ hoặc tìm theo tên để đọc hồ sơ: dân số, đối thủ, điểm hút khách và nguồn của từng số liệu.</p>
           {% if meta and not meta.has_demo and meta.n_areas >= 126 %}
           <p><button type="button" class="btn" data-select-area="00166">Xem phường thí điểm Cầu Giấy</button></p>
@@ -244,6 +270,7 @@
     </div>
 
     <div class="tab-panel rank" id="panel-rank">
+      {{ flow(3, "So sánh tối đa 5 nơi", "tab-site", "Xác minh") }}
       <form id="rank-form" hx-post="/ui/ranking" hx-target="#rank-results" hx-sync="this:replace"
             hx-trigger="load, input delay:250ms, reset delay:50ms">
         <h2>Điểm cơ hội theo xã, phường</h2>
@@ -265,6 +292,7 @@
     </div>
 
     <div class="tab-panel" id="panel-site">
+      {{ flow(4, "Chọn điểm và xác minh") }}
       {% include "partials/project_box.html" %}
       {% include "partials/site_panel.html" %}
     </div>

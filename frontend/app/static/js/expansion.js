@@ -41,7 +41,36 @@ window.marketCatalogue = (() => {
     if (!res.ok) throw Error("Không tải được dữ liệu thị trường.");
     return res.json();
   }
+  // Nguồn và năm lấy từ chính lớp đang xem, mỗi ô đếm theo lựa chọn của ô kia. Chỉ có một nguồn hoặc một
+  // năm thì ghi ra, không cho chọn.
+  let facetLayer, facetKey;
+  function fill(name, all, rows, chosen) {
+    const select = input(name), only = rows.length === 1 && !chosen;
+    select.replaceChildren(new Option(only ? "Chỉ có: " + rows[0].label : all, ""));
+    select.disabled = only || !rows.length;
+    if (select.disabled) return;
+    for (const r of rows) select.add(new Option(r.label + " (" + format(r.count) + ")", r.key));
+    if (rows.some(r => r.key === chosen)) select.value = chosen;
+  }
+  async function syncFacets(source = "", year = "") {
+    const layer = input("layer").value;
+    const query = new URLSearchParams({layer, source: source || "", year: year || ""}), key = query.toString();
+    if (layer !== facetLayer) for (const [name, all] of [["source","Tất cả nguồn"],["year","Mọi năm"]]) fill(name, all, []);
+    facetLayer = layer;
+    facetKey = key;
+    try {
+      const data = await get("/facets?" + query);
+      if (key !== facetKey) return;
+      fill("source", "Tất cả nguồn", data.sources, source);
+      fill("year", "Mọi năm", data.years, year);
+    } catch {
+      if (key === facetKey) facetLayer = facetKey = null;  // lần tìm sau thử lại
+    }
+  }
   function params() {
+    const layer = input("layer").value, source = input("source").value, year = input("year").value;
+    if (layer !== facetLayer) syncFacets();
+    else if (new URLSearchParams({layer, source, year}).toString() !== facetKey) syncFacets(source, year);
     const p = new URLSearchParams(new FormData(form));
     if (p.get("layer") === "economy") { p.delete("ward"); p.delete("min_score"); }
     return p;
@@ -60,6 +89,7 @@ window.marketCatalogue = (() => {
       if (Array.from(input(key).options).some(o => o.value === url.get(key))) input(key).value = url.get(key);
     }
     input("q").value = (url.get("q") || "").slice(0,100);
+    return syncFacets(url.get("source"), url.get("year"));
   }
   return {get, params, bind, form, input, element, format, describe, price, label};
 })();

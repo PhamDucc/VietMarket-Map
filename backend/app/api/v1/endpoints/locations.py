@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.db.session import query
 from app.services.site_checks import checklist
 from app.services.survey import count_in_polygon
+from pipelines.customer_choices import Segment
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 
@@ -19,12 +20,14 @@ class Location(BaseModel):
 
 class CheckedLocation(Location):
     category: Literal["cafe", "food", "retail", "finance", "health"] = "cafe"
+    group: Segment | None = None  # nhóm khách và ngân sách một ly ở bước Chọn, chỉ dùng cho cà phê
+    budget: int | None = Field(default=None, ge=15000, le=100000)
 
 
 @router.post("/checklist")
 def site_checklist(body: CheckedLocation) -> dict[str, Any]:
     """Bước Xác minh: những điều cần kiểm tra tại chỗ quanh một điểm."""
-    result = checklist(body.lng, body.lat, body.category)
+    result = checklist(body.lng, body.lat, body.category, body.group, body.budget)
     if result is None:
         raise HTTPException(422, "Điểm nằm ngoài địa bàn đã nạp.")
     return result

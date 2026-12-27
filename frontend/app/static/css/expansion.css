@@ -18,7 +18,8 @@
 #expansion > h2 { font-size: 22px; margin-bottom: 5px; }
 .studio:has(#expansion:not([hidden])) .status-line { display: none; }
 #expansion { padding-top: 24px; }
-#expansion #market-filters { grid-template-columns: 1.4fr 1fr 1.2fr .8fr .8fr auto; }
+#expansion #market-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#market-filters select:disabled { color: var(--muted); background: var(--bg); }
 #market-results { max-height: min(55vh, 650px); }
 #market-results table { min-width: 750px; }
 #market-results td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
@@ -45,5 +46,4 @@
 #coverage-wards .btn { white-space: nowrap; }
 @media(max-width:650px) { #coverage-card { padding: 12px; } }
 .studio:has(#expansion:not([hidden])) .rail :is(.field,.export) { display: none; }
-@media(max-width:1200px) { #expansion #market-filters { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media(max-width:650px) { #expansion #market-filters { grid-template-columns: 1fr 1fr; } }

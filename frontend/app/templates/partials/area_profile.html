@@ -30,7 +30,7 @@
     {% if demand %}
     <ul class="demand-list">
       {% for s in demand.personas %}
-      <li><strong>{{ s.label }}</strong><span>Cần: {{ s.need }}</span><span>Muốn: {{ s.want }}</span></li>
+      <li><strong>{{ s.label }}</strong>{% if s.key and s.key == group %} · đang chọn{% endif %}<span>Cần: {{ s.need }}</span><span>Muốn: {{ s.want }}</span></li>
       {% endfor %}
     </ul>
     <p>{{ demand.verdict }}</p>

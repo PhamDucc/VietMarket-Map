@@ -48,6 +48,11 @@ def test_site_checklist(client):
     items = {i["id"]: i for i in r.json()["items"]}
     assert "2 quán cà phê trong 400 m" in items["competition"]["evidence"]
     assert 145 < items["competition"]["places"][0]["distance_m"] < 160
+    chosen = client.post(
+        url, json={"lng": 105.785, "lat": 21.025, "group": "transit", "budget": 40000}
+    ).json()
+    assert "người đi lại" in next(i["how"] for i in chosen["items"] if i["id"] == "customers")
+    assert client.post(url, json={"lng": 105.785, "lat": 21.025, "group": "x"}).status_code == 422
     assert "người trong 400 m" in items["residents"]["evidence"]
     assert client.post(url, json={"lng": 105.6, "lat": 21}).status_code == 422
     assert client.post(url, json={"lng": 105.785, "lat": 21.025, "category": "x"}).status_code == 422

@@ -199,6 +199,14 @@ class BackendClient:
             return None
         return dict(r.json()) if r.is_success else None
 
+    def start(self, group: str, budget: int, ward: str) -> dict[str, Any] | None:
+        """Bước Chọn. None nếu backend từ chối lựa chọn."""
+        r = self._send("GET", "/coffee/start", params={"group": group, "budget": budget, "ward": ward})
+        if r.status_code == 422:
+            return None
+        r.raise_for_status()
+        return dict(r.json())
+
     def rank(self, weights: dict[str, float]) -> dict[str, Any]:
         return dict(self._json("POST", "/scoring/rank", json={"weights": weights}))
 

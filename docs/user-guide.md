@@ -23,6 +23,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 - **Lọc ngành và bật Bản đồ nhiệt:**
   - Chuyển bộ lọc lớp sang `Điểm gộp · Ăn uống` (`outlet_food`), `Điểm gộp · Bán lẻ và tiện ích` (`outlet_retail`) hoặc `Điểm gộp · Danh bạ và dịch vụ` (`outlet_business`).
   - Tích chọn **Bản đồ nhiệt** để quan sát vùng tập trung tương đối trong khung nhìn hiện tại. *Lưu ý:* so sánh ở cùng mức thu phóng; đây là chỉ báo trực quan theo cụm trong khung nhìn, chưa chuẩn hóa theo km².
+- **Lọc theo nguồn và năm:** hai ô **Nguồn**, **Năm nguồn ghi nhận** chỉ liệt kê những gì lớp đang xem thật sự có, kèm số bản ghi; chọn một ô thì ô kia đếm lại theo. Ô bị khóa và ghi "Chỉ có: …" nghĩa là lớp đó chỉ có một nguồn hoặc một năm. Bản ghi gộp từ hai nguồn được tính ở cả hai.
 - **Mở bảng so sánh và tra cứu sâu:** bấm nút **Tra cứu trong Phân tích** để chuyển sang `/studio#expansion` (giữ nguyên bộ lọc hiện tại).
 
 ### Bước 2 · So sánh, tra cứu trong `Studio → Thị trường mở rộng` (`/studio#expansion`)
@@ -40,6 +41,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 ### Bước 3 · Đọc hồ sơ địa bàn, xếp hạng và đường ngõ trên bản đồ
 
 - Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
+  - **Bốn bước:** trang mở ở tab **Chọn**. Chọn nhóm khách và ngân sách một ly để xem khách cần gì (giả định), bao nhiêu món mẫu nằm trong ngân sách và phường nên xem trước. Bấm tên phường để mở **Hồ sơ**, bấm **So sánh 5 phường đầu** để sang **Xếp hạng**, rồi sang **Vị trí** để chọn điểm và lập danh sách xác minh. Thứ hạng ở tab Chọn theo từng nhóm khách, khác thứ hạng ở tab Xếp hạng.
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
   - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 3 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**. Không có thanh nhu cầu trực tiếp vì nhóm không khảo sát khách hàng.

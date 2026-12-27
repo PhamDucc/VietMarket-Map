@@ -17,6 +17,8 @@ MAP = {
     "kind": "map",
     "ward": "00166",
     "ward_name": "Phường Cầu Giấy",
+    "group": "transit",
+    "budget": 50000,
     "weights": {**WEIGHTS, "competition": 0},
     "pins": ["00166", "00004"],
     "category": "food",

@@ -6,8 +6,9 @@ Bạn sẽ tạo hai dự án và một kho tệp, rồi trao đổi vài giá t
 
 ## Trước khi bắt đầu
 
-- [ ] Mã có tệp `backend/vercel.json` và `frontend/vercel.json` đã nằm trên nhánh `main`. Chưa có thì gộp PR trước.
-- [ ] Nếu repo để riêng tư: **chính bạn bấm Merge PR**. Gói miễn phí (Hobby) chỉ triển khai commit của chủ tài khoản Vercel.
+Mã đã sẵn sàng trên nhánh `main` (PR #13, CI đạt ngày 27/12/2026). Bạn không cần sửa hay gộp gì thêm.
+
+- [ ] **Giữ repo ở chế độ công khai** như hiện nay. Chuyển sang riêng tư thì gói miễn phí (Hobby) chỉ triển khai commit của chính bạn, commit của thành viên khác sẽ bị chặn.
 - [ ] Đọc [điều khoản Vercel](https://vercel.com/legal/terms) xem gói Hobby có cho dùng với trang bán gói dịch vụ không. Trang của nhóm có bán gói Pro, dù chỉ thanh toán thử.
 - [ ] Có tài khoản [Vercel](https://vercel.com/signup), đăng nhập bằng GitHub.
 
@@ -24,7 +25,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 1. Trên Vercel bấm **Create New → Project**.
 2. Ở **Import Git Repository**, bấm **Import** cạnh `VietMarket-Map`. Không thấy repo thì bấm **Adjust GitHub App Permissions**; nên chọn **Only select repositories** và chỉ chọn repo này.
 3. Đặt tên dự án: `vietmarketmap-api`.
-4. Cạnh **Root Directory** bấm **Edit**, chọn `backend`. Các ô khác giữ nguyên.
+4. Cạnh **Root Directory** bấm **Edit**, chọn `backend`. Nhánh triển khai là `main`; các ô khác giữ nguyên.
 5. Thêm biến môi trường:
 
 | Tên | Giá trị |
@@ -104,7 +105,7 @@ Mở link bằng cửa sổ ẩn danh, chưa đăng nhập Vercel:
 | --- | --- |
 | Không thấy repo khi Import | Kiểm tra đang đăng nhập đúng tài khoản GitHub chủ repo, và Vercel đã được cấp quyền với repo này |
 | Build lỗi, không tìm thấy ứng dụng | Root Directory phải là `backend` hoặc `frontend`: **Settings → Build and Deployment** |
-| Triển khai bị chặn vì người viết commit | Repo riêng tư và commit cuối không phải của bạn. Bạn tự Merge PR rồi triển khai lại |
+| Triển khai bị chặn vì người viết commit | Repo đã chuyển sang riêng tư. Để công khai trở lại, hoặc bạn tự Merge PR rồi triển khai lại |
 | Link hiện trang đăng nhập Vercel | **Settings → Deployment Protection**: để Standard Protection hoặc tắt, không chọn All Deployments. Làm ở cả hai dự án |
 | Backend báo "Máy chủ chưa đặt khóa nội bộ" | Thiếu `INTERNAL_API_KEY` ở backend, hoặc chưa triển khai lại |
 | Trang báo "chưa kết nối được với máy chủ dữ liệu" | `INTERNAL_API_KEY` ở hai dự án khác nhau |

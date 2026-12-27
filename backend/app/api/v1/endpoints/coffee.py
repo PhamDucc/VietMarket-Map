@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from app.services.coffee_cache import cross_check, grid_snapshot, snapshot
 from app.services.coffee_pdf import pdf
 from app.services.plans import require
+from app.services.start import start
 from pipelines.chain_benchmark import benchmark as chain_check
 from pipelines.coffee_anchors import matches
 from pipelines.coffee_gap import gap
@@ -11,7 +12,7 @@ from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
 from pipelines.customer_balance import compare_supply, verdict
-from pipelines.customer_choices import choices
+from pipelines.customer_choices import Segment, choices
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
 from pipelines.customer_reviews import reviews
@@ -54,6 +55,16 @@ def report(cell: str = Query("", max_length=40)):
     if cell and not any(c["id"] == cell for c in d["cells"]):
         raise HTTPException(404, "Không có ô này.")
     return Response(pdf(d, cell), media_type="application/pdf")
+
+
+@router.get("/start")
+def first_step(
+    group: Segment = "office",
+    budget: int = Query(35000, ge=15000, le=100000),
+    ward: str = Query("", max_length=32),
+):
+    """Bước Chọn trên trang bản đồ: nhóm khách, món trong ngân sách và phường nên xem trước."""
+    return start(group, budget, ward)
 
 
 @router.get("/{code}")

@@ -238,7 +238,7 @@
     try {
       const data = await get("/summary");
       if (!data.available) throw Error();
-      bind(data, false);
+      await bind(data, false);
       fillSummary(data);
       ready = true;
       search();
