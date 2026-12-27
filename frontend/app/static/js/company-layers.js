@@ -1,3 +1,55 @@
+// Gom cụm dùng chung cho điểm quan tâm và doanh nghiệp: nhìn xa thì gộp thành vòng tròn có số,
+// phóng tới mức đường phố thì tách hết. Bản đồ WeMap để SDK tự gộp, bản đồ nội bộ gọi group().
+window.mapClusters = {
+  source: { cluster: true, clusterMaxZoom: 14, clusterRadius: 40 },
+  radius: (n) => (n < 10 ? 11 : n < 100 ? 14 : n < 1000 ? 18 : 22),
+  /** Thêm lớp <name>-clusters và <name>-count cho source đã bật cluster. */
+  add(map, source, name, paint, ink) {
+    const many = ["has", "point_count"];
+    map.addLayer({ id: name + "-clusters", type: "circle", source, filter: many,
+      paint: { "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 100, 18, 1000, 22], ...paint } });
+    let style, font;
+    try {
+      style = map.getStyle();
+      const fonts = style.layers.filter((l) => l.type === "symbol").map((l) => l.layout?.["text-font"]).filter(Boolean);
+      font = fonts.find((f) => !/italic/i.test(JSON.stringify(f))) || fonts[0];
+    } catch { /* không đọc được style thì bỏ số, vòng tròn vẫn dùng được */ }
+    // Phông chữ phải là phông nền đang có; nền nội bộ không có phông thì chỉ vẽ vòng tròn
+    if (style?.glyphs && font)
+      map.addLayer({ id: name + "-count", type: "symbol", source, filter: many,
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": font, "text-size": 12,
+          "text-allow-overlap": true, "text-ignore-placement": true },
+        paint: { "text-color": ink } });
+  },
+  /** Cụm nằm dưới con trỏ, hoặc undefined. */
+  at: (map, point, name) => map.getLayer(name + "-clusters")
+    && map.queryRenderedFeatures(point, { layers: [name + "-clusters"] })[0],
+  open(map, source, feature) {
+    map.getSource(source).getClusterExpansionZoom(feature.properties.cluster_id, (err, zoom) => {
+      if (!err) map.easeTo({ center: feature.geometry.coordinates, zoom: Math.min(Math.max(zoom + 0.2, map.getZoom() + 1.5), 18) });
+    });
+  },
+  /** Gộp các điểm {x, y} cách nhau dưới r. Trả về từng nhóm, nhóm một điểm là điểm lẻ. */
+  group(points, r) {
+    const cells = new Map(), groups = [];
+    for (const p of points) {
+      const cx = Math.floor(p.x / r), cy = Math.floor(p.y / r);
+      let near, best = r;
+      for (let i = cx - 1; i <= cx + 1; i++)
+        for (let j = cy - 1; j <= cy + 1; j++)
+          for (const g of cells.get(i + "," + j) || []) {
+            const d = Math.hypot(g[0].x - p.x, g[0].y - p.y);
+            if (d < best) { best = d; near = g; }
+          }
+      if (near) { near.push(p); continue; }
+      const g = [p], key = cx + "," + cy;
+      groups.push(g);
+      if (cells.has(key)) cells.get(key).push(g);
+      else cells.set(key, [g]);
+    }
+    return groups;
+  },
+};
 // This panel also works when the SDK is unavailable. All requests stay on the local proxy.
 (() => {
   "use strict";
@@ -319,11 +371,12 @@
       popup?.remove();
       popup = new gl.Popup().setLngLat(group[0].geometry.coordinates).setDOMContent(el).addTo(map);
     }
+    const shown = ["company-points", "company-areas"];
     const hit = (point) =>
       ready &&
       styleReady() &&
       map.getLayer("company-points") &&
-      map.queryRenderedFeatures(point, { layers: ["company-points"] }).length > 0;
+      map.queryRenderedFeatures(point, { layers: shown }).length > 0;
     draw = (data, dots, lines, segments) => {
       groups = data;
       popup?.remove();
@@ -331,12 +384,15 @@
       for (const [id, features] of [
         ["company-lines", lines],
         ["company-segments", segments],
-        ["company-points", dots],
+        // Nhãn mẫu theo xã không phải vị trí công ty nên không gộp vào cụm
+        ["company-areas", dots.filter((f) => f.properties.area)],
+        ["company-points", dots.filter((f) => !f.properties.area)],
       ]) {
         const source = map.getSource(id);
         const collection = { type: "FeatureCollection", features };
         if (source) source.setData(collection);
-        else map.addSource(id, { type: "geojson", data: collection });
+        else map.addSource(id, { type: "geojson", data: collection,
+          ...(id === "company-points" ? window.mapClusters.source : {}) });
       }
       if (!map.getLayer("company-lines"))
         map.addLayer({
@@ -353,25 +409,41 @@
           type: "line",
           paint: { "line-width": 2, "line-color": colors.T, "line-dasharray": [2, 2] },
         });
-      if (!map.getLayer("company-points"))
+      if (!map.getLayer("company-areas"))
+        map.addLayer({
+          id: "company-areas",
+          source: "company-areas",
+          type: "circle",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 4, 12, 8, 15, 11],
+            "circle-color": "rgba(255,255,255,0.3)",
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 1.5, 13, 3],
+            "circle-stroke-color": colors.D,
+          },
+        });
+      if (!map.getLayer("company-points")) {
         map.addLayer({
           id: "company-points",
           source: "company-points",
+          filter: ["!", ["has", "point_count"]],
           type: "circle",
           paint: {
             // Nhìn cả thành phố thì chấm nhỏ và nhạt để không che lớp chỉ số
             "circle-radius": ["interpolate", ["linear"], ["zoom"],
-              9, ["case", ["get", "area"], 4, ["get", "ref"], 1, [">", ["get", "count"], 1], 2, 1.5],
-              12, ["case", ["get", "area"], 8, ["get", "ref"], 2, [">", ["get", "count"], 1], 4, 3],
-              15, ["case", ["get", "area"], 11, ["get", "ref"], 4, [">", ["get", "count"], 1], 7, 5]],
+              9, ["case", ["get", "ref"], 1, [">", ["get", "count"], 1], 2, 1.5],
+              12, ["case", ["get", "ref"], 2, [">", ["get", "count"], 1], 4, 3],
+              15, ["case", ["get", "ref"], 4, [">", ["get", "count"], 1], 7, 5]],
             "circle-opacity": ["interpolate", ["linear"], ["zoom"],
               10, ["case", ["get", "ref"], 0.25, 0.8], 14, ["case", ["get", "ref"], 0.8, 1]],
-            "circle-color": ["case", ["get", "area"], "rgba(255,255,255,0.3)", ["get", "color"]],
-            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"],
-              9, ["case", ["get", "area"], 1.5, 0], 13, ["case", ["get", "area"], 3, 1]],
-            "circle-stroke-color": ["case", ["get", "area"], colors.D, "#fff"],
+            "circle-color": ["get", "color"],
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 0, 13, 1],
+            "circle-stroke-color": "#fff",
           },
         });
+        // Nền trắng viền xanh để phân biệt với cụm điểm quan tâm (tô kín)
+        window.mapClusters.add(map, "company-points", "company",
+          { "circle-color": "#ffffff", "circle-stroke-color": colors.VAB, "circle-stroke-width": 2 }, colors.VAB);
+      }
     };
     function readyStyle() {
       ready = true;
@@ -379,6 +451,7 @@
     }
     map.on("style.load", readyStyle);
     if (map.isStyleLoaded?.()) readyStyle();
+    map.on("click", "company-areas", show);
     map.on("click", "company-points", show);
     return hit;
   };

@@ -7,6 +7,7 @@ window.localCompanyMap = (selectArea, pickCell) => {
   const popup = get("local-popup");
   const shapes = get("local-areas");
   const dots = get("local-dots");
+  const bubbles = get("local-clusters");
   const lines = get("local-lines");
   const format = (n) => n.toLocaleString("vi-VN");
   const node = (tag, attrs) => {
@@ -55,6 +56,46 @@ window.localCompanyMap = (selectArea, pickCell) => {
     dots.style.setProperty("--shared", unit * size * 1.45 + "px");
     get("local-pois").style.strokeWidth = unit * (size + 1) + "px";
     lines.style.display = unit > 45 ? "none" : "";
+    bubbles.style.setProperty("--unit", unit);
+    // Chỉ gộp lại khi tỷ lệ đổi gấp đôi để cụm không nhảy theo từng nấc cuộn chuột
+    const nextLevel = unit > 3 ? Math.round(Math.log2(unit)) : null;
+    if (nextLevel !== level) {
+      level = nextLevel;
+      regroup("pois");
+      regroup("company");
+    }
+  }
+  // Gom cụm: layers giữ mọi điểm của từng lớp, clusters giữ các cụm đang vẽ (bấm thì phóng vào).
+  let level = null;
+  const layers = { pois: { points: [], label: " điểm quan tâm" }, company: { points: [], label: " vị trí doanh nghiệp" } };
+  const clusters = { pois: [], company: [] };
+  function regroup(name) {
+    const { points, label, color, single } = layers[name];
+    const groups = level === null ? points.map((p) => [p]) : window.mapClusters.group(points, 52 * 2 ** level);
+    clusters[name] = groups.filter((g) => g.length > 1);
+    get("local-clusters-" + name).replaceChildren(...clusters[name].map((g, i) => {
+      const x = g.reduce((sum, p) => sum + p.x, 0) / g.length, y = g.reduce((sum, p) => sum + p.y, 0) / g.length;
+      const at = node("g", { transform: "translate(" + x + " " + y + ")" }), mark = node("g", {});
+      const title = node("title", {}), count = node("text", { dy: "0.35em" });
+      const circle = node("circle", { r: window.mapClusters.radius(g.length), "data-cluster": name + "," + i });
+      if (color) circle.setAttribute("fill", color);
+      title.textContent = format(g.length) + label + ". Bấm để phóng to.";
+      count.textContent = g.length < 1000 ? g.length : (g.length / 1000).toFixed(1).replace(".", ",") + "k";
+      circle.append(title);
+      mark.append(circle, count);
+      at.append(mark);
+      return at;
+    }));
+    single?.(groups);
+  }
+  function openCluster(id) {
+    const [name, i] = id.split(","), g = clusters[name][i];
+    const xs = g.map((p) => p.x), ys = g.map((p) => p.y);
+    const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+    // Vừa khung các điểm trong cụm, luôn gần hơn ít nhất hai lần để lần bấm nào cũng tách được
+    const f = Math.min(0.5, Math.max((right - left) * 1.3 / box.width, (bottom - top) * 1.3 / box.height, 80 / box.width));
+    const width = box.width * f, height = box.height * f;
+    view({ x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height });
   }
   function fit(code) {
     fitTo(byCode.get(code) || (byCode.size ? shapes : dots));
@@ -103,8 +144,9 @@ window.localCompanyMap = (selectArea, pickCell) => {
   svg.onpointerup = svg.onpointercancel = () => { start = null; };
   svg.onclick = (event) => {
     if (moved || event.detail > 1) return;
-    const { key, code, cell } = event.target.dataset;
+    const { key, code, cell, cluster } = event.target.dataset;
     popup.hidden = !key;
+    if (cluster) return openCluster(cluster);
     if (cell) return pickCell(cell);
     if (key) {
       showGroup(key, popup.querySelector("div"));
@@ -142,14 +184,23 @@ window.localCompanyMap = (selectArea, pickCell) => {
     highlight(selected, opacity);
     if (first) fit(currentWard);
   }
-  function pois(fc, visible, categories) {
-    const group = get("local-pois");
-    group.replaceChildren();
-    for (const { id, color } of categories.filter((c) => visible.includes(c.id))) {
-      const d = fc.features.filter((f) => f.properties.category === id)
-        .map((f) => "M" + project(f.geometry.coordinates).join(",") + "h0.01").join("");
-      if (d) group.append(node("path", { d, stroke: color, "stroke-linecap": "round" }));
-    }
+  function pois(fc, categories, color) {
+    Object.assign(layers.pois, {
+      color,
+      points: fc.features.map((f) => {
+        const [x, y] = project(f.geometry.coordinates);
+        return { x, y, category: f.properties.category };
+      }),
+      single(groups) {
+        const single = groups.filter((g) => g.length === 1).map((g) => g[0]), group = get("local-pois");
+        group.replaceChildren();
+        for (const { id, color: stroke } of categories) {
+          const d = single.filter((p) => p.category === id).map((p) => "M" + p.x + "," + p.y + "h0.01").join("");
+          if (d) group.append(node("path", { d, stroke, "stroke-linecap": "round" }));
+        }
+      },
+    });
+    regroup("pois");
   }
   // Lưới 250 m: colour là hàm trả màu theo điểm của ô, zoomTo để canh khung vào lưới.
   function grid(fc, colour, opacity, picked, zoomTo) {
@@ -198,15 +249,20 @@ window.localCompanyMap = (selectArea, pickCell) => {
     popup.hidden = true;
     showGroup = fill;
     const fragment = document.createDocumentFragment();
-    let positions = 0;
+    const points = [];
     for (const { geometry, properties: p } of features) {
       const [cx, cy] = project(geometry.coordinates);
       const pin = node("circle", { cx, cy, "data-key": p.key, fill: p.area ? "none" : p.color,
         class: (p.area ? "sample" : p.count > 1 ? "shared" : "single") + (p.ref ? " ref" : "") });
-      if (!p.area) positions++;
+      if (!p.area) points.push({ x: cx, y: cy, pin });
       fragment.append(pin);
     }
     dots.replaceChildren(fragment);
+    // Chấm nằm trong cụm vẫn ở trong trang, chỉ ẩn đi
+    Object.assign(layers.company, { points, single: (groups) => {
+      for (const g of groups) for (const p of g) p.pin.classList.toggle("grouped", g.length > 1);
+    } });
+    regroup("company");
     lines.replaceChildren();
     for (const group of [routes, segments]) {
       const d = group.flatMap(({ geometry: g }) =>
@@ -214,7 +270,7 @@ window.localCompanyMap = (selectArea, pickCell) => {
       lines.append(node("path", { d, stroke: group === routes ? "#d97706" : "#8052b2",
         "stroke-dasharray": group === routes ? "none" : "4 3" }));
     }
-    get("local-count").textContent = format(sites) + " hồ sơ · " + format(positions) + " vị trí";
+    get("local-count").textContent = !features.length ? "Lớp doanh nghiệp đang tắt" : format(sites) + " hồ sơ · " + format(points.length) + " vị trí";
     if (currentWard !== code || !box) {
       currentWard = code;
       fit(code);

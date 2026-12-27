@@ -288,7 +288,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 
 ### 6.2 P1: Hoàn thiện
 
-- [ ] **Giảm rối khi mở trang:** lớp thị trường mở rộng đã gom cụm và phóng to khi bấm. Hai lớp PoI và công ty gốc vẫn chưa gom cụm; bật chung với lớp mở rộng sẽ chồng lên nhau.
+- [x] **Giảm rối khi mở trang:** điểm quan tâm và doanh nghiệp gom cụm có số, bấm thì phóng to, trên cả WeMap và bản đồ nội bộ. Lớp doanh nghiệp tắt lúc mở trang, bật bằng **Hiện toàn thành phố** hoặc `?companies=all`. Bật nhiều lớp cùng lúc thì cụm của các lớp vẫn có thể đè lên nhau.
 - [ ] Kiểm tra các khối mới (Thị trường mở rộng, cà phê, lưới) theo hệ thiết kế chung: có 3 tệp CSS riêng, cần xem trên khổ 390px.
 - [x] **Thống nhất hai trang:** dùng chung token màu, font, thành phần (`app.css`) và thanh điều hướng (`partials/topbar.html`).
 - [x] **Đưa WeMap vào Studio:** tab Mặt bằng có bản đồ WeMap: đặt, kéo từng mặt bằng, vòng bán kính theo ô nhập. SDK chỉ nạp khi mở tab này; không có khóa hoặc WeMap lỗi thì báo rõ và vẫn nhập tọa độ.

@@ -125,7 +125,7 @@ Trên máy đã nạp bộ Hà Nội Anh/108, cập nhật mã từ `main` và d
 
 ## Bản Anh/109 · Kiểm tra trên trang chính
 
-Sau khi nạp đủ dữ liệu Hà Nội, mở [trang chính](http://127.0.0.1:8080/). Các lớp doanh nghiệp tự bật khi có bộ địa giới Hà Nội đầy đủ. Chọn **Tắt hết** hoặc mở [bản đồ không bật sẵn doanh nghiệp](http://127.0.0.1:8080/?companies=off) để kiểm tra từng lớp. **Hiện toàn thành phố** trở về các xã, phường. Dùng ô **Địa giới** để xem riêng cấp xã, cấp tỉnh hoặc cả nước.
+Sau khi nạp đủ dữ liệu Hà Nội, mở [trang chính](http://127.0.0.1:8080/). Các lớp doanh nghiệp tắt lúc mở trang. Chọn **Hiện toàn thành phố** hoặc mở [bản đồ bật sẵn doanh nghiệp](http://127.0.0.1:8080/?companies=all) để hiện tất cả, **Tắt hết** để kiểm tra từng lớp. Dùng ô **Địa giới** để xem riêng cấp xã, cấp tỉnh hoặc cả nước.
 
 Khi chưa cấu hình token, trang vẽ địa giới, đường và điểm bằng SVG từ API nội bộ. Nhấp điểm để xem hồ sơ cùng vị trí, lọc xã hoặc kéo để di chuyển. Bật POI theo nhu cầu. Chế độ này không có nền WeMap, tìm kiếm WeMap hay vẽ vùng tự do. Các tiện ích HTMX vẫn phụ thuộc CDN. Chỉ chạy kiểm tra `python -m tests.accept_guides http://127.0.0.1:8080` từ thư mục frontend trên bộ Hà Nội đầy đủ khi để trống token. Bài thử kiểm tra SVG thật và mô phỏng giao diện lập trình SDK có chặn mạng ngoài.
 

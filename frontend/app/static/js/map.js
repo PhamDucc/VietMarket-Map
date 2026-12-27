@@ -256,13 +256,15 @@
         layout: { "line-join": "round" }, paint: { "line-color": "#202B28", "line-width": 3 } });
     }
     if (!map.getSource("pois")) {
-      map.addSource("pois", { type: "geojson", data: EMPTY });
-      map.addLayer({ id: "pois-circle", type: "circle", source: "pois",
+      map.addSource("pois", { type: "geojson", data: EMPTY, ...window.mapClusters.source });
+      map.addLayer({ id: "pois-circle", type: "circle", source: "pois", filter: ["!", ["has", "point_count"]],
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 12, 2.6, 15, 6],
           "circle-color": ["match", ["get", "category"], ...CATS.flatMap((c) => [c.id, c.color]), "#64748B"],
           "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 0, 13, 1], "circle-stroke-color": "#FFFFFF",
         } });
+      window.mapClusters.add(map, "pois", "pois", { "circle-color": poiColour(),
+        "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1.5 }, "#FFFFFF");
     }
     if (!map.getSource("draw")) {
       map.addSource("draw", { type: "geojson", data: EMPTY });
@@ -456,14 +458,20 @@
     updateGrid(zoomTo);
   }
 
+  // Cụm chỉ gồm một nhóm thì mang màu nhóm đó, gồm nhiều nhóm thì xám
+  const poiGroup = () => state.visibleCats.length === 1 && CATS.find((c) => c.id === state.visibleCats[0]);
+  const poiColour = () => poiGroup()?.color || "#4A5A55";
+
   function updatePois() {
-    if (state.local) state.local.pois(state.pois || EMPTY, state.visibleCats, CATS);
+    // Lọc trước khi đưa vào bản đồ: bộ lọc của lớp không đổi được số trong cụm
+    const pois = { type: "FeatureCollection",
+      features: (state.pois || EMPTY).features.filter((f) => state.visibleCats.includes(f.properties.category)) };
+    if (state.local) state.local.pois(pois, CATS, poiColour());
     const map = state.map;
     if (!state.ready) return;
     const src = map.getSource("pois");
-    if (src) src.setData(state.pois || EMPTY);
-    if (map.getLayer("pois-circle"))
-      map.setFilter("pois-circle", ["in", ["get", "category"], ["literal", state.visibleCats]]);
+    if (src) src.setData(pois);
+    if (map.getLayer("pois-clusters")) map.setPaintProperty("pois-clusters", "circle-color", poiColour());
   }
 
   function updateDraw() {
@@ -1078,8 +1086,26 @@
     state.cellPopup.on("close", unpickCell);
     const cellAt = (point) => state.grid && map.getLayer("grid-fill")
       ? map.queryRenderedFeatures(point, { layers: ["grid-fill"] })[0]?.properties : null;
+    // Lớp vẽ sau nằm trên nên xét trước
+    const clusterAt = (point) => {
+      if (!state.ready) return null;
+      const company = window.mapClusters.at(map, point, "company");
+      if (company) return { source: "company-points", feature: company, label: "Doanh nghiệp", unit: " vị trí" };
+      const poi = window.mapClusters.at(map, point, "pois");
+      return poi && { source: "pois", feature: poi, label: poiGroup()?.label || "Điểm quan tâm", unit: " điểm" };
+    };
     map.on("mousemove", "areas-fill", (e) => {
       if (busy()) return;
+      const cluster = clusterAt(e.point);
+      if (cluster) {
+        map.getCanvas().style.cursor = "pointer";
+        const tip = document.createElement("div"), title = document.createElement("strong");
+        tip.className = "map-tip";
+        title.textContent = cluster.label;
+        tip.append(title, fmt(cluster.feature.properties.point_count) + cluster.unit + ". Bấm để phóng to.");
+        popup.setLngLat(e.lngLat).setDOMContent(tip).addTo(map);
+        return;
+      }
       if (companyHit(e.point)) { popup.remove(); return; }
       map.getCanvas().style.cursor = "pointer";
       const p = e.features?.[0]?.properties || {}, cell = cellAt(e.point);
@@ -1096,7 +1122,7 @@
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
-      if (busy() || companyHit(e.point)) return;
+      if (busy() || clusterAt(e.point) || companyHit(e.point)) return;
       const cell = cellAt(e.point);
       if (cell) { popup.remove(); pickCell(cell.id); return; }
       const f = e.features && e.features[0];
@@ -1109,7 +1135,14 @@
         setPoint(which, [e.lngLat.lng, e.lngLat.lat]);
         return;
       }
-      if (!state.drawing) return;
+      if (!state.drawing) {
+        const cluster = clusterAt(e.point);
+        if (cluster) { popup.remove(); window.mapClusters.open(map, cluster.source, cluster.feature); }
+        // Bấm trúng cụm hay công ty thì không để WeGeocoder tra địa chỉ và bay đi chỗ khác.
+        // Hàm này chạy trước hàm của WeGeocoder; syncGeocoder() hiện lại ô tìm sau cú bấm.
+        if (state.geocoder && (cluster || companyHit(e.point))) { state.geocoder.hide(); syncGeocoder(); }
+        return;
+      }
       state.draft.push([e.lngLat.lng, e.lngLat.lat]);
       updateDraw(); renderDrawButtons();
     });
@@ -1264,7 +1297,8 @@
   initMap();
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
-  if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
+  // Lớp doanh nghiệp tắt lúc mở trang: cụm của nó nằm đè lên cụm quán cà phê ở trung tâm
+  if (mode === "all") $("#company-city").click();
   renderDrawButtons();
   loadData().then(() => {
     if (project) showProject(project);

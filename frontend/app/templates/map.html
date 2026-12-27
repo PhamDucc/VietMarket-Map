@@ -88,12 +88,13 @@
         {% endfor %}
       </div>
       <p class="hint">Nguồn duy nhất: OpenStreetMap{% if app_config.poiPeriod %}, chụp ngày {{ app_config.poiPeriod }}{% endif %}. Có thể thiếu điểm.</p>
+      <p class="hint">Nhìn xa thì các điểm gần nhau gộp thành cụm có số. Bấm cụm để phóng to.</p>
     </details>
 
     <details class="group">
       <summary>Doanh nghiệp</summary>
       <a class="btn small" href="/?map={{ 'offline' if offline_sdk else ('online' if has_token else 'local') }}&amp;companies=off&amp;layer=coverage">Xem thêm mốc đề xuất trên toàn thành phố</a>
-      <div id="company-layers" {% if meta and not meta.has_demo and meta.n_areas >= 126 %}data-city-default{% endif %}>
+      <div id="company-layers">
         <div class="btn-row">
           <button type="button" id="company-city" class="btn small">Hiện toàn thành phố</button>
           <button type="button" id="company-clear" class="btn small">Tắt hết</button>
@@ -205,6 +206,7 @@
           <g id="local-pois"></g>
           <g id="local-lines" fill="none"></g>
           <g id="local-dots"></g>
+          <g id="local-clusters"><g id="local-clusters-pois"></g><g id="local-clusters-company"></g></g>
         </svg>
         <div class="local-caption">
           <strong id="local-count" aria-live="polite">Đang tải địa giới…</strong>

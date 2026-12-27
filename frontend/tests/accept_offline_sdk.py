@@ -41,13 +41,15 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
                     page.wait_for_timeout(550)
                     page.screenshot(path=shots / (name + ".png"))
 
-            page.goto(origin + "/")
+            page.goto(origin + "/?companies=all")
             assert page.evaluate("APP_CONFIG.offlineSdk && !APP_CONFIG.wemapToken")
             assert page.input_value("#map-engine") == "offline"
             assert page.locator("#map-engine option[value=online]").is_disabled()
             assert page.locator("script[src*='wemap-gl.js']").get_attribute("src").startswith("/static/")
             page.wait_for_function(
-                "()=>window.sdkMap?.getLayer('company-points') && sdkMap.queryRenderedFeatures({layers:['company-points']}).length===4214"
+                "()=>window.sdkMap?.getLayer('company-clusters')"
+                " && sdkMap.getSource('company-points').serialize().data.features.length===4214"
+                " && sdkMap.queryRenderedFeatures({layers:['company-clusters']}).length>0"
             )
             print("SDK: 4214 positions", flush=True)
             capture("firms")
@@ -71,7 +73,9 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
                 == 14723
             )
             page.check("input[name=cat][value=cafe]")
-            page.wait_for_function("()=>sdkMap.queryRenderedFeatures({layers:['pois-circle']}).length>0")
+            page.wait_for_function(
+                "()=>sdkMap.queryRenderedFeatures({layers:['pois-circle','pois-clusters']}).length>0"
+            )
             assert page.is_enabled("#draw-start")
             info = page.request.get(origin + "/api/v1/expansion/summary", max_redirects=0).json()
             c = info["coverage"]

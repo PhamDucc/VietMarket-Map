@@ -42,6 +42,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 
 - Quay về bản đồ nội bộ (`/?map=offline` hoặc bấm **Bản đồ** trên thanh điều hướng):
   - **Bốn bước:** trang mở ở tab **Chọn**. Chọn nhóm khách và ngân sách một ly để xem khách cần gì (giả định), bao nhiêu món mẫu nằm trong ngân sách và phường nên xem trước. Bấm tên phường để mở **Hồ sơ**, bấm **So sánh 5 phường đầu** để sang **Xếp hạng**, rồi sang **Vị trí** để chọn điểm và lập danh sách xác minh. Thứ hạng ở tab Chọn theo từng nhóm khách, khác thứ hạng ở tab Xếp hạng.
+  - **Cụm điểm:** nhìn xa thì các điểm gần nhau gộp thành vòng tròn có số, bấm để phóng to. Cụm tô kín là điểm quan tâm, cụm nền trắng viền xanh là doanh nghiệp (bật ở nhóm **Doanh nghiệp**).
   - **Tô màu địa bàn:** chọn chỉ số tô màu (dân số, mật độ, đối thủ…) và chỉnh thanh **Độ đậm lớp màu**.
   - **Hồ sơ địa bàn:** bấm nút **Xem phường thí điểm Cầu Giấy** (mã `00166`) hoặc bấm bất kỳ xã/phường nào trên bản đồ để xem dân số, đối thủ, điểm hút khách và nguồn số liệu ở tab **Hồ sơ** bên phải.
   - **Xếp hạng thử nghiệm & Độ ổn định:** mở tab **Xếp hạng**, kéo 3 thanh trượt trọng số (`Quy mô khách`, `Tiếp cận`, `Cạnh tranh`) hoặc bấm **Về trọng số mặc định**. Không có thanh nhu cầu trực tiếp vì nhóm không khảo sát khách hàng.

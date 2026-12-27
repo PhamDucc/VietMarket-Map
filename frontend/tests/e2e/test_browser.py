@@ -725,3 +725,44 @@ def test_studio_sites_are_picked_on_the_map(page: Page, live_server: str) -> Non
     expect(page.locator("#site-map")).to_be_hidden()
     expect(page.locator("#points .point")).to_have_count(2)
     assert "bi-mat" not in page.content()
+
+
+def test_points_cluster_on_the_local_map(page: Page, live_server: str) -> None:
+    """Nhìn xa thì gộp thành cụm có số, bấm thì phóng vào tới khi tách hết; lọc nhóm thì số đổi theo."""
+
+    def point(i: int, category: str) -> dict:
+        at = [105.79 + i % 5 * 0.0004, 21.03 + i // 5 * 0.0004]
+        return {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": at},
+            "properties": {"id": i, "name": f"Điểm {i}", "category": category},
+        }
+
+    points = [point(i, "cafe") for i in range(12)] + [point(i, "food") for i in range(12, 20)]
+    body = {"type": "FeatureCollection", "features": points, "total": 20, "has_more": False}
+    page.route("**/api/v1/pois?*", lambda route: route.fulfill(json=body))
+    page.goto(live_server + "/")
+    page.wait_for_selector("#local-areas path", state="attached")
+    # Lớp doanh nghiệp tắt lúc mở trang
+    expect(page.locator("#local-dots circle")).to_have_count(0)
+    expect(page.locator("#company-city")).to_have_count(1)
+    cafe, food = page.locator("[name=cat][value=cafe]"), page.locator("[name=cat][value=food]")
+    cafe.check()
+    marks = page.locator("#local-clusters-pois circle")
+    label = page.locator("#local-clusters-pois text")
+    for _ in range(4):
+        page.click("#local-minus")
+    expect(label).to_have_text(["12"])
+    expect(marks).to_have_attribute("fill", "#B4532A")
+    food.check()
+    expect(label).to_have_text(["20"])
+    expect(marks).to_have_attribute("fill", "#4A5A55")
+    assert page.locator("#local-pois path").count() == 0
+    for _ in range(12):
+        if not marks.count():
+            break
+        marks.first.dispatch_event("click")
+    expect(marks).to_have_count(0)
+    # Tách hết: mỗi nhóm một đường vẽ, đủ 20 chấm
+    drawn = "() => [...document.querySelectorAll('#local-pois path')].map(p => p.getAttribute('d').split('M').length - 1)"
+    assert sorted(page.evaluate(drawn)) == [8, 12]

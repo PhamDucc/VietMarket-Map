@@ -27,7 +27,7 @@ def accept(page: Page, url: str) -> None:
 
     page.route("**/*", limit)
     page.set_default_timeout(30000)
-    page.goto(url + "/")
+    page.goto(url + "/?companies=all")
     assert page.locator("#company-status").count()
     # Các nhóm lớp gập được: mở hết để thao tác như người dùng đã mở nhóm
     page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")
