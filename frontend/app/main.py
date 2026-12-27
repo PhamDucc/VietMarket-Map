@@ -12,9 +12,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
-from app.api_client import BackendError, close_api
+from app.account import SameOriginOnly
+from app.account import router as account_router
+from app.api_client import AccessDenied, BackendError, close_api
 from app.config import get_settings
-from app.routes import router
+from app.payment import router as payment_router
+from app.policies import router as policy_router
+from app.projects import router as project_router
+from app.routes import router, templates
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -44,7 +49,17 @@ def create_app() -> FastAPI:
     app = FastAPI(title="VietMarket Map", version="0.4.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.add_middleware(CompressData, minimum_size=2048, compresslevel=3)
+    app.add_middleware(SameOriginOnly)
+    app.include_router(account_router)
+    app.include_router(payment_router)
+    app.include_router(project_router)
+    app.include_router(policy_router)
     app.include_router(router)
+
+    @app.exception_handler(AccessDenied)
+    def access_denied(request: Request, e: AccessDenied) -> Response:
+        # Mảnh HTMX: trả 200 để lời mời hiện đúng chỗ kết quả
+        return templates.TemplateResponse(request, "partials/upgrade.html", {"denied": e.detail})
 
     @app.exception_handler(BackendError)
     def backend_down(request: Request, e: BackendError) -> Response:

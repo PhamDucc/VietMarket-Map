@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Đã xóa tài khoản · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "login", viewer = none %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow">
+  <h1>Đã xóa tài khoản</h1>
+  <p role="status">Email, gói, lượt dùng, đơn và dự án của bạn đã được xóa khỏi hệ thống.</p>
+  <p class="hint">Phương án lưu riêng trong trình duyệt này vẫn còn. Muốn xóa, dùng chức năng xóa dữ liệu trang web của trình duyệt.</p>
+  <p class="btn-row"><a class="btn" href="/">Về bản đồ</a></p>
+</main>
+{% endblock %}

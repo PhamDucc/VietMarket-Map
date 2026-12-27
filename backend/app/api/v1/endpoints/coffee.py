@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app.services.coffee_cache import snapshot
 from app.services.coffee_pdf import pdf
+from app.services.plans import require
 from pipelines.chain_benchmark import benchmark as chain_check
 from pipelines.coffee_anchors import matches
 from pipelines.coffee_gap import gap
@@ -47,7 +48,7 @@ def cells(max_cafes: int = Query(100, ge=0, le=1000), school_m: int = Query(0, g
     return dict(cells=matches(d["cells"], max_cafes, school_m), holdout=d["holdout"])
 
 
-@router.get("/report.pdf")
+@router.get("/report.pdf", dependencies=[Depends(require("export"))])
 def report(cell: str = Query("", max_length=40)):
     d = snapshot()
     if cell and not any(c["id"] == cell for c in d["cells"]):

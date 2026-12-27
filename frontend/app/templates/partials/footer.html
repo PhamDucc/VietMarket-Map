@@ -1,0 +1,10 @@
+{# Chân trang dùng chung; trang bản đồ đặt ở cuối cột trái, trang Phân tích đặt ở cuối phần nội dung #}
+<footer class="site-footer">
+  <nav aria-label="Chính sách">
+    <a href="/terms">Điều khoản sử dụng</a>
+    <a href="/privacy">Chính sách bảo mật</a>
+    <a href="/refund">Thanh toán và hoàn tiền</a>
+  </nav>
+  <p>Đồ án học tập của Nhóm 4, môn Các hệ thống Thương mại điện tử. Liên hệ:
+    {% if contact_email() %}<a href="mailto:{{ contact_email() }}">{{ contact_email() }}</a> hoặc {% endif %}<a href="{{ issues_url }}" target="_blank" rel="noopener">trang góp ý trên GitHub</a>.</p>
+</footer>

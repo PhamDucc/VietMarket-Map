@@ -1,0 +1,11 @@
+<div class="caution" role="alert" data-denied="{{ denied.code }}">
+  <p>{{ denied.message }}</p>
+  <p class="btn-row">
+    {% if denied.code == "login_required" %}
+    <a class="btn small" href="/login?next=/">Đăng nhập</a>
+    <a class="btn small" href="/register?next=/">Tạo tài khoản miễn phí</a>
+    {% else %}
+    <a class="btn small" href="/pricing?feature={{ denied.feature }}">Xem gói Pro</a>
+    {% endif %}
+  </p>
+</div>

@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.services.isochrones import Direction, Mode, isochrones
+from app.services.plans import Token, site_tool_use
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -29,7 +30,8 @@ class IsochroneRequest(BaseModel):
 
 
 @router.post("/isochrones")
-def get_isochrones(body: IsochroneRequest) -> dict[str, Any]:
-    if body.direction == "outbound":
-        return isochrones(body.lng, body.lat, body.mode, list(body.minutes))
-    return isochrones(body.lng, body.lat, body.mode, list(body.minutes), direction=body.direction)
+def get_isochrones(body: IsochroneRequest, token: Token) -> dict[str, Any]:
+    with site_tool_use(token):
+        if body.direction == "outbound":
+            return isochrones(body.lng, body.lat, body.mode, list(body.minutes))
+        return isochrones(body.lng, body.lat, body.mode, list(body.minutes), direction=body.direction)

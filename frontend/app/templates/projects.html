@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Dự án · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "projects" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page projects">
+  <h1>Dự án của tôi</h1>
+  <p class="intro">Dự án giữ lựa chọn của bạn, không giữ kết quả. Mở lại thì tính trên dữ liệu hiện tại.</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if limit is not none %}<p class="hint">Gói {{ viewer.plan_name }} lưu {{ limit }} dự án, đang dùng {{ projects | length }}. <a href="/pricing?feature=projects">Xem gói Pro</a></p>{% endif %}
+  {% if projects %}
+  <ul class="project-list">
+    {% for p in projects %}
+    <li>
+      <div class="project-main">
+        <h2><a href="{{ p.url }}">{{ p.name }}</a></h2>
+        <p>{{ p.about }}</p>
+        <p class="hint">Sửa lần cuối {{ p.updated_at | datetime }}</p>
+      </div>
+      <div class="project-tools">
+        <a class="btn small" href="{{ p.url }}" aria-label="Mở {{ p.name }}">Mở</a>
+        <details name="tools-{{ p.id }}"><summary class="btn small">Đổi tên</summary>
+          <form method="post" action="/projects/{{ p.id }}/rename">
+            <input class="input" name="name" value="{{ p.name }}" maxlength="80" required aria-label="Tên mới của {{ p.name }}">
+            <button class="btn small">Lưu tên</button>
+          </form>
+        </details>
+        <details name="tools-{{ p.id }}"><summary class="btn small">Xóa</summary>
+          <form method="post" action="/projects/{{ p.id }}/delete">
+            <p>Xóa hẳn “{{ p.name }}”? Không khôi phục được.</p>
+            <button class="btn small danger">Xóa dự án</button>
+          </form>
+        </details>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Chưa có dự án nào. Mở <a href="/">bản đồ</a>, chọn địa bàn hoặc đặt điểm A, B ở tab Vị trí rồi bấm Lưu dự án.</p>
+  {% endif %}
+</main>
+{% endblock %}

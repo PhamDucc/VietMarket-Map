@@ -24,6 +24,12 @@ services:
       BBOX: ${BBOX:-20.93,105.72,21.06,105.88}
       ADMIN_LEVEL: ${ADMIN_LEVEL:-8}
       DATA_DIR: /data
+      # false: mở mọi tính năng, không cần đăng nhập (dùng khi chạy script nghiệm thu)
+      PLANS_ENFORCED: ${PLANS_ENFORCED:-true}
+      # Thanh toán thử qua VNPay sandbox; để trống khóa thì không mở thanh toán
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${FRONTEND_PORT:-8080}}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       # Docker Desktop trên Windows không báo sự kiện đổi file qua bind mount, nên dò định kỳ
       WATCHFILES_FORCE_POLLING: "true"
     # Khi phát triển: tự chạy migration rồi bật uvicorn --reload; mã nguồn gắn từ máy vào /srv
@@ -40,6 +46,7 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       WEMAP_ACCESS_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       WATCHFILES_FORCE_POLLING: "true"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
     depends_on: [backend]

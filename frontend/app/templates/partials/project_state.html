@@ -1,0 +1,7 @@
+{% if project %}<input type="hidden" name="project_id" value="{{ project.id }}">{% endif %}
+{% if denied %}{% include "partials/upgrade.html" %}
+{% elif error %}<p class="error" role="alert">{{ error }}</p>
+{% elif saved %}<p class="hint">Đã lưu “{{ project.name }}” lúc {{ project.updated_at | datetime }}.</p>
+{% elif project %}<p class="hint">Đang mở “{{ project.name }}”. Bấm các nút bên dưới để tính lại trên dữ liệu hiện tại.</p>
+{% else %}<p class="hint">Lưu địa bàn, trọng số, danh sách so sánh, điểm A, B và lựa chọn ở tab này.</p>{% endif %}
+{% if project %}<div class="btn-row"><button class="btn small" name="as_new" value="1">Lưu thành dự án mới</button> <a class="btn small" href="/projects">Dự án của tôi</a></div>{% endif %}

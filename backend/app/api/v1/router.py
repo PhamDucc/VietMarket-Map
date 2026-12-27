@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    account,
     coffee,
     companies,
     expansion,
@@ -11,7 +12,9 @@ from app.api.v1.endpoints import (
     locations,
     market_gaps,
     meta,
+    payment,
     pois,
+    project,
     quality,
     recommendations,
     references,
@@ -27,6 +30,9 @@ from app.api.v1.endpoints import (
 
 api_router = APIRouter(prefix="/api/v1")
 for r in (
+    account.router,
+    payment.router,
+    project.router,
     coffee.router,
     locations.router,
     recommendations.router,

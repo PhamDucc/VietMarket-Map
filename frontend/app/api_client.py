@@ -1,7 +1,9 @@
 """Gọi JSON API của backend qua HTTP. Mọi số liệu frontend hiển thị đều lấy từ đây."""
 
+import copy
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -12,22 +14,55 @@ class BackendError(Exception):
     """Backend không trả lời được (tắt, lỗi mạng, lỗi 5xx)."""
 
 
+class AccessDenied(Exception):
+    """Cần đăng nhập, nâng cấp gói hoặc đã hết lượt trong ngày."""
+
+    def __init__(self, detail: dict[str, Any]):
+        super().__init__(detail["message"])
+        self.detail = detail
+
+
+def _denial(r: httpx.Response) -> dict[str, Any] | None:
+    if r.status_code not in (401, 403):
+        return None
+    try:
+        detail = r.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detail if isinstance(detail, dict) and {"code", "feature", "message"} <= detail.keys() else None
+
+
 class BackendClient:
+    _token = ""
+
     def __init__(self, base_url: str, timeout: float = 30.0, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(
             base_url=base_url.rstrip("/") + "/api/v1", timeout=timeout, transport=transport
         )
+
+    def for_token(self, token: str) -> "BackendClient":
+        """Bản dùng chung kết nối, gắn phiên của một người dùng."""
+        other = copy.copy(self)
+        other._token = token
+        return other
+
+    def _headers(self) -> dict[str, str]:
+        # Cookie do người dùng gửi: ký tự lạ thì coi như chưa đăng nhập
+        ok = self._token.isascii() and self._token.isprintable()
+        return {"Authorization": f"Bearer {self._token}"} if self._token and ok else {}
 
     def close(self) -> None:
         self._http.close()
 
     def _send(self, method: str, path: str, **kw: Any) -> httpx.Response:
         try:
-            r = self._http.request(method, path, **kw)
+            r = self._http.request(method, path, headers={**self._headers(), **kw.pop("headers", {})}, **kw)
         except httpx.HTTPError as e:
             raise BackendError(f"Không kết nối được backend: {e}") from e
         if r.status_code >= 500:
             raise BackendError(f"Backend lỗi {r.status_code} khi gọi {path}")
+        if denied := _denial(r):
+            raise AccessDenied(denied)
         return r
 
     def _json(self, method: str, path: str, **kw: Any) -> Any:
@@ -36,6 +71,98 @@ class BackendClient:
         return r.json()
 
     # --- các endpoint frontend dùng ---
+    def access(self) -> dict[str, Any]:
+        return dict(self._json("GET", "/account/access"))
+
+    def plans(self) -> dict[str, Any]:
+        return dict(self._json("GET", "/plans"))
+
+    def open_session(
+        self, action: str, payload: dict[str, Any], client_ip: str
+    ) -> tuple[dict[str, Any] | None, str]:
+        """action: "login" | "register". Trả (phiên, "") hoặc (None, lý do để hiện cho người dùng)."""
+        r = self._send("POST", f"/account/{action}", json=payload, headers={"X-Client-IP": client_ip})
+        if r.is_success:
+            return dict(r.json()), ""
+        if r.status_code == 422:
+            return None, "Email không hợp lệ hoặc mật khẩu không đủ 8 ký tự."
+        return None, str(r.json().get("detail", "Không thực hiện được. Thử lại sau."))
+
+    def account_action(self, action: str, payload: dict[str, str]) -> str:
+        """action: "password" | "delete". Trả lý do không làm được, chuỗi rỗng khi thành công."""
+        r = self._send("POST", f"/account/{action}", json=payload)
+        if r.is_success:
+            return ""
+        if r.status_code == 422:
+            return "Nhập đủ mật khẩu; mật khẩu mới cần 8–128 ký tự."
+        return str(r.json().get("detail", "Không thực hiện được. Thử lại sau."))
+
+    def close_session(self) -> None:
+        self._send("POST", "/account/logout")
+
+    def create_payment(self, plan: str, client_ip: str) -> tuple[dict[str, Any] | None, str]:
+        r = self._send("POST", "/payments", json={"plan": plan}, headers={"X-Client-IP": client_ip})
+        if r.is_success:
+            return dict(r.json()), ""
+        if r.status_code == 422:
+            return None, "Gói này chưa mở thanh toán."
+        return None, str(r.json().get("detail", "Không tạo được đơn. Thử lại sau."))
+
+    def payments(self) -> list[dict[str, Any]]:
+        return list(self._json("GET", "/payments"))
+
+    def payment(self, ref: str, check: bool = False) -> tuple[dict[str, Any] | None, str]:
+        """Một đơn của người đang đăng nhập; check: nhờ backend hỏi lại VNPay trước."""
+        path, error = f"/payments/{quote(ref, safe='')}", ""
+        if check:
+            r = self._send("POST", path + "/check")
+            if r.status_code == 429:
+                error = str(r.json()["detail"])
+        r = self._send("GET", path)
+        if r.status_code == 404:
+            return None, "Không tìm thấy đơn này."
+        r.raise_for_status()
+        return dict(r.json()), error
+
+    def payment_ipn(self, query: str) -> dict[str, Any]:
+        r = self._send("POST", "/payments/vnpay/ipn", json={"query": query})
+        if not r.is_success:  # chuỗi quá dài: không phải yêu cầu của VNPay
+            return {"RspCode": "97", "Message": "Invalid signature"}
+        return dict(r.json())
+
+    def payment_return(self, query: str) -> str:
+        """Mã đơn, hoặc chuỗi rỗng khi không xác minh được."""
+        r = self._send("POST", "/payments/vnpay/return", json={"query": query})
+        return str(r.json()["ref"]) if r.is_success else ""
+
+    def projects(self) -> dict[str, Any]:
+        return dict(self._json("GET", "/projects"))
+
+    def project(self, project_id: str) -> dict[str, Any] | None:
+        r = self._send("GET", f"/projects/{project_id}")
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return dict(r.json())
+
+    def save_project(
+        self, name: str, content: dict[str, Any] | None, project_id: str = ""
+    ) -> tuple[dict[str, Any] | None, str]:
+        """Tạo mới, hoặc cập nhật khi có project_id; content None là chỉ đổi tên."""
+        body = {"name": name, "content": content} if content is not None else {"name": name}
+        if project_id:
+            r = self._send("PATCH", f"/projects/{project_id}", json=body)
+        else:
+            r = self._send("POST", "/projects", json=body)
+        if r.is_success:
+            return dict(r.json()), ""
+        if r.status_code == 422:
+            return None, "Tên dự án cần 1–80 ký tự; lựa chọn trên bản đồ phải hợp lệ."
+        return None, str(r.json().get("detail", "Không lưu được. Thử lại sau."))
+
+    def delete_project(self, project_id: str) -> bool:
+        return self._send("DELETE", f"/projects/{project_id}").is_success
+
     def meta(self) -> dict[str, Any]:
         return dict(self._json("GET", "/meta"))
 
@@ -65,6 +192,8 @@ class BackendClient:
         r = self.proxy_post(path, payload)
         if r.is_success:
             return dict(r.json()), ""
+        if denied := _denial(r):
+            raise AccessDenied(denied)
         try:
             detail = r.json().get("detail")
         except (ValueError, AttributeError):
@@ -75,14 +204,14 @@ class BackendClient:
 
     def proxy_post(self, path: str, payload: dict[str, Any]) -> httpx.Response:
         try:
-            return self._http.post("/" + path, json=payload)
+            return self._http.post("/" + path, json=payload, headers=self._headers())
         except httpx.HTTPError as exc:
             raise BackendError("Backend không phản hồi.") from exc
 
     def proxy_get(self, path: str, params: list[tuple[str, str]]) -> httpx.Response:
         """Chuyển tiếp nguyên văn một GET (dùng cho map.js lấy GeoJSON)."""
         try:
-            return self._http.get("/" + path, params=tuple(params))
+            return self._http.get("/" + path, params=tuple(params), headers=self._headers())
         except httpx.HTTPError as exc:
             raise BackendError("Backend không phản hồi.") from exc
 

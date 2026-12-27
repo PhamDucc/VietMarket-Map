@@ -1,0 +1,11 @@
+<section class="project-box" aria-label="Dự án">
+  <form id="project-form" hx-post="/ui/projects" hx-target="#project-state" hx-sync="this:drop">
+    <label class="field" for="project-name">Tên dự án</label>
+    <div class="project-row">
+      <input class="input" id="project-name" name="name" maxlength="80" required autocomplete="off"
+             placeholder="Ví dụ: Quán gần ĐH Sư phạm" value="{{ project.name if project else '' }}">
+      <button class="btn">Lưu dự án</button>
+    </div>
+    <div id="project-state" aria-live="polite">{% include "partials/project_state.html" %}</div>
+  </form>
+</section>

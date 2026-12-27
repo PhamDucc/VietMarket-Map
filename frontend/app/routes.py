@@ -12,19 +12,25 @@ from typing import Annotated, Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app import ui
-from app.api_client import BackendClient, BackendError, get_api
+from app.account import PRIVATE, Api, can, local_date, local_datetime, viewer_of
+from app.api_client import AccessDenied, BackendError
 from app.config import Settings, get_settings
+from app.projects import PROJECT_ID, login_then
 
 log = logging.getLogger(__name__)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["fmt"] = ui.fmt
+templates.env.filters["date"] = local_date
+templates.env.filters["datetime"] = local_datetime
 templates.env.globals.update(
     local_htmx=(Path(__file__).parent / "static/vendor/htmx.org@2.0.4/htmx.min.js").is_file(),
+    can=can,
+    asset=ui.asset,
     status_label=ui.status_label,
     confidence_tone=ui.confidence_tone,
     CATS=ui.CATS,
@@ -32,10 +38,12 @@ templates.env.globals.update(
     INDICATORS=ui.INDICATORS,
     DEFAULT_INDICATOR=ui.DEFAULT_INDICATOR,
     SITE_CATS=ui.SITE_CATS,
+    policy_version=ui.POLICY_VERSION,
+    issues_url=ui.ISSUES_URL,
+    contact_email=lambda: get_settings().contact_email,
 )
 
 router = APIRouter(include_in_schema=False)
-Api = Annotated[BackendClient, Depends(get_api)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 Html = HTMLResponse
 
@@ -96,7 +104,17 @@ def wemap_check(request: Request, settings: SettingsDep) -> Html:
 
 
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request, api: Api, settings: SettingsDep) -> Html:
+def index(request: Request, api: Api, settings: SettingsDep, project: str = "") -> Response:
+    opened, project_error = None, ""
+    if project:
+        try:
+            opened = api.project(project) if PROJECT_ID.fullmatch(project) else None
+        except AccessDenied:
+            return login_then(f"/?project={project}")
+        except BackendError:
+            log.warning("Không đọc được dự án")
+        if not opened or opened["content"]["kind"] != "map":
+            opened, project_error = None, "Không mở được dự án này trên bản đồ."
     meta: dict[str, Any] | None = None
     backend_error = None
     try:
@@ -164,6 +182,8 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             if re.fullmatch(pattern, value):
                 params[key] = value
         local_map_url += "&" + urlencode(params)
+    if opened:
+        local_map_url += "&" + urlencode({"project": project})
     style = request.query_params.get("style", "")
     fallback_status = FALLBACK_REASONS.get(reason, DEFAULT_FALLBACK_STATUS) if force_local else None
     app_config = {
@@ -174,6 +194,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
         "defaultIndicator": ui.DEFAULT_INDICATOR,
+        "project": opened["content"] if opened else None,
     }
     headers = {"Cache-Control": "private, no-store"}
     if offline:
@@ -187,6 +208,7 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
         "map.html",
         {
             "meta": meta,
+            "viewer": viewer_of(api) if meta else None,
             "backend_error": backend_error,
             "has_token": has_token,
             "render_sdk": offline or has_token,
@@ -198,6 +220,8 @@ def index(request: Request, api: Api, settings: SettingsDep) -> Html:
             "local_map_url": local_map_url,
             "fallback_status": fallback_status,
             "app_config": app_config,
+            "project": opened,
+            "error": project_error,
             "weights": meta["weights"] if meta else {},
             "weight_labels": meta["weight_labels"] if meta else {},
             "weight_short": meta["weight_short_labels"] if meta else {},
@@ -234,7 +258,11 @@ def ui_ranking(
 ) -> Html:
     # Trọng số không gửi lên thì để backend dùng mặc định
     sent = {"size": size, "access": access, "demand": demand, "competition": competition}
-    out = api.rank({k: v for k, v in sent.items() if v is not None})
+    denied = None
+    try:
+        out = api.rank({k: v for k, v in sent.items() if v is not None})
+    except AccessDenied as e:  # vẫn hiện bảng với trọng số mặc định, kèm lời mời nâng cấp
+        denied, out = e.detail, api.rank({})
     max_compare = int(out["max_compare"])
     pins = list(dict.fromkeys(pin or []))
     too_many = len(pins) > max_compare
@@ -243,7 +271,7 @@ def ui_ranking(
     return templates.TemplateResponse(
         request,
         "partials/ranking.html",
-        {**out, "pins": pins, "pinned": pinned, "too_many": too_many, "selected": selected},
+        {**out, "pins": pins, "pinned": pinned, "too_many": too_many, "selected": selected, "denied": denied},
     )
 
 
@@ -325,19 +353,27 @@ def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
 
 
 @router.get("/studio", response_class=HTMLResponse)
-def studio(request: Request, settings: SettingsDep) -> Response:
+def studio(request: Request, api: Api, settings: SettingsDep, project: str = "") -> Response:
     mode = "offline" if settings.offline_sdk and offline_ready() else "local"
-    return templates.TemplateResponse(request, "studio.html", {"map_mode": mode})
+    viewer = viewer_of(api)
+    linked = project if PROJECT_ID.fullmatch(project) else ""
+    if linked and viewer and not viewer["user"]:
+        return login_then(f"/studio?project={linked}")
+    ctx = {"map_mode": mode, "viewer": viewer, "project_id": linked}
+    return templates.TemplateResponse(request, "studio.html", ctx, headers=PRIVATE)
 
 
 @router.get("/api/v1/{path:path}")
 def api_proxy(path: str, request: Request, api: Api) -> Response:
     """map.js lấy GeoJSON qua đây: trình duyệt chỉ nói chuyện với frontend, không cần CORS."""
     if path not in READ_ROUTES and not re.fullmatch(
-        r"regions/[a-zA-Z0-9_-]{1,32}/profile|coffee(?:/(?:[0-9]{5}|grid|report[.]pdf))?", path
+        r"projects/[0-9a-f-]{36}|regions/[a-zA-Z0-9_-]{1,32}/profile|coffee(?:/(?:[0-9]{5}|grid|report[.]pdf))?",
+        path,
     ):
         raise HTTPException(404, "Đường dẫn không được chuyển tiếp.")
     r = api.proxy_get(path, list(request.query_params.multi_items()))
+    if r.status_code in (401, 403) and "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/pricing?feature=export", 303)  # bấm link tải tệp khi chưa có quyền
     headers = {}
     if r.status_code == 200 and path in {"regions", "pois", "roads"}:
         headers["Cache-Control"] = "private, max-age=120"
@@ -353,6 +389,7 @@ READ_ROUTES = frozenset(
         "studio/verification",
         "meta",
         "pois",
+        "projects",
         "roads",
         "regions",
         "regions/coverage",
@@ -387,6 +424,7 @@ READ_ROUTES = frozenset(
 
 ANALYSIS_ROUTES = frozenset(
     {
+        "projects",
         "studio/dashboard",
         "studio/sites",
         "studio/report",

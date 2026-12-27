@@ -3,8 +3,11 @@
 Truy vấn không gian viết bằng SQL thuần trong app/repositories; schema chỉ đổi qua Alembic.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
+from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -42,6 +45,13 @@ def _get_pool() -> ConnectionPool:
         open_pool()
     assert _pool is not None
     return _pool
+
+
+@contextmanager
+def transaction() -> Iterator[Connection[Row]]:
+    """Nhiều câu lệnh cùng thành công hoặc cùng hủy."""
+    with _get_pool().connection() as conn:
+        yield conn  # type: ignore[misc]
 
 
 def query(sql: str, params: Any = None) -> list[Row]:

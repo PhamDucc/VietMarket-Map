@@ -1,6 +1,9 @@
 """Hằng số giao diện và bộ lọc Jinja2 (định dạng số kiểu Việt Nam, nhãn trạng thái dữ liệu)."""
 
+from pathlib import Path
 from typing import Any
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 INDICATORS: list[dict[str, str]] = [
     {
@@ -64,6 +67,11 @@ _STATUS = {
 }
 
 
+def asset(path: str) -> str:
+    """Đường dẫn tệp tĩnh kèm thời điểm sửa, để trình duyệt không dùng lại CSS và JS cũ."""
+    return f"/static/{path}?v={(STATIC_DIR / path).stat().st_mtime_ns // 1_000_000_000}"
+
+
 def fmt(v: Any, digits: int = 0) -> str:
     """1234567.8 -> '1.234.568' (digits=0) hoặc '1.234.567,8' (digits=1); None -> 'chưa có'."""
     if v is None:
@@ -89,3 +97,8 @@ def status_label(s: str | None) -> dict[str, str] | None:
 
 def confidence_tone(label: str) -> str:
     return {"cao": "ok", "thấp": "bad"}.get(label, "warn")
+
+
+# Ngày của bản chính sách đang hiện. Lưu kèm tài khoản lúc đăng ký để biết người dùng đã đồng ý với bản nào
+POLICY_VERSION = "2026-12-27"
+ISSUES_URL = "https://github.com/PhamDucc/VietMarket-Map/issues"

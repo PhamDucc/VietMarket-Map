@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "account" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow wide">
+  <h1>Tài khoản</h1>
+  {% if notice %}<p class="caution" role="status">{{ notice }}</p>{% endif %}
+  <dl class="stats">
+    <div class="dl-row"><dt>Email</dt><dd>{{ viewer.user.email }}</dd></div>
+    <div class="dl-row"><dt>Gói hiện tại</dt><dd>{{ viewer.plan_name }}</dd></div>
+    <div class="dl-row"><dt>Hết hạn</dt><dd>{% if viewer.ends_at %}{{ viewer.ends_at | date }}{% else %}Không thời hạn{% endif %}</dd></div>
+    <div class="dl-row"><dt>Gợi ý địa điểm và vùng phục vụ hôm nay</dt>
+      <dd>{% if viewer.site_tools.limit is none %}Không giới hạn{% else %}{{ viewer.site_tools.used }}/{{ viewer.site_tools.limit }} lượt{% endif %}</dd></div>
+    <div class="dl-row"><dt>Ngày tạo</dt><dd>{{ viewer.user.created_at | date }}</dd></div>
+  </dl>
+  {% if viewer.plan == "free" %}<p class="btn-row"><a class="btn primary" href="/pricing">Xem gói Pro</a></p>{% endif %}
+
+  <p class="btn-row"><a class="btn" href="/projects">Dự án của tôi</a></p>
+
+  <h2>Lịch sử gói</h2>
+  {% if viewer.periods %}
+  <div class="table-scroll"><table class="plan-table">
+    <thead><tr><th>Gói</th><th>Từ</th><th>Đến</th><th>Nguồn</th></tr></thead>
+    <tbody>{% for p in viewer.periods %}
+      <tr><td>{{ p.plan_name }}</td><td>{{ p.starts_at | date }}</td><td>{{ p.ends_at | date }}</td>
+        <td>{{ "Thanh toán" if p.source == "payment" else "Nhóm cấp" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="hint">Chưa có gói trả phí nào.</p>{% endif %}
+
+  {% if orders %}
+  <h2>Đơn thanh toán</h2>
+  <div class="table-scroll"><table class="plan-table">
+    <thead><tr><th>Mã đơn</th><th>Ngày</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+    <tbody>{% for o in orders %}
+      <tr><td><a href="/orders/{{ o.ref }}">{{ o.ref }}</a></td><td>{{ o.created_at | date }}</td><td>{{ o.amount_vnd | fmt }} đ</td>
+        <td>{{ {"paid": "Thành công", "failed": "Thất bại", "expired": "Hết hạn"}.get(o.status, "Chờ thanh toán") }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  <h2>Bảo mật và dữ liệu</h2>
+  <div class="account-tools">
+    <details {% if failed == "password" %}open{% endif %}><summary class="btn">Đổi mật khẩu</summary>
+      <form method="post" action="/account/password">
+        {% if failed == "password" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <input type="hidden" autocomplete="username" value="{{ viewer.user.email }}">
+        <label class="field" for="current">Mật khẩu hiện tại</label>
+        <input class="input" id="current" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <label class="field" for="new">Mật khẩu mới, ít nhất 8 ký tự</label>
+        <input class="input" id="new" name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+        <p class="hint">Các thiết bị khác sẽ bị đăng xuất.</p>
+        <button class="btn">Lưu mật khẩu mới</button>
+      </form>
+    </details>
+    <details {% if failed == "delete" %}open{% endif %}><summary class="btn">Xóa tài khoản</summary>
+      <form method="post" action="/account/delete">
+        {% if failed == "delete" %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <p>Xóa hẳn email, gói còn hạn, đơn thanh toán và mọi dự án đã lưu. Không khôi phục được.</p>
+        <label class="field" for="confirm">Nhập mật khẩu để xác nhận</label>
+        <input class="input" id="confirm" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <button class="btn danger">Xóa hẳn tài khoản</button>
+      </form>
+    </details>
+  </div>
+  <form method="post" action="/logout" class="btn-row"><button class="btn">Đăng xuất</button></form>
+</main>
+{% endblock %}

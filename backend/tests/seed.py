@@ -11,9 +11,23 @@ import sys
 from pathlib import Path
 
 import psycopg
+from argon2 import PasswordHasher
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = Path(__file__).resolve().parent / "fixtures" / "test_areas.geojson"
+# Tài khoản chỉ có trong database test; frontend/tests/conftest.py dùng cùng giá trị
+TEST_PASSWORD = "mat-khau-thu-nghiem"
+TEST_USERS = {"free@example.test": None, "pro@example.test": "pro"}
+
+
+def registration(email: str) -> dict[str, object]:
+    return {
+        "email": email,
+        "password": TEST_PASSWORD,
+        "terms": True,
+        "consent": True,
+        "policy_version": "2026-12-27",
+    }
 
 
 def migrate(url: str) -> None:
@@ -53,6 +67,17 @@ def seed(url: str) -> None:
                     """INSERT INTO pois (osm_id, name, category, geom, source_id, verified)
                                VALUES (%s, %s, %s, ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326), 'test', %s)""",
                     (p["osm_id"], p["name"], p["category"], g, p["verified"]),
+                )
+        for email, plan in TEST_USERS.items():
+            row = cur.execute(
+                "INSERT INTO users(email, password_hash, consent_at) VALUES (%s, %s, now()) RETURNING id",
+                (email, PasswordHasher().hash(TEST_PASSWORD)),
+            ).fetchone()
+            if plan and row:
+                cur.execute(
+                    """INSERT INTO subscriptions(user_id, plan, source, starts_at, ends_at)
+                       VALUES (%s, %s, 'grant', now(), now() + interval '30 days')""",
+                    (row[0], plan),
                 )
         cur.execute("REFRESH MATERIALIZED VIEW area_stats")
 

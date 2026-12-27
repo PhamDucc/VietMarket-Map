@@ -6,14 +6,23 @@ Cần backend đang chạy với dữ liệu mẫu (xem tests/conftest.py):
   TEST_BACKEND_URL=http://127.0.0.1:8001 uv run pytest -m e2e
 """
 
+import hashlib
+import hmac
+import html
+import os
+import re
 import socket
 import threading
 import time
 from collections.abc import Iterator
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
+import httpx
 import pytest
 import uvicorn
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Browser, Page, Route, expect
+
+from tests.conftest import TEST_PASSWORD
 
 pytestmark = [pytest.mark.e2e, pytest.mark.backend]
 
@@ -45,6 +54,327 @@ def live_server(backend_url: str) -> Iterator[str]:
     t.join(timeout=5)
 
 
+def sign_in(page: Page, server: str, email: str) -> None:
+    page.goto(server + "/login?next=/")
+    page.fill("#email", email)
+    page.fill("#password", TEST_PASSWORD)
+    page.click("main button")
+    page.wait_for_url(server + "/")
+
+
+def test_register_logout_login(page: Page, live_server: str) -> None:
+    email = f"e2e-{time.time_ns()}@example.test"
+    page.goto(live_server + "/register")
+    page.fill("#email", email)
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url("**/account")
+    expect(page.locator("main")).to_contain_text(email)
+    expect(page.locator("main")).to_contain_text("0/5 lượt")
+    cookie = next(c for c in page.context.cookies() if c["name"] == "vmm_session")
+    assert cookie["httpOnly"] and cookie["sameSite"] == "Lax"
+    page.click("button:has-text('Đăng xuất')")
+    page.wait_for_url(live_server + "/")
+    expect(page.locator(".usernav")).to_contain_text("Đăng nhập")
+    sign_in(page, live_server, email)
+    expect(page.locator(".usernav")).to_contain_text("Tài khoản")
+
+
+def vnpay_result(pay_url: str, code: str) -> str:
+    """Tham số VNPay gửi về cho đơn trong pay_url, ký bằng khóa giả mà backend test đang dùng."""
+    sent = dict(parse_qsl(urlsplit(pay_url).query))
+    fields = {k: sent[k] for k in ("vnp_Amount", "vnp_OrderInfo", "vnp_TmnCode", "vnp_TxnRef")}
+    fields |= {"vnp_BankCode": "NCB", "vnp_ResponseCode": code, "vnp_TransactionNo": "14422574"}
+    fields["vnp_TransactionStatus"] = "00" if code == "00" else "02"
+    text = urlencode(sorted(fields.items()))
+    return (
+        f"{text}&vnp_SecureHash={hmac.new(b'khoa-gia-cho-test', text.encode(), hashlib.sha512).hexdigest()}"
+    )
+
+
+def test_buy_pro_and_use_it(page: Page, live_server: str) -> None:
+    if not httpx.get(os.environ["TEST_BACKEND_URL"] + "/api/v1/plans").json()["payment_open"]:
+        pytest.skip("Backend test chưa đặt khóa VNPay giả (VNPAY_TMN_CODE, VNPAY_HASH_SECRET)")
+    outcome = {"code": "24"}
+
+    def gateway(route: Route) -> None:
+        if route.request.method == "GET":  # trang xem lại đơn
+            return route.continue_()
+        # Playwright không chặn được yêu cầu sau chuyển hướng, nên đọc địa chỉ VNPay từ phản hồi /checkout
+        pay_url = route.fetch(max_redirects=0).headers["location"]
+        assert pay_url.startswith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?")
+        query = vnpay_result(pay_url, outcome["code"])
+        if outcome["code"] == "00":  # VNPay báo máy chủ trước, rồi mới đưa người dùng về
+            assert httpx.get(f"{live_server}/payment/ipn?{query}").json()["RspCode"] == "00"
+        target = f"{live_server}/payment/return?{query}"
+        route.fulfill(content_type="text/html", body=f'<a id="back" href="{html.escape(target)}">Quay về</a>')
+
+    page.route("**/checkout", gateway)
+    page.goto(live_server + "/register?next=/pricing")
+    page.fill("#email", f"e2e-{time.time_ns()}@example.test")
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url("**/pricing")
+
+    page.click("text=Mua gói Pro")
+    shot(page, "checkout")
+    page.check('input[name="agree"]')
+    page.click("text=Thanh toán qua VNPay")
+    page.click("#back")
+    page.wait_for_url("**/orders/VMM*")
+    expect(page.locator("h1")).to_have_text("Thanh toán không thành công")
+    expect(page.locator("main")).to_contain_text("Bạn đã hủy giao dịch")
+
+    outcome["code"] = "00"
+    page.click("text=Thử lại")
+    page.click("text=Mua gói Pro")
+    shot(page, "checkout")
+    page.check('input[name="agree"]')
+    page.click("text=Thanh toán qua VNPay")
+    page.click("#back")
+    page.wait_for_url("**/orders/VMM*")
+    expect(page.locator("h1")).to_have_text("Thanh toán thành công")
+    if shots := os.getenv("SHOTS"):
+        page.screenshot(path=f"{shots}/order.png", full_page=True)
+        page.goto(live_server + "/account")
+        page.screenshot(path=f"{shots}/account.png", full_page=True)
+        page.goto(live_server + "/pricing")
+        page.screenshot(path=f"{shots}/pricing.png", full_page=True)
+    page.goto(live_server)
+    page.click('label[for="tab-rank"]')
+    expect(page.locator('input[name="competition"]')).to_be_enabled()
+
+
+def register(page: Page, server: str, next_url: str = "/") -> str:
+    email = f"e2e-{time.time_ns()}@example.test"
+    page.goto(f"{server}/register?next={next_url}")
+    page.fill("#email", email)
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url(server + next_url)
+    return email
+
+
+def test_policies_open_from_footer_register_and_checkout(page: Page, live_server: str) -> None:
+    paths = ["/terms", "/privacy", "/refund"]
+    for start in ("/", "/studio", "/pricing", "/register"):
+        page.goto(live_server + start)
+        links = page.locator(".site-footer nav a")
+        assert [a.get_attribute("href") for a in links.all()] == paths, start
+    for path in paths:
+        page.goto(live_server + "/pricing")
+        page.click(f'.site-footer a[href="{path}"]')
+        page.wait_for_url("**" + path)
+        expect(page.locator("h1")).to_have_count(1)
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (path, width)
+            if shots := os.getenv("SHOTS"):
+                page.screenshot(path=f"{shots}/{path[1:]}-{width}.png", full_page=True)
+    for path in paths[:2]:
+        page.goto(live_server + "/register")
+        with page.expect_popup() as popup:
+            page.click(f'main a[href="{path}"]')
+        popup.value.wait_for_url("**" + path)
+    for path in ("/", "/studio"):
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.goto(live_server + path)
+            if path == "/" and width == 390:
+                page.click('label[for="tab-layers"]')
+            page.locator(".site-footer").scroll_into_view_if_needed()
+            expect(page.locator(".site-footer")).to_be_in_viewport()
+            shot(page, f"footer{'-studio' if path != '/' else ''}-{width}")
+
+
+def test_change_password_then_delete_account(page: Page, live_server: str) -> None:
+    email = register(page, live_server, "/account")
+    page.click("text=Đổi mật khẩu")
+    page.fill("#current", TEST_PASSWORD)
+    page.fill("#new", "mat-khau-moi-hon")
+    shot(page, "account-password")
+    page.click("text=Lưu mật khẩu mới")
+    expect(page.locator('main [role="status"]')).to_have_text("Đã đổi mật khẩu.")
+    page.click("summary:has-text('Xóa tài khoản')")
+    page.fill("#confirm", "sai-mat-khau")
+    page.click("text=Xóa hẳn tài khoản")
+    expect(page.locator('main [role="alert"]')).to_contain_text("không đúng")
+    shot(page, "account-delete")
+    page.fill("#confirm", "mat-khau-moi-hon")
+    page.click("text=Xóa hẳn tài khoản")
+    expect(page.locator("h1")).to_have_text("Đã xóa tài khoản")
+    page.goto(live_server + "/login")
+    page.fill("#email", email)
+    page.fill("#password", "mat-khau-moi-hon")
+    page.click("main button")
+    expect(page.locator('main [role="alert"]')).to_contain_text("không đúng")
+
+
+def shot(page: Page, name: str) -> None:
+    if shots := os.getenv("SHOTS"):
+        page.screenshot(path=f"{shots}/{name}.png")
+
+
+def test_project_saved_here_opens_on_another_device(page: Page, live_server: str, browser: Browser) -> None:
+    sign_in(page, live_server, "pro@example.test")
+    page.fill("#search", "binh")
+    page.click('#search-results [data-select-area="TEST-B"]')
+    page.click('label[for="tab-rank"]')
+    expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
+    page.eval_on_selector(
+        'input[name="competition"]',
+        "e => { e.value = 0; e.dispatchEvent(new Event('input', {bubbles: true})); }",
+    )
+    expect(page.locator(".weights-now")).to_contain_text(re.compile(r"0\s*$"))
+    for code in ("TEST-A", "TEST-B"):
+        page.check(f'#rank-results input[name="pin"][value="{code}"]')
+        expect(page.locator(f'#rank-results input[value="{code}"]')).to_be_checked()
+    expect(page.locator(".compare")).to_contain_text("So sánh 2 khu vực")
+    page.click('label[for="tab-site"]')
+    page.select_option('#site-recs-form [name="category"]', "food")
+    page.select_option('#site-recs-form [name="radius_m"]', "800")
+    page.select_option('#site-zones-form [name="mode"]', "motorbike")
+    name = f"Dự án {time.time_ns()}"
+    page.fill("#project-name", name)
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    shot(page, "map-saved")
+
+    other = browser.new_context(viewport={"width": 1280, "height": 900})
+    try:
+        device = other.new_page()
+        errors: list[str] = []
+        device.on("pageerror", lambda e: errors.append(str(e)))
+        sign_in(device, live_server, "pro@example.test")
+        device.goto(live_server + "/projects")
+        shot(device, "projects")
+        device.click(f'h2 a:has-text("{name}")')
+        expect(device.locator("#project-state")).to_contain_text("Đang mở")
+        expect(device.locator("#site-ward-name")).to_have_text("Khu mẫu Bình")
+        expect(device.locator('#site-recs-form [name="category"]')).to_have_value("food")
+        expect(device.locator('#site-recs-form [name="radius_m"]')).to_have_value("800")
+        expect(device.locator('#site-zones-form [name="mode"]')).to_have_value("motorbike")
+        shot(device, "map-opened")
+        device.click('label[for="tab-rank"]')
+        expect(device.locator('input[name="competition"]')).to_have_value("0")
+        expect(device.locator(".compare")).to_contain_text("So sánh 2 khu vực")
+
+        device.goto(live_server + "/projects")
+        row = device.locator(".project-list li", has_text=name)
+        row.locator("summary", has_text="Đổi tên").click()
+        row.locator('input[name="name"]').fill(name + " mới")
+        shot(device, "projects-rename")
+        row.locator("text=Lưu tên").click()
+        row = device.locator(".project-list li", has_text=name + " mới")
+        row.locator("summary", has_text="Xóa").click()
+        row.locator("button", has_text="Xóa dự án").click()
+        expect(device.locator("main")).not_to_contain_text(name)
+        assert not errors
+    finally:
+        other.close()
+
+
+def test_points_survive_save_and_sign_in(page: Page, live_server: str) -> None:
+    """Khách đặt điểm rồi mới đăng nhập: không mất lựa chọn. Gói Miễn phí lưu một dự án."""
+    a, b = [105.8, 21.03], [105.81, 21.04]
+    draft = {"kind": "map", "ward": None, "ward_name": "", "a": a, "b": b, "pins": [], "name": "Nháp"}
+    draft |= {"weights": {"size": 30, "access": 25, "demand": 25, "competition": 20}, "radius_m": 200}
+    draft |= {"category": "retail", "zone_mode": "walk", "zone_direction": "outbound", "route_mode": "walk"}
+    page.goto(live_server)
+    page.evaluate("d => sessionStorage.setItem('vmm.draft', JSON.stringify(d))", draft)
+    page.reload()
+    expect(page.locator("#site-a")).to_contain_text("21.03")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Cần đăng nhập")
+    page.click("#project-state >> text=Tạo tài khoản miễn phí")
+    page.fill("#email", f"e2e-{time.time_ns()}@example.test")
+    page.fill("#password", TEST_PASSWORD)
+    page.check('input[name="terms"]')
+    page.check('input[name="consent"]')
+    page.click("main button")
+    page.wait_for_url(live_server + "/")
+    expect(page.locator("#site-b")).to_contain_text("105.81")
+    expect(page.locator("#project-name")).to_have_value("Nháp")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    page.click("text=Lưu thành dự án mới")
+    expect(page.locator("#project-state")).to_contain_text("lưu được 1 dự án")
+    page.click("text=Lưu dự án")
+    expect(page.locator("#project-state")).to_contain_text("Đã lưu")
+    page.goto(live_server + "/projects")
+    page.click(".project-list h2 a")
+    expect(page.locator("#site-a")).to_contain_text("105.8")
+    expect(page.locator('#site-zones-form [name="direction"]')).to_have_value("outbound")
+
+
+def test_browser_plans_move_to_account(page: Page, live_server: str) -> None:
+    sites = [{"name": "A", "lng": 105.8, "lat": 21.0}, {"name": "B", "lng": 105.82, "lat": 21.01}]
+    plan = {"category": "cafe", "radius": 700, "sites": sites}
+    plans = [{"name": "Máy 1", "plan": plan}, {"name": "Máy 2", "plan": plan}]
+    register(page, live_server, "/studio")
+    page.evaluate("p => localStorage.setItem('vmm.studio.v1.plans', JSON.stringify(p))", plans)
+    page.reload()
+    page.click('[data-tab="sites"]')
+    page.click("text=Chuyển 2 phương án trên máy vào tài khoản")
+    # Gói Miễn phí nhận một, phần còn lại không bị mất
+    expect(page.locator("#status")).to_contain_text("Đã chuyển 1/2")
+    left = page.evaluate("JSON.parse(localStorage.getItem('vmm.studio.v1.plans')).map(p => p.name)")
+    assert left == ["Máy 2"]
+    shot(page, "studio-import")
+    page.goto(live_server + "/projects")
+    page.click('h2 a:has-text("Máy 1")')
+    expect(page.locator("#sites")).to_be_visible()
+    expect(page.locator("#radius")).to_have_value("700")
+    expect(page.locator('#points input[name="lat"]').nth(1)).to_have_value("21.01")
+
+
+def test_grid_cell_is_saved_to_account(page: Page, live_server: str) -> None:
+    ring = [[105.79, 21.03], [105.792, 21.03], [105.792, 21.032], [105.79, 21.03]]
+    base = {"geometry": {"type": "Polygon", "coordinates": [ring]}, "confidence": "Tham khảo", "near": 3}
+    cells = [
+        {**base, "id": f"00166-{i}-7", "score": 90 - i, "other": i, "school": 100 * i, "nearest": []}
+        for i in range(1, 5)
+    ]
+    holdout = dict.fromkeys(("sample", "hits", "hit_pct", "area_pct", "top", "ranked"), 0)
+    page.route("**/api/v1/coffee/grid", lambda r: r.fulfill(json={"cells": cells, "holdout": holdout}))
+    register(page, live_server, "/studio")
+    page.click('[data-tab="demand"]')
+    page.fill("#cg-max", "3")
+    page.select_option("#cg-school", "400")
+    page.select_option("#cg-cell", "00166-2-7")
+    page.click("#cg-save")
+    expect(page.locator("#cg-message")).to_contain_text("vào tài khoản")
+    assert page.evaluate("localStorage.getItem('vietmarket.caugiay.v1')") is None
+    page.goto(live_server + "/projects")
+    page.click('h2 a:has-text("00166-2-7")')
+    expect(page.locator("#cg-cell")).to_have_value("00166-2-7")
+    expect(page.locator("#cg-max")).to_have_value("3")
+    expect(page.locator("#cg-school")).to_have_value("400")
+
+
+def test_visitor_is_invited_to_sign_in_and_upgrade(page: Page, live_server: str) -> None:
+    page.goto(live_server)
+    page.click('label[for="tab-rank"]')
+    expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
+    expect(page.locator('input[name="competition"]')).to_be_disabled()
+    page.fill("#search", "binh")
+    page.click('#search-results [data-select-area="TEST-B"]')
+    page.click('label[for="tab-site"]')
+    # Mã địa bàn mẫu không phải 5 chữ số nên backend trả 422; thay bằng mã đúng dạng
+    page.eval_on_selector('#site-recs-form [name="ward"]', "e => e.value = '00166'")
+    page.click("#site-recs-form button")
+    expect(page.locator("#site-recs")).to_contain_text("cần đăng nhập")
+    page.goto(live_server + "/studio")
+    page.click(".export a")
+    expect(page.locator("main")).to_contain_text("Gói dịch vụ")
+
+
 def test_search_then_open_profile(page: Page, live_server: str) -> None:
     page.goto(live_server)
     page.fill("#search", "binh")
@@ -55,7 +385,7 @@ def test_search_then_open_profile(page: Page, live_server: str) -> None:
 
 
 def test_ranking_updates_when_weight_changes(page: Page, live_server: str) -> None:
-    page.goto(live_server)
+    sign_in(page, live_server, "pro@example.test")
     page.click('label[for="tab-rank"]')
     expect(page.locator("#rank-results .rank-list > li")).to_have_count(2)
     page.locator('input[name="competition"]').fill("0")
@@ -152,6 +482,6 @@ def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server
     expect(page.locator("#map")).to_be_visible()
     page.click('label[for="tab-rank"]')
     expect(page.locator(".panel.left")).to_be_hidden()
-    for path in ("/", "/studio"):
+    for path in ("/", "/studio", "/login", "/register", "/pricing"):
         page.goto(live_server + path)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path

@@ -10,7 +10,7 @@ VietMarket Map: đồ án nhóm 5 sinh viên (môn Các hệ thống Thương m�
 - Việc còn lại và thứ tự ưu tiên: [docs/viec-can-lam.md](docs/viec-can-lam.md).
 - Yêu cầu gốc: `docs/reports/Nội dung báo cáo tuần 1–5 VietMarket Map.md`. File này nằm trong `.gitignore` (chỉ có trên máy, **không được đưa lên GitHub**); nếu không có thì hỏi người dùng. Khi yêu cầu trong báo cáo và code khác nhau, báo cho người dùng thay vì tự chọn.
 - Theo dõi tiến độ từng mục báo cáo: [docs/reports/mapping-bao-cao.md](docs/reports/mapping-bao-cao.md) (✅ đã làm, 🟡 một phần, ❌ chưa, 📝 việc của nhóm, ⛔ ngoài phạm vi; kèm mã nguồn và ảnh cần chụp). File này được push lên GitHub.
-- Tài liệu theo mảng: [research-hanoi.md](docs/research-hanoi.md) (kết quả, cách nạp lại dữ liệu), [market-services.md](docs/market-services.md) (gợi ý địa điểm, vùng phục vụ), [company-map.md](docs/company-map.md) (lớp công ty V/A/B/C/I/E…), [handoff-person-1.md](docs/handoff-person-1.md) (hợp đồng API cho giao diện), [data-sources.md](docs/data-sources.md) (nguồn, giấy phép).
+- Tài liệu theo mảng: [research-hanoi.md](docs/research-hanoi.md) (kết quả, cách nạp lại dữ liệu), [market-services.md](docs/market-services.md) (gợi ý địa điểm, vùng phục vụ), [company-map.md](docs/company-map.md) (lớp công ty V/A/B/C/I/E…), [handoff-person-1.md](docs/handoff-person-1.md) (hợp đồng API cho giao diện), [data-sources.md](docs/data-sources.md) (nguồn, giấy phép), [legal.md](docs/legal.md) (đối chiếu pháp luật).
 
 Người dùng và nhóm viết tiếng Việt: trả lời, comment, docstring, thông báo giao diện và commit message đều bằng tiếng Việt.
 
@@ -40,13 +40,13 @@ backend/                    JSON API + dữ liệu. pyproject.toml, uv.lock, Doc
     api/v1/endpoints/       JSON API /api/v1/*
   pipelines/                nạp dữ liệu Hà Nội: admin, hanoi_import, companies, company_map… (mỗi tệp một CLI);
                             run.py + extract/ transform/ load/ là luồng OSM/WorldPop/demo cũ
-  alembic/versions/         migration viết tay (SQL), 0001 → 0012
+  alembic/versions/         migration viết tay (SQL), 0001 → 0016
   tests/                    unit/ (không DB) · integration/ (DB test) · fixtures/test_areas.geojson
                             (dữ liệu TỔNG HỢP) · seed.py (python -m tests.seed: tạo lại DB test)
 frontend/                   Giao diện. pyproject.toml, uv.lock, Dockerfile riêng
   app/
     main.py                 create_app(): router trang, /static, /health, xử lý BackendError
-    config.py               BACKEND_URL, WEMAP_ACCESS_TOKEN
+    config.py               BACKEND_URL, WEMAP_ACCESS_TOKEN, CONTACT_EMAIL
     api_client.py           BackendClient (httpx) gọi /api/v1 của backend; get_api() là dependency
     routes.py               "/", "/studio", mảnh HTMX /ui/*, proxy /api/v1/* theo danh sách cho phép
                             (READ_ROUTES cho GET, ANALYSIS_ROUTES cho POST)
@@ -65,7 +65,13 @@ Tab **Vị trí** (`partials/site_panel.html`): `/ui/recommendations`, `/ui/isoc
 
 Không có token, hoặc WeMap lỗi 401/403/429/mạng: trang chuyển sang `/?map=local` dùng `local-map.js`. Lớp bản đồ mới phải chạy được ở cả hai chế độ hoặc báo rõ là không có.
 
-Schema (migration 0001–0012): `sources`, `admin_units`, `pois`, `indicator_values`, `road_segments`, `companies`, `company_locations`, `location_reviews`, `market_measurements`, `address_candidates`, `company_map_evidence`, `company_map_extension`, `company_guides`, `company_references`; materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (hồ sơ, xếp hạng xã/phường đọc từ đây). Vùng phục vụ và chỉ đường đọc `data/raw/hanoi_network.npz`, không đọc database.
+Schema (migration 0001–0016; 0016 là `users.policy_version`; 0015 là `projects`; 0014 là `payments`; 0013 là `users`, `user_sessions`, `subscriptions`, `feature_usage`, `auth_attempts`): `sources`, `admin_units`, `pois`, `indicator_values`, `road_segments`, `companies`, `company_locations`, `location_reviews`, `market_measurements`, `address_candidates`, `company_map_evidence`, `company_map_extension`, `company_guides`, `company_references`; materialized view `area_stats` (phải `REFRESH` sau khi nạp điểm), view `area_overview` (hồ sơ, xếp hạng xã/phường đọc từ đây). Vùng phục vụ và chỉ đường đọc `data/raw/hanoi_network.npz`, không đọc database.
+
+**Tài khoản và gói:** quyền kiểm tra ở backend, trong `services/plans.py` (`require`, `authorize`, `site_tool_use`); endpoint trả phí mới phải gắn vào đây. Frontend giữ cookie phiên, gửi `Authorization: Bearer` qua `BackendClient.for_token`; `account.py` có các trang và lớp chống CSRF. Lỗi quyền có dạng `detail: {code, feature, message}`. Thanh toán: `services/vnpay.py` (chữ ký, tra cứu), `services/payments.py` (đơn, IPN); gói chỉ mở theo dữ liệu có chữ ký của VNPay: IPN, tra cứu, hoặc kết quả trên trang quay về khi tra cứu không trả lời được (sandbox đang lỗi 99). Chỉ dùng máy chủ sandbox; thiếu `VNPAY_TMN_CODE` hoặc `VNPAY_HASH_SECRET` thì không mở thanh toán. `PLANS_ENFORCED=false` mở hết; `backend/tests/__init__.py` đặt sẵn giá trị này.
+
+**Chính sách:** `/terms`, `/privacy`, `/refund` ở `policies.py` và `templates/policies/`; đổi nội dung thì đổi `ui.POLICY_VERSION`. Lưu thêm dữ liệu cá nhân, gọi thêm bên thứ ba hoặc đổi thời hạn lưu thì phải sửa `/privacy` cùng lúc. Bảng mới gắn với người dùng cần `ON DELETE CASCADE` để xóa tài khoản xóa hết. Chân trang (`partials/footer.html`) nằm trong `base.html`; trang bản đồ và Studio tự đặt chỗ riêng.
+
+**Dự án đã lưu:** `projects.content` là JSON có `kind` (`map` | `sites` | `grid`), cấu trúc ở `schemas/project.py`; chỉ lưu lựa chọn, không lưu kết quả tính. Thêm lựa chọn mới ở tab Vị trí thì thêm trường (có giá trị mặc định) vào `MapPlan` và `PROJECT_FIELDS` trong `map.js`. Mở bằng `/?project=<id>` hoặc `/studio?project=<id>`.
 
 Có ba loại điểm khác nhau, đừng gộp: điểm tab Xếp hạng (theo xã/phường), điểm gợi ý địa điểm (chỉ so trong một phường), chỉ số nhu cầu trong Studio.
 

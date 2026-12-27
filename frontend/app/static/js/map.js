@@ -586,6 +586,74 @@
     });
   }
 
+  // ---------- dự án: lưu và mở lại lựa chọn (không lưu kết quả tính) ----------
+  const DRAFT = "vmm.draft";
+  const PROJECT_FIELDS = {
+    category: '#site-recs-form [name="category"]',
+    radius_m: '#site-recs-form [name="radius_m"]',
+    zone_mode: '#site-zones-form [name="mode"]',
+    zone_direction: '#site-zones-form [name="direction"]',
+    route_mode: "#site-route-mode",
+  };
+
+  function readProject() {
+    const p = { kind: "map", ward: state.selected || null, a: state.points.a, b: state.points.b };
+    p.ward_name = p.ward ? $("#site-ward-name").textContent : "";
+    p.weights = Object.fromEntries($$('#rank-form input[type="range"]').map((x) => [x.name, Number(x.value)]));
+    p.pins = $$('#rank-results [name="pin"]').filter((x) => x.type === "hidden" || x.checked).map((x) => x.value);
+    for (const [key, selector] of Object.entries(PROJECT_FIELDS)) p[key] = $(selector).value;
+    p.radius_m = Number(p.radius_m);
+    return p;
+  }
+
+  /** Điền form trước khi HTMX gửi lượt xếp hạng đầu tiên, nên bảng hiện ra đã đúng trọng số và danh sách so sánh. */
+  function fillProject(p) {
+    for (const input of $$('#rank-form input[type="range"]'))
+      if (!input.disabled && input.name in p.weights) input.value = p.weights[input.name];
+    for (const code of p.pins) {
+      const pin = document.createElement("input");
+      pin.type = "hidden"; pin.name = "pin"; pin.value = code;
+      $("#rank-results").append(pin);
+    }
+    for (const [key, selector] of Object.entries(PROJECT_FIELDS)) {
+      const option = [...$(selector).options].find((o) => o.value === String(p[key]));
+      if (option && !option.disabled) $(selector).value = option.value;
+    }
+    $("#tab-site").checked = true;
+  }
+
+  function showProject(p) {
+    const points = [p.a, p.b].filter(Boolean);
+    if (p.a) setPoint("a", p.a);
+    if (p.b) setPoint("b", p.b);
+    if (p.ward) selectArea(p.ward, { fly: Boolean(state.local) || !points.length });
+    if (points.length) fitSites(points);
+    if (points.length || p.ward) state.fitted = true;  // giữ khung nhìn của dự án khi nền tải xong
+  }
+
+  function takeDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT));
+      sessionStorage.removeItem(DRAFT);
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  function bindProject() {
+    document.body.addEventListener("htmx:configRequest", (e) => {
+      if (e.detail.elt.id === "project-form") e.detail.parameters.content = JSON.stringify(readProject());
+    });
+    document.body.addEventListener("htmx:afterSwap", (e) => {
+      // Chưa đăng nhập: giữ lựa chọn trong tab này để quay lại sau khi đăng nhập không phải làm lại
+      if (e.detail.target.id !== "project-state" || !$('#project-state [data-denied="login_required"]')) return;
+      try {
+        sessionStorage.setItem(DRAFT, JSON.stringify({ ...readProject(), name: $("#project-name").value }));
+      } catch { /* trình duyệt chặn lưu: chỉ mất bản nháp */ }
+    });
+  }
+
   // ---------- vẽ vùng khảo sát ----------
   function renderDrawButtons() {
     const start = $("#draw-start"), finish = $("#draw-finish"), clear = $("#draw-clear");
@@ -911,10 +979,18 @@
 
   bindControls();
   bindSites();
+  bindProject();
+  const draft = takeDraft();
+  const project = CFG.project || draft;
+  if (project) fillProject(project);
+  if (!CFG.project && draft) $("#project-name").value = draft.name;
   initMap();
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
   if (mode === "all" || (!mode && $("#company-layers[data-city-default]"))) $("#company-city").click();
   renderDrawButtons();
-  loadData().then(() => document.dispatchEvent(new Event("market-areas-ready")));
+  loadData().then(() => {
+    if (project) showProject(project);
+    document.dispatchEvent(new Event("market-areas-ready"));
+  });
 })();

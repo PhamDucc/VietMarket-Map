@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Xác nhận đơn · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "pricing" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow wide">
+  <h1>Xác nhận đơn</h1>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p class="caution">Môi trường thử nghiệm của VNPay, không trừ tiền thật. Chỉ dùng thẻ thử, đừng nhập thẻ thật.</p>
+  <dl class="stats order-lines">
+    <div class="dl-row"><dt>Tài khoản</dt><dd>{{ viewer.user.email }}</dd></div>
+    <div class="dl-row"><dt>Dịch vụ</dt><dd>Gói {{ plan.name }}</dd></div>
+    <div class="dl-row"><dt>Thời hạn</dt><dd>{{ table.period_days }} ngày{% if viewer.plan == plan.id and viewer.ends_at %}, cộng tiếp từ {{ viewer.ends_at | date }}{% else %}, tính từ khi thanh toán xong{% endif %}</dd></div>
+    <div class="dl-row"><dt>Gia hạn</dt><dd>Không tự gia hạn</dd></div>
+    <div class="dl-row"><dt>Thanh toán qua</dt><dd>VNPay</dd></div>
+    <div class="dl-row"><dt>Phí thêm</dt><dd>Không có</dd></div>
+    <div class="dl-row total"><dt>Tổng cộng</dt><dd>{{ plan.price_vnd | fmt }} đ</dd></div>
+  </dl>
+  <p class="hint">{{ table.price_note }}</p>
+  <form method="post" action="/checkout">
+    <input type="hidden" name="plan" value="{{ plan.id }}">
+    <label class="check consent"><input type="checkbox" name="agree" value="true" required>
+      <span>Tôi đã xem lại đơn và đồng ý với <a href="/terms" target="_blank">Điều khoản sử dụng</a> và <a href="/refund" target="_blank">Chính sách thanh toán và hoàn tiền</a>.</span></label>
+    <button class="btn primary">Thanh toán qua VNPay</button>
+  </form>
+  <p class="hint"><a href="/pricing">Quay lại chọn gói</a></p>
+</main>
+{% endblock %}

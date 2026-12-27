@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set new = mode == "register" %}
+{% block title %}{{ "Tạo tài khoản" if new else "Đăng nhập" }} · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "login" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page narrow">
+  <h1>{{ "Tạo tài khoản" if new else "Đăng nhập" }}</h1>
+  {% if error %}<p class="error" role="alert" id="form-error">{{ error }}</p>{% endif %}
+  <form method="post" action="/{{ mode }}" {% if error %}aria-describedby="form-error"{% endif %}>
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field" for="email">Email</label>
+    <input class="input" id="email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{ email }}">
+    <label class="field" for="password">Mật khẩu{% if new %}, ít nhất 8 ký tự{% endif %}</label>
+    <input class="input" id="password" name="password" type="password" maxlength="128" required
+           {% if new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
+    {% if new %}
+    <label class="check consent"><input type="checkbox" name="terms" value="true" required>
+      <span>Tôi đồng ý với <a href="/terms" target="_blank">Điều khoản sử dụng</a>. Đây là đồ án học tập, số liệu chỉ để tham khảo.</span></label>
+    <label class="check consent"><input type="checkbox" name="consent" value="true" required>
+      <span>Tôi đồng ý cho lưu email, mật khẩu đã băm, lượt dùng, dự án và đơn thanh toán để vận hành tài khoản, như nêu trong <a href="/privacy" target="_blank">Chính sách bảo mật</a>.</span></label>
+    {% endif %}
+    <button class="btn primary">{{ "Tạo tài khoản" if new else "Đăng nhập" }}</button>
+  </form>
+  {% if new %}<p class="hint">Đã có tài khoản? <a href="/login{{ query }}">Đăng nhập</a></p>
+  {% else %}<p class="hint">Chưa có tài khoản? <a href="/register{{ query }}">Tạo tài khoản miễn phí</a></p>{% endif %}
+</main>
+{% endblock %}

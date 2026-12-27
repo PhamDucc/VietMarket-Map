@@ -1,0 +1,44 @@
+{% extends "policies/base.html" %}
+{% block heading %}Điều khoản sử dụng{% endblock %}
+{% block summary %}VietMarket Map giúp chọn khu vực đáng đi khảo sát tại Hà Nội. Kết quả là gợi ý để tham khảo, không thay việc xem mặt bằng tận nơi.{% endblock %}
+
+{% block content %}
+<h2>1. Dịch vụ</h2>
+<p>VietMarket Map là đồ án học tập của Nhóm 4, môn Các hệ thống Thương mại điện tử. Trang web cho xem bản đồ, hồ sơ và xếp hạng 126 xã, phường của Hà Nội, gợi ý địa điểm, vẽ vùng phục vụ và xuất báo cáo.</p>
+<p>Nhóm chưa phải doanh nghiệp và chưa bán dịch vụ lấy tiền thật. Phần mua gói chạy trên môi trường thử nghiệm của VNPay.</p>
+
+<h2>2. Số liệu chỉ để tham khảo</h2>
+<ul>
+  <li>Dữ liệu lấy từ nhiều nguồn và nhiều thời điểm, có thể thiếu hoặc đã cũ. Một quán có trên bản đồ có thể đã đóng cửa.</li>
+  <li>Số ước tính và số tham chiếu được ghi nhãn ngay tại chỗ hiển thị. Nơi thiếu số liệu ghi “chưa có dữ liệu”.</li>
+  <li>Điểm xếp hạng và gợi ý so sánh các khu vực với nhau. Chúng không dự báo doanh thu, lượng khách hay lợi nhuận.</li>
+  <li>Nhóm không bảo đảm kết quả kinh doanh. Trước khi thuê mặt bằng, hãy khảo sát tại chỗ, kiểm tra giá thuê, pháp lý và quy hoạch.</li>
+</ul>
+
+<h2>3. Tài khoản</h2>
+<ul>
+  <li>Bản đồ và xếp hạng mặc định xem được không cần tài khoản.</li>
+  <li>Dùng email của bạn, giữ kín mật khẩu và không dùng lại mật khẩu của dịch vụ khác. Trang web chưa có chức năng quên mật khẩu.</li>
+  <li>Bạn có thể đổi mật khẩu hoặc xóa tài khoản bất cứ lúc nào trong trang <a href="/account">Tài khoản</a>.</li>
+</ul>
+
+<h2>4. Việc không được làm</h2>
+<ul>
+  <li>Dò mật khẩu, vượt giới hạn gói hoặc làm gián đoạn dịch vụ.</li>
+  <li>Tải hàng loạt dữ liệu bằng công cụ tự động.</li>
+  <li>Dùng thông tin doanh nghiệp trên bản đồ để quấy rối hoặc gửi quảng cáo hàng loạt.</li>
+</ul>
+
+<h2>5. Dữ liệu và bản quyền</h2>
+<p>Bản đồ nền và tìm địa chỉ do WeMap cung cấp. Đường, ngõ và nhiều điểm trên bản đồ lấy từ OpenStreetMap, © những người đóng góp OpenStreetMap, theo giấy phép ODbL. Khi dùng lại báo cáo xuất từ hệ thống, hãy giữ phần ghi nguồn.</p>
+<p>Dự án bạn lưu là của bạn. Nhóm không dùng nội dung dự án cho việc khác.</p>
+
+<h2>6. Gói trả phí</h2>
+<p>Giá, thời hạn, hủy và hoàn tiền theo <a href="/refund">Chính sách thanh toán và hoàn tiền</a>.</p>
+
+<h2>7. Thay đổi và ngừng dịch vụ</h2>
+<p>Nội dung thay đổi thì ngày ở đầu trang đổi theo. Nếu không đồng ý với bản mới, bạn có thể ngừng dùng và xóa tài khoản. Dịch vụ có thể tạm dừng để sửa lỗi hoặc kết thúc khi đồ án hoàn thành.</p>
+
+<h2>8. Góp ý và khiếu nại</h2>
+<p>Gửi qua {% include "partials/contact.html" %}. Nêu việc đã xảy ra, thời điểm và mã đơn nếu có. Điều khoản này không hạn chế quyền khiếu nại, khởi kiện hay các quyền khác mà pháp luật Việt Nam dành cho bạn.</p>
+{% endblock %}

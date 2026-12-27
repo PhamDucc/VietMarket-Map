@@ -41,6 +41,7 @@ services:
       DATA_DIR: /data
       DATABASE_URL: postgresql://vmm@/hanoi_submission?host=/var/run/postgresql
       COVERAGE_AUTO_SYNC: "0"
+      PLANS_ENFORCED: "false"
       WEMAP_BACKEND_ENABLED: "false"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u;u.urlopen('http://127.0.0.1:8000/health',timeout=4)"]
