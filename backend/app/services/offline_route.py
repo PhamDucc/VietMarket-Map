@@ -20,6 +20,10 @@ NOTE = (
 )
 
 
+class NoPath(HTTPException):
+    """Hai điểm đều gần đường nhưng hai đoạn đường đó không nối được với nhau."""
+
+
 def _validate_mode(mode: str) -> Mode:
     if mode == "walk":
         return "walk"
@@ -48,14 +52,17 @@ def _validate_point(point: tuple[float, float], label: str) -> tuple[float, floa
     return (lng, lat)
 
 
-def _project(points: np.ndarray, target_xy: np.ndarray) -> tuple[int, float, np.ndarray, float]:
+def _project(
+    points: np.ndarray, target_xy: np.ndarray, nodes: np.ndarray | None = None
+) -> tuple[int, float, np.ndarray, float]:
+    """Hình chiếu lên đoạn gần nhất; có `nodes` thì bỏ qua mảnh đường lẻ."""
     a = points[:, 0]
     vec = points[:, 1] - a
     length2 = (vec * vec).sum(axis=1)
     t = np.clip(((target_xy - a) * vec).sum(axis=1) / np.maximum(length2, 1e-12), 0.0, 1.0)
     projected = a + t[:, None] * vec
     offsets = np.linalg.norm(projected - target_xy, axis=1)
-    idx = int(np.argmin(offsets))
+    idx = int(np.argmin(offsets)) if nodes is None else isochrones_svc.anchor(points, nodes, offsets)
     return idx, float(t[idx]), projected[idx].copy(), float(offsets[idx])
 
 
@@ -71,8 +78,12 @@ def route_on_network(
     origin: tuple[float, float],
     destination: tuple[float, float],
     mode: Mode = "walk",
+    connected: bool = False,
 ) -> dict[str, Any]:
-    """Compute a shortest directed path inside a bounded local Hanoi window."""
+    """Compute a shortest directed path inside a bounded local Hanoi window.
+
+    `connected`: gắn hai đầu vào đoạn đường có nối với mạng, thay vì đoạn gần nhất.
+    """
     valid_mode = _validate_mode(mode)
     o_ll = _validate_point(origin, "Điểm xuất phát")
     d_ll = _validate_point(destination, "Điểm đích")
@@ -107,8 +118,9 @@ def route_on_network(
     origin_xy = (origin_arr - ref) * SCALE
     dest_xy = (dest_arr - ref) * SCALE
 
-    idx_o, t_o, proj_o, origin_dist = _project(points, origin_xy)
-    idx_d, t_d, proj_d, dest_dist = _project(points, dest_xy)
+    anchors = seg_nodes if connected else None
+    idx_o, t_o, proj_o, origin_dist = _project(points, origin_xy, anchors)
+    idx_d, t_d, proj_d, dest_dist = _project(points, dest_xy, anchors)
     if origin_dist > SNAP or dest_dist > SNAP:
         raise HTTPException(422, "Điểm xuất phát hoặc điểm đích cách đường dùng được hơn 100 m.")
 
@@ -174,7 +186,7 @@ def route_on_network(
                     heapq.heappush(heap, (cand[0], cand[1], nxt))
 
         if end_node not in best:
-            raise HTTPException(422, "Không tìm thấy tuyến đường kết nối theo chiều cho phép.")
+            raise NoPath(422, "Không tìm thấy tuyến đường kết nối theo chiều cho phép.")
 
         road_dur_s, road_dist_m = best[end_node]
         path_nodes = [end_node]
@@ -224,6 +236,9 @@ def route(
     if straight_m > MAX_STRAIGHT_M:
         raise HTTPException(422, "Hai điểm cách nhau quá xa (tối đa 5 km đường chim bay).")
     stamp, data = isochrones_svc.network()
-    result = route_on_network(data, o_ll, d_ll, valid_mode)
+    try:
+        result = route_on_network(data, o_ll, d_ll, valid_mode)
+    except NoPath:
+        result = route_on_network(data, o_ll, d_ll, valid_mode, connected=True)
     result["snapshot"] = stamp
     return result

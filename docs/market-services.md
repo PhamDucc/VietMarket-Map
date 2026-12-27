@@ -32,7 +32,8 @@ Mở [Swagger cục bộ](http://127.0.0.1:8000/docs). Các đường dẫn sau 
 | finance | Ngân hàng | health | Y tế, nhà thuốc | market | Chợ |
 | education | Giáo dục | office | Văn phòng | transit | Trạm giao thông |
 
-* Nối `results[].geo_code` với mã xã dạng chuỗi 5 ký tự của lớp địa giới. Tô màu phân kỳ quanh 0. Để xám khi `eligible=false`. Không chuyển mã sang số.
+* Bản đồ dùng thuộc tính `cafe_gap` có sẵn trong `/api/v1/regions`: phần chênh lệch dương, 0 khi đã bằng hoặc vượt mức chung, trống khi OSM chưa ghi quán nào (`confidence` khác `observed`).
+* Nếu tự vẽ từ API này: nối `results[].geo_code` với mã xã dạng chuỗi 5 ký tự của lớp địa giới. Tô màu phân kỳ quanh 0. Để xám khi `eligible=false`. Không chuyển mã sang số.
 * `observed` đếm POI ngành. `expected` bằng dân số phường nhân tổng POI ngành chia tổng dân số của nhóm đủ dữ liệu. `gap = expected - observed`. Chênh lệch dương cho biết mức cung ghi nhận thấp hơn chuẩn theo dân số. Đây là tín hiệu cần kiểm tra. Không quy đổi thành số cửa hàng nên mở.
 * Tooltip gồm dân số, POI ngành, tổng POI, kỳ vọng, chênh lệch, hạng và `warnings`. Hiển thị `benchmark.rate_per_10k_residents`. Hạng 1 ứng với chênh lệch cao nhất. Đồng hạng cùng số. Thiếu dân số dương hoặc không có bất kỳ POI nào thì loại khỏi chuẩn. Không xếp khi ngành trống toàn bộ.
 * Chỉ tính POI OSM thuộc chính xác một địa bàn. 14.723 trong 14.729 POI thỏa điều kiện. Với vòng tròn và vùng thời gian, phép đếm dựa trên vùng vẽ nên có thể gồm cả điểm nằm đúng trên ranh phường.

@@ -461,12 +461,17 @@ def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
         route.fulfill(content_type="text/html", body="<p>Tuyến thử</p>")
 
     page.route("**/ui/route", route_result)
+    hint = "s => getComputedStyle(document.querySelector(s), '::before').content"
+    assert "Cần có cửa hàng A" in page.evaluate(hint, "#site-zones")
     page.click('#local-popup .cell-card li button:has-text("Trường mẫu, 120 m")')
     expect(page.locator("#tab-site")).to_be_checked()
     expect(page.locator("#site-b")).to_contain_text("105.792")
     expect(page.locator("#site-route")).to_contain_text("Tuyến thử")
     assert len(sent) == 1, sent
     expect(page.locator("#local-popup")).to_be_hidden()
+    # Đã có điểm A thì lời nhắc chỉ việc tiếp theo, không đòi chọn A nữa
+    assert "Bấm Tính vùng phục vụ" in page.evaluate(hint, "#site-zones")
+    assert "Bấm Lập danh sách" in page.evaluate(hint, "#site-checks")
     page.click('[data-cell="00166-0-7"]')
     page.click("#local-popup .cell-card > button")
     expect(page.locator("#tab-site")).to_be_checked()
@@ -576,6 +581,13 @@ def test_site_tab_keeps_open_and_reports_problems(page: Page, live_server: str) 
     expect(page.locator("#site-zones")).to_contain_text("Chọn vị trí cửa hàng")
     page.click("#site-route-form button")
     expect(page.locator("#site-route")).to_contain_text("Chọn cả cửa hàng (A) và điểm đi (B)")
+    # Đặt A trong khu mẫu thì có hai vòng 400 m, 800 m; bỏ A thì hết
+    page.goto(live_server + "/#a=105.785,21.025")
+    page.reload()
+    expect(page.locator("#local-sites path.ring")).to_have_count(2)
+    expect(page.locator("#legend")).to_contain_text("Vòng 400 m, 800 m quanh A")
+    page.click("#site-clear")
+    expect(page.locator("#local-sites path.ring")).to_have_count(0)
     # Chọn địa bàn khi đang ở tab Vị trí: giữ tab, đổi xã/phường của form gợi ý
     page.fill("#search", "binh")
     page.click('#search-results [data-select-area="TEST-B"]')
@@ -641,6 +653,10 @@ def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server
     expect(page.locator(".panel.left")).to_be_hidden()
     page.click('label[for="tab-layers"]')
     expect(page.locator('input[name="indicator"]').first).to_be_visible()
+    # Dữ liệu thử không có địa giới Hà Nội nên không tính được mức chung: phải báo thiếu, không hiện 0
+    page.check('input[name="indicator"][value="cafe_gap"]')
+    expect(page.locator("#legend")).to_contain_text("Khoảng trống quán cà phê")
+    expect(page.locator("#legend")).to_contain_text("Chưa có dữ liệu (2 địa bàn)")
     expect(page.locator("#map")).to_be_visible()
     page.click('label[for="tab-rank"]')
     expect(page.locator(".panel.left")).to_be_hidden()

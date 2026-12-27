@@ -123,6 +123,28 @@ def test_route_rejects_disconnected_oneway_and_islands(monkeypatch: pytest.Monke
     assert err_island.value.status_code == 422
 
 
+def test_route_leaves_an_isolated_fragment_for_the_connected_road(monkeypatch: pytest.MonkeyPatch):
+    """Điểm đi sát một ngõ lẻ 50 m; đường chính dài hơn 1 km nằm cách 55 m thì vẫn phải ra tuyến."""
+    net = (
+        np.array(
+            [
+                [1058000000, 210200000, 1058150000, 210200000],
+                [1058010000, 210205000, 1058015000, 210205000],
+            ],
+            dtype=np.int32,
+        ),
+        np.array([[1, 2], [3, 4]], dtype=np.int64),
+        np.array([[5, 5, 18, 18], [5, 5, 18, 18]], dtype=np.uint8),
+    )
+    monkeypatch.setattr(isochrones_svc, "network", lambda: ("snap-5", net))
+    out = offline_route.route((105.8012, 21.0205), (105.805, 21.020), mode="walk")
+    assert out["origin_snap_m"] == pytest.approx(55, abs=1)
+    assert out["distance_m"] == pytest.approx(395 + 55, abs=3)
+    # Hai điểm cùng trên ngõ lẻ thì vẫn đi trong ngõ, không vòng ra đường chính
+    inside = offline_route.route((105.8011, 21.0205), (105.8014, 21.0205), mode="walk")
+    assert inside["origin_snap_m"] == pytest.approx(0, abs=0.1) and inside["distance_m"] < 40
+
+
 @pytest.mark.parametrize(
     ("origin", "dest", "mode"),
     [

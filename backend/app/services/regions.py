@@ -4,6 +4,7 @@ from typing import Any
 
 from app.db.session import Row
 from app.repositories import regions as repo
+from app.services.market_gaps import market_gaps
 
 POI_COUNTS = ("n_cafe", "n_education", "n_office", "n_transit", "n_poi")
 
@@ -28,11 +29,22 @@ def _densities(r: Row) -> None:
     r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if counted else None
 
 
+def cafe_gaps() -> dict[str, float]:
+    """Số quán còn thiếu để bằng mức chung Hà Nội theo dân số; 0 là đã bằng hoặc nhiều hơn.
+
+    Bỏ nơi OSM chưa ghi nhận quán nào: có thể do thiếu dữ liệu, không phải thiếu quán.
+    """
+    rows = market_gaps("cafe")["results"]
+    return {r["geo_code"]: round(max(0.0, r["gap"]), 1) for r in rows if r["confidence"] == "observed"}
+
+
 def feature_collection(level: str | None = None, parent: str | None = None) -> dict[str, Any]:
     feats = []
+    gaps = cafe_gaps() if level in (None, "xa_phuong") else {}
     for r in repo.with_geometry(level, parent):
         geom = r.pop("geometry")
         _densities(r)
+        r["cafe_gap"] = gaps.get(r["geo_code"])
         feats.append({"type": "Feature", "geometry": geom, "properties": r})
     return {"type": "FeatureCollection", "features": feats}
 

@@ -122,7 +122,9 @@ window.setupResearch = (state, selectArea) => {
     const [lng,lat]=e.detail;
     try{
       const d=await get("locations/analyze",{lng,lat});
-      if(seq===locationVersion)box.textContent="Khoảng cách thẳng · "+d.rings.map(r=>r.radius_m+" m có "+fmt(r.counts.cafe||0)+" điểm cà phê OSM, "+fmt(Math.round(r.road_length_m))+" m đường").join(" · ")+". Vùng chồng lấn, không cộng.";
+      if(seq!==locationVersion)return;
+      document.dispatchEvent(new CustomEvent("point-rings",{detail:d.rings}));
+      box.textContent="Khoảng cách thẳng · "+d.rings.map(r=>r.radius_m+" m có "+fmt(r.counts.cafe||0)+" điểm cà phê OSM, "+fmt(Math.round(r.road_length_m))+" m đường").join(" · ")+". Vùng chồng lấn, không cộng.";
     }catch{if(seq===locationVersion)box.textContent="Không có dữ liệu theo bán kính tại điểm A.";}
   });
   document.addEventListener("click",e=>{
