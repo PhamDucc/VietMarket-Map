@@ -359,6 +359,9 @@ button.name:hover { color: var(--accent); text-decoration: underline; text-under
 .map-canvas .mapboxgl-popup-content { padding: 8px 12px; border-radius: var(--radius); box-shadow: 0 1px 6px #202b2840; }
 .map-canvas .mapboxgl-ctrl-group { border-radius: var(--radius); box-shadow: 0 0 0 1px #b9c4bc; }
 .map-canvas .we-geocoder-container { width: min(320px, calc(100vw - 20px)); min-width: 0; max-width: none; }
+/* SDK gắn cùng một ảnh (Lăng Bác) cho mọi địa chỉ: ẩn để không gây hiểu sai */
+.map-canvas .we-geocoder-detail-container-image { display: none; }
+.map-canvas .we-geocoder-detail-title { padding-right: 36px; font-size: 18px; }
 .map-canvas .mapboxgl-ctrl-scale { font-family: var(--sans); }
 
 /* bản đồ SVG nội bộ: cùng ngôn ngữ với bản WeMap */
@@ -535,6 +538,8 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .legend { left: var(--s2); bottom: 56px; width: 196px; padding: 6px var(--s2); }
   .stage:has(#local-map) .legend { bottom: 58px; }
   .legend p, .cell-card ul { display: none; }
+  .map-canvas .we-geocoder-detail-container { max-height: calc(44dvh - 80px); }
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend { display: none; }
   #local-popup:has(.cell-card) { max-height: 80%; }
   .local-toolbar { right: var(--s2); }
   .local-toolbar button { min-height: 40px; }
