@@ -87,7 +87,7 @@
         </label>
         {% endfor %}
       </div>
-      <p class="hint">Nguồn: OpenStreetMap, có thể thiếu điểm.</p>
+      <p class="hint">Nguồn duy nhất: OpenStreetMap{% if app_config.poiPeriod %}, chụp ngày {{ app_config.poiPeriod }}{% endif %}. Có thể thiếu điểm.</p>
     </details>
 
     <details class="group">

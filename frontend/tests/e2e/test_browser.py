@@ -619,3 +619,47 @@ def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server
     for path in ("/", "/studio", "/login", "/register", "/pricing"):
         page.goto(live_server + path)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), path
+
+
+def test_market_filters_offer_only_real_sources_and_years(page: Page, live_server: str) -> None:
+    layers = [{"key": k, "label": k, "points": 1, "total": 1} for k in ("business", "food")]
+    summary = {"available": True, "layers": layers, "wards": []}
+    many = {
+        "sources": [
+            {"key": "osm", "label": "OpenStreetMap", "count": 1200},
+            {"key": "other", "label": "Khác", "count": 2},
+        ],
+        "years": [{"key": "2026", "label": "2026", "count": 1202}],
+    }
+    single = {"sources": many["sources"][:1], "years": many["years"]}
+    asked: list[str] = []
+
+    def answer(route: Route) -> None:
+        url = route.request.url
+        if "/summary" in url:
+            return route.fulfill(json=summary)
+        if "/facets" in url:
+            return route.fulfill(json=single if "layer=food" in url else many)
+        asked.append(url)
+        return route.fulfill(json={"total": 0, "points": 0, "clusters": [], "items": [], "has_more": False})
+
+    page.route("**/api/v1/expansion**", answer)
+    page.goto(live_server)
+    page.click("#market-panel summary")
+    source, year = (
+        page.locator('#market-filters [name="source"]'),
+        page.locator('#market-filters [name="year"]'),
+    )
+    expect(source).to_be_enabled()
+    expect(year).to_be_disabled()
+    expect(year).to_contain_text("Chỉ có: 2026")
+    source.select_option(label="OpenStreetMap (1.200)")
+    expect(page.locator("#market-status")).to_contain_text("0 bản ghi")
+    assert "source=osm" in asked[-1]
+    expect(source).to_have_value("osm")
+    # Đổi lớp: lựa chọn cũ không được âm thầm áp lên lớp mới
+    page.select_option("#market-layer", "food")
+    expect(source).to_be_disabled()
+    expect(source).to_contain_text("Chỉ có: OpenStreetMap")
+    expect(page.locator("#market-status")).to_contain_text("0 bản ghi")
+    assert "layer=food" in asked[-1] and "source=osm" not in asked[-1]

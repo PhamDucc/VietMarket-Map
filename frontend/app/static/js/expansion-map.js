@@ -100,9 +100,9 @@ window.installExpansion = (state,bboxOf) => {
     }, 230);
   }
   function prepare() {
-    setup ??= get("/summary").then(data => {
+    setup ??= get("/summary").then(async data => {
       if (!data.available) throw Error();
-      bind(data, true);
+      await bind(data, true);
       start = true;
       status.textContent = "Bật lớp để tải dữ liệu trong khung nhìn.";
       return true;

@@ -197,6 +197,7 @@ def index(request: Request, api: Api, settings: SettingsDep, project: str = "") 
         "cats": ui.CATS,
         "indicators": ui.INDICATORS,
         "defaultIndicator": ui.DEFAULT_INDICATOR,
+        "poiPeriod": ui.poi_period(meta),
         "project": opened["content"] if opened else None,
     }
     headers = {"Cache-Control": "private, no-store"}
@@ -422,12 +423,15 @@ def api_proxy(path: str, request: Request, api: Api) -> Response:
 
 
 # Không phụ thuộc người đăng nhập. Không thêm đường dẫn có kiểm tra gói hoặc dữ liệu riêng vào đây
-PUBLIC_DATA = frozenset({"regions", "pois", "roads", "expansion", "expansion/summary", "coffee"})
+PUBLIC_DATA = frozenset(
+    {"regions", "pois", "roads", "expansion", "expansion/summary", "expansion/facets", "coffee"}
+)
 
 READ_ROUTES = frozenset(
     {
         "expansion",
         "expansion/summary",
+        "expansion/facets",
         "studio/verification",
         "meta",
         "pois",

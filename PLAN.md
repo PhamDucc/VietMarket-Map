@@ -165,7 +165,7 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 ### Tìm kiếm (tuần 1 mục 4.2) ⭐
 - [ ] Tìm theo tên hành chính mới, **mã địa bàn**, gõ có hoặc không dấu (`unaccent`).
 - [ ] Tên cũ khi có bảng đối chiếu cũ–mới — *chưa làm, ghi vào hạn chế* (xem "Ngoài phạm vi").
-- [ ] Bộ lọc không trộn số liệu khác năm/cấp mà không báo.
+- [x] Bộ lọc không trộn số liệu khác năm/cấp mà không báo: lọc theo nguồn và năm ở Thị trường mở rộng, chú giải ghi thời điểm của số liệu.
 
 ### Hỗ trợ quyết định (tuần 1 mục 4.3) ⭐
 - [x] Luồng 4 bước: Chọn (ngành hàng, khách, ngân sách) → Khám phá → So sánh (≤ 5 phương án, đổi trọng số) → Xác minh (danh sách giả thuyết cần kiểm tra). Bước "Chọn" hiện chỉ có một ngành hàng; hiển thị dưới dạng lựa chọn cố định.

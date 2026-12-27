@@ -72,6 +72,15 @@ def asset(path: str) -> str:
     return f"/static/{path}?v={(STATIC_DIR / path).stat().st_mtime_ns // 1_000_000_000}"
 
 
+PERIOD = ("poi_from", "poi_to")
+
+
+def poi_period(meta: dict[str, Any] | None) -> str:
+    """Ngày chụp dữ liệu điểm quan tâm; chuỗi rỗng khi nguồn không ghi ngày."""
+    days = {"/".join(reversed(d.split("-"))): None for d in ((meta or {}).get(k) for k in PERIOD) if d}
+    return " – ".join(days)
+
+
 def fmt(v: Any, digits: int = 0) -> str:
     """1234567.8 -> '1.234.568' (digits=0) hoặc '1.234.567,8' (digits=1); None -> 'chưa có'."""
     if v is None:

@@ -201,6 +201,12 @@
     const note = document.createElement("p");
     note.textContent = ind.note;
     const src = document.createElement("p");
+    if (!state.grid) {
+      const years = [...new Set(state.areas.features.map((f) => f.properties.pop_period).filter(Boolean))].sort();
+      const when = state.indicator === "population" ? years.length && "Số liệu năm " + years.join(", ")
+        : CFG.poiPeriod && "Dữ liệu điểm chụp ngày " + CFG.poiPeriod;
+      if (when) note.textContent += " " + when + ".";
+    }
     src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors";
     el.append(title, unit, scale, rows, note, src);
     el.hidden = false;

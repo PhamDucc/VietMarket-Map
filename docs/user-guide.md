@@ -23,6 +23,7 @@ Tài liệu hướng dẫn thao tác trực tiếp trên bản cài Hà Nội (�
 - **Lọc ngành và bật Bản đồ nhiệt:**
   - Chuyển bộ lọc lớp sang `Điểm gộp · Ăn uống` (`outlet_food`), `Điểm gộp · Bán lẻ và tiện ích` (`outlet_retail`) hoặc `Điểm gộp · Danh bạ và dịch vụ` (`outlet_business`).
   - Tích chọn **Bản đồ nhiệt** để quan sát vùng tập trung tương đối trong khung nhìn hiện tại. *Lưu ý:* so sánh ở cùng mức thu phóng; đây là chỉ báo trực quan theo cụm trong khung nhìn, chưa chuẩn hóa theo km².
+- **Lọc theo nguồn và năm:** hai ô **Nguồn**, **Năm nguồn ghi nhận** chỉ liệt kê những gì lớp đang xem thật sự có, kèm số bản ghi; chọn một ô thì ô kia đếm lại theo. Ô bị khóa và ghi "Chỉ có: …" nghĩa là lớp đó chỉ có một nguồn hoặc một năm. Bản ghi gộp từ hai nguồn được tính ở cả hai.
 - **Mở bảng so sánh và tra cứu sâu:** bấm nút **Tra cứu trong Phân tích** để chuyển sang `/studio#expansion` (giữ nguyên bộ lọc hiện tại).
 
 ### Bước 2 · So sánh, tra cứu trong `Studio → Thị trường mở rộng` (`/studio#expansion`)

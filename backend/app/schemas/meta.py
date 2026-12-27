@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel
 
 from app.schemas.regions import SourceOut
@@ -7,6 +9,8 @@ class MetaOut(BaseModel):
     n_areas: int
     n_pois: int
     n_population: int
+    poi_from: date | None = None  # ngày chụp dữ liệu điểm, cũ nhất và mới nhất
+    poi_to: date | None = None
     has_demo: bool
     sources: list[SourceOut]
     weights: dict[str, float]

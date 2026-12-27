@@ -135,7 +135,17 @@ def test_market_expansion_read_only_routes():
         response = c.get("/api/v1/expansion?ward=00166")
         assert response.json() == {"path": "/api/v1/expansion", "ward": "00166"}
         assert c.get("/api/v1/expansion/summary").json()["path"] == "/api/v1/expansion/summary"
+        assert c.get("/api/v1/expansion/facets?layer=food").json()["path"] == "/api/v1/expansion/facets"
         assert c.post("/api/v1/expansion", json={}).status_code in (404, 405)
+
+
+def test_single_source_layer_states_its_date(client, monkeypatch):
+    assert "Nguồn duy nhất: OpenStreetMap." in client.get("/?map=local").text
+    monkeypatch.setitem(META, "poi_from", "2026-12-24")
+    monkeypatch.setitem(META, "poi_to", "2026-12-24")
+    assert "chụp ngày 24/12/2026." in client.get("/?map=local").text
+    monkeypatch.setitem(META, "poi_from", "2026-11-01")
+    assert "chụp ngày 01/11/2026 – 24/12/2026." in client.get("/?map=local").text
 
 
 @pytest.fixture

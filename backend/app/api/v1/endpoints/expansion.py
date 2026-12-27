@@ -4,11 +4,12 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core.datafiles import ready
+from app.repositories.market_sources import conditions, facets
 from app.services.coverage_index import COVERAGE_INDEX, VIEWS
 from app.services.expansion import INDEX, LAYERS, fold
 from app.services.pois import BadRequest, parse_bbox
@@ -16,6 +17,8 @@ from app.services.position_audit import NUMBERED
 from app.services.position_audit import audit as position_check
 
 router = APIRouter(prefix="/expansion", tags=["expansion"])
+Source = Literal["", "overture", "osm", "wemap", "other"]
+YEAR = Query("", pattern="^([0-9]{4}|none)?$")
 OUTLETS = {
     "outlets": "Tất cả điểm kinh doanh",
     "outlet_food": "Điểm gộp · Ăn uống",
@@ -131,28 +134,12 @@ def clusters(
     return [dict(r) for r in db.execute(sql, [*values, w, e - w, s, n - s])]
 
 
-@router.get("")
-def search(
-    layer: str = Query("business", max_length=24),
-    q: str = Query("", max_length=100),
-    ward: str = Query("", pattern="^([0-9]{5})?$"),
-    min_score: float = Query(0, ge=0, le=1),
-    batch: int = Query(0, ge=0, le=2),
-    bbox: str | None = Query(None, max_length=140),
-    limit: int | None = Query(None, ge=1, le=300),
-    offset: int = Query(0, ge=0, le=200000),
-    record_id: str = Query("", max_length=100),
-) -> dict[str, Any]:
+def scope(layer: str) -> tuple[bool, bool, list[str], list[Any]]:
+    """Lớp nằm ở chỉ mục nào (danh bạ, điểm gộp hay gói mở rộng) và điều kiện chọn lớp đó."""
     offline = layer in VIEWS or layer in ("approved", "numbered", "improved")
     outlets = layer in OUTLETS
     if layer not in LAYERS and not offline and not outlets:
         raise HTTPException(422, "Lớp dữ liệu không hợp lệ.")
-    if layer == "economy" and (ward or min_score or bbox):
-        raise HTTPException(422, "Chỉ tiêu thành phố không phân bổ theo phường, tọa độ hay điểm tin cậy.")
-    try:
-        bounds = parse_bbox(bbox)
-    except BadRequest as exc:
-        raise HTTPException(422, str(exc)) from exc
     terms = ["layer=?"]
     args: list[Any] = [layer]
     if outlets:
@@ -175,6 +162,40 @@ def search(
             "layer='additional' AND method IN ('village','corridor','bracket','nearby','junction','linear','street_cluster','lane_cluster','sequence','settlement','project','frontage','local_road','parent','adjacent')"
         ]
         args = []
+    return offline, outlets, terms, args
+
+
+@router.get("/facets")
+def layer_facets(
+    layer: str = Query("business", max_length=24), source: Source = "", year: str = YEAR
+) -> dict[str, Any]:
+    """Nguồn và năm có trong một lớp, dùng cho hai ô lọc; mỗi ô đếm theo lựa chọn của ô kia."""
+    offline, outlets, terms, args = scope(layer)
+    with catalogue(offline, outlets) as db:
+        return {"layer": layer, **facets(db, terms, args, source, year)}
+
+
+@router.get("")
+def search(
+    layer: str = Query("business", max_length=24),
+    q: str = Query("", max_length=100),
+    ward: str = Query("", pattern="^([0-9]{5})?$"),
+    min_score: float = Query(0, ge=0, le=1),
+    batch: int = Query(0, ge=0, le=2),
+    source: Source = "",
+    year: str = YEAR,
+    bbox: str | None = Query(None, max_length=140),
+    limit: int | None = Query(None, ge=1, le=300),
+    offset: int = Query(0, ge=0, le=200000),
+    record_id: str = Query("", max_length=100),
+) -> dict[str, Any]:
+    offline, outlets, terms, args = scope(layer)
+    if layer == "economy" and (ward or min_score or bbox):
+        raise HTTPException(422, "Chỉ tiêu thành phố không phân bổ theo phường, tọa độ hay điểm tin cậy.")
+    try:
+        bounds = parse_bbox(bbox)
+    except BadRequest as exc:
+        raise HTTPException(422, str(exc)) from exc
     if term := fold(q):
         terms.append("instr(search,?)>0")
         args.append(term)
@@ -182,6 +203,9 @@ def search(
         if value:
             terms.append(sql)
             args.append(value)
+    more, values = conditions(source, year)
+    terms += more
+    args += values
     if bounds:
         w, s, e, n = bounds
         terms.append("lon BETWEEN ? AND ? AND lat BETWEEN ? AND ?")

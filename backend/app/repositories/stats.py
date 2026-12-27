@@ -7,6 +7,8 @@ def overview_counts() -> Row:
     row = query_one("""
         SELECT (SELECT count(*) FROM admin_units)::int AS n_areas,
                (SELECT count(*) FROM pois)::int AS n_pois,
+               (SELECT min(observed_at) FROM pois) AS poi_from,
+               (SELECT max(observed_at) FROM pois) AS poi_to,
                EXISTS (SELECT 1 FROM admin_units WHERE source_id = 'demo')
                  OR EXISTS (SELECT 1 FROM indicator_values WHERE observation_status = 'demo') AS has_demo,
                (SELECT count(*) FROM indicator_values WHERE indicator_id = 'population')::int AS n_population""")
