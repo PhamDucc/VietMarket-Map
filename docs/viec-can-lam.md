@@ -16,7 +16,7 @@
 
 | Thứ tự | Việc | Bản tối thiểu chấp nhận được |
 | --- | --- | --- |
-| 1 | Thử nốt VNPay (3.3), duyệt nội dung chính sách (3.6) | Thử hủy đơn và nhận IPN thật; có email liên hệ của nhóm |
+| 1 | Thử nốt VNPay (3.3), duyệt nội dung chính sách (3.6) | Nhận được IPN thật; có email liên hệ của nhóm |
 | 2 | Bản chạy trên Vercel (mục 5) | Một link HTTPS mở được trên điện thoại; làm bước thử 5.2 trước tiên |
 | 3 | Giá gói, so sánh đối thủ (3.5) | Bảng giá đề xuất, bảng so sánh |
 | 4 | Xác minh 30–50 quán ở Cầu Giấy (7.3) | Tỷ lệ còn mở, đúng vị trí, có ngày kiểm tra |
@@ -97,11 +97,11 @@ Bản nộp ngoại tuyến (`compose.submit.yml`) đang mở toàn bộ tính n
 
 ### 3.3 Thanh toán VNPay sandbox
 
-Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. **Chưa thử hủy đơn và chưa nhận IPN thật.**
+Đã trả thử thành công một đơn 149.000đ bằng thẻ thử trên VNPay sandbox ngày 27/12/2026. Trên trang thật cùng ngày: hủy đơn thì gói không đổi, trả bằng thẻ thử NCB thì lên Pro. **Chưa nhận IPN thật.**
 
 - [x] Đăng ký tài khoản sandbox theo [tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` vào `.env`, rồi chạy `docker compose up -d`. Khóa bí mật chỉ nằm trong `.env`.
 - [x] Thanh toán thử thành công một lần.
-- [ ] Thử hủy một đơn bằng [thẻ thử của VNPay](https://sandbox.vnpayment.vn/apis/vnpay-demo/); chụp ảnh cho báo cáo.
+- [x] Thử hủy một đơn trên trang thật (27/12/2026).
 - [ ] Khi có tên miền HTTPS: đăng ký IPN URL là `https://<tên miền>/payment/ipn`, đặt `PUBLIC_URL`, thử lại.
 - [x] Trạng thái đơn: chờ thanh toán, thành công, thất bại, hết hạn.
 - [x] Tạo URL thanh toán có chữ ký; giá lấy từ máy chủ, không nhận từ trình duyệt.

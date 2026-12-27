@@ -28,7 +28,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 2.1 | Bảng đối chiếu địa bàn cũ–mới | ⛔ | — | — |
 | 2.2 | Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết | ✅ | `map.js` (`selectArea`), `partials/area_profile.html` | Ảnh hồ sơ sau khi click |
 | 2.2 | Quay về cấp hành chính cao hơn | ❌ | — | — |
-| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ chú giải ghi năm dân số, ngày chụp điểm OSM | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
+| 2.2 | Bật/tắt lớp, độ đậm lớp màu, chú giải có đơn vị và nguồn | ✅ chú giải ghi năm dân số, ngày chụp điểm OSM; dòng nguồn WeMap, OpenStreetMap hiện cả trên điện thoại | `map.html` cột trái (nhóm gập được), `renderLegend` trong `map.js` | Ảnh cột trái + chú giải |
 | 2.2 | Vẽ vùng khảo sát; đếm điểm, dân số ước tính trong vùng | ✅ | `POST /api/v1/survey/count`, `/ui/survey-count`, `backend/app/services/survey.py` | Ảnh vùng vẽ + kết quả đếm |
 | 2.2 | Khoảng cách đường thẳng | ✅ giữa hai điểm A, B, cả hai chế độ bản đồ | `renderDistance` trong `map.js` | Ảnh tab Vị trí có A, B |
 | 2.2 | Vùng 5–10–15 phút di chuyển | ✅ đi bộ, xe máy trên mạng đường OSM (WeMap không có dịch vụ này) | `POST /api/v1/market/isochrones`, `/ui/isochrones`, `partials/isochrones.html` | Ảnh tab Vị trí + ba vùng màu |
@@ -141,7 +141,7 @@ Lưu ý chung: giao diện đã chuyển sang Jinja2 + HTMX ở Giai đoạn 0 v
 | 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
 | 2 | Điều khoản, chính sách bảo mật, thanh toán và hoàn tiền; đồng ý khi đăng ký; tự xóa tài khoản | ✅ nội dung chờ nhóm duyệt | `frontend/app/policies.py`, `frontend/app/templates/policies/`, `frontend/app/payment.py` (`/checkout`), migration 0016, `docs/legal.md` | Ảnh ba trang chính sách, trang đăng ký, trang xác nhận đơn |
 | 2 | Xuất PDF (WeasyPrint, `preserveDrawingBuffer`, ghi nguồn) | ❌ | — | Ảnh chụp 7 |
-| 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã mua thử thành công trên sandbox ngày 27/12/2026; chưa nhận IPN thật vì cần tên miền công khai | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
+| 2 | Thanh toán VNPay sandbox (tùy chọn) | 🟡 đã trả thử thành công và thử hủy đơn trên trang thật ngày 27/12/2026; chưa nhận IPN thật, còn phải đăng ký địa chỉ IPN với VNPay | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
 | 3 | Bản demo trực tuyến có HTTPS | ❌ | — | Link demo |
 | 3 | Mã nguồn, CI, README cài đặt từ đầu | 🟡 README ✅, CI chưa chạy trên GitHub | `README.md`, `.github/workflows/ci.yml` | — |
 | 3 | Hướng dẫn sử dụng | ❌ | (dự kiến `docs/user-guide.md`) | — |

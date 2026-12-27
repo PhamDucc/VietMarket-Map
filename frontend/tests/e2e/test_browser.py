@@ -610,6 +610,9 @@ def test_narrow_screen_keeps_map_and_opens_layers_as_tab(page: Page, live_server
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(live_server)
     expect(page.locator("#map")).to_be_visible()
+    # OpenStreetMap yêu cầu luôn ghi nguồn, kể cả trên điện thoại
+    expect(page.locator("#legend")).to_be_visible()
+    expect(page.locator("#legend p").last).to_be_visible()
     expect(page.locator(".panel.left")).to_be_hidden()
     page.click('label[for="tab-layers"]')
     expect(page.locator('input[name="indicator"]').first).to_be_visible()

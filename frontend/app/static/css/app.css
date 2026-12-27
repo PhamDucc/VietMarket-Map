@@ -545,9 +545,15 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .btn.small { min-height: 36px; }
   .legend { left: var(--s2); bottom: 56px; width: 196px; padding: 6px var(--s2); }
   .stage:has(#local-map) .legend { bottom: 58px; }
-  .legend p, .cell-card ul { display: none; }
+  /* Dòng cuối là nguồn bản đồ: OpenStreetMap yêu cầu luôn hiện */
+  .legend p:not(:last-child), .cell-card ul { display: none; }
+  .legend p { margin-top: 2px; font-size: 10px; }
   .map-canvas .we-geocoder-detail-container { max-height: calc(44dvh - 80px); }
-  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend { display: none; }
+  /* Thẻ địa chỉ đang mở: bảng màu chỉ còn dòng nguồn nằm dưới thẻ, ẩn thước tỉ lệ vì nó đè lên thẻ */
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .mapboxgl-ctrl-scale { display: none; }
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend { bottom: 1px; width: auto; padding: 0 4px; border: 0; }
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :not(:last-child) { display: none; }
+  .stage:has(.we-geocoder-detail-container[style*="block"]) .legend > :last-child { margin: 0; }
   #local-popup:has(.cell-card) { max-height: 80%; }
   .local-toolbar { right: var(--s2); }
   .local-toolbar button { min-height: 40px; }
