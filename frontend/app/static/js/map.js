@@ -551,6 +551,7 @@
     const area = state.areas?.features.find((f) => f.properties.geo_code === code);
     if (input.value !== (code || "")) markStale("#site-recs");
     input.value = code || "";
+    document.dispatchEvent(new CustomEvent("research-ward",{detail:code}));
     $("#site-ward-name").textContent = code ? area?.properties.name || code : "chưa chọn";
   }
 
@@ -654,10 +655,14 @@
     const p = state.points[which];
     $("#site-" + which).textContent = p ? "Vĩ độ " + p[1] + ", kinh độ " + p[0] : "chưa chọn";
     if (which === "a") {
+<<<<<<< HEAD
       const link = $("#site-studio");
       link.hidden = !p;
       if (p) link.href = "/studio#sites&" + new URLSearchParams({
         category: $('#site-recs-form [name="category"]').value, site: p + ",Cửa hàng A" });
+=======
+      document.dispatchEvent(new CustomEvent("point-a",{detail:p}));
+>>>>>>> origin/main
       $("#site-lng").value = p ? p[0] : "";
       $("#site-lat").value = p ? p[1] : "";
       clearZones();
@@ -843,6 +848,80 @@
     zone_direction: '#site-zones-form [name="direction"]',
     route_mode: "#site-route-mode",
   };
+  const COMPANY_LAYERS = new Set(["VAB", "CIE", "F", "G", "Q", "restored", "NZL", "T", "area"]);
+  const MARKET_SOURCES = new Set(["osm", "merged", "strict"]);
+  const MAX_POLYGON_POINTS = 200;
+
+  function readViewport() {
+    if (state.map) {
+      const c = state.map.getCenter?.();
+      const z = state.map.getZoom?.();
+      if (!c || !Number.isFinite(c.lng) || !Number.isFinite(c.lat) || !Number.isFinite(z)) return null;
+      const lng = ((((c.lng + 180) % 360) + 360) % 360) - 180;
+      const lat = Math.min(90, Math.max(-90, c.lat));
+      const vp = {
+        center: [Number(lng.toFixed(6)), Number(lat.toFixed(6))],
+        zoom: Number(Math.min(22, Math.max(0, z)).toFixed(2)),
+      };
+      const b = state.map.getBounds?.();
+      if (b) {
+        const w = Number(b.getWest().toFixed(6)), s = Number(b.getSouth().toFixed(6));
+        const e = Number(b.getEast().toFixed(6)), n = Number(b.getNorth().toFixed(6));
+        if ([w, s, e, n].every(Number.isFinite) && w >= -180 && e <= 180 && s >= -90 && n <= 90 && w < e && s < n)
+          vp.bounds = [w, s, e, n];
+      }
+      return vp;
+    }
+    const box = state.local?.bounds?.();
+    if (Array.isArray(box) && box.length === 4 && box.every(Number.isFinite)) {
+      const [w, s, e, n] = box.map((v) => Number(v.toFixed(6)));
+      if (w >= -180 && e <= 180 && s >= -90 && n <= 90 && w < e && s < n) {
+        const lng = Number(((w + e) / 2).toFixed(6));
+        const lat = Number(((s + n) / 2).toFixed(6));
+        const zoom = Number(Math.min(22, Math.max(0, Math.log2(360 / Math.max(1e-4, e - w)))).toFixed(2));
+        return { center: [lng, lat], zoom, bounds: [w, s, e, n] };
+      }
+    }
+    return null;
+  }
+
+  function readPolygon() {
+    if (!state.closed || state.draft.length < 3 || state.draft.length > MAX_POLYGON_POINTS) return null;
+    const ring = state.draft.map(([lng, lat]) => [Number(lng.toFixed(6)), Number(lat.toFixed(6))]);
+    return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+  }
+
+  function readCompanies() {
+    if (!$("#company-layers")) return null;
+    const layers = [...new Set(
+      $$('#company-layers input[type="checkbox"]:checked')
+        .map((x) => x.value)
+        .filter((v) => COMPANY_LAYERS.has(v))
+    )];
+    const mode = $("#company-verified")?.getAttribute("aria-pressed") === "true" ? "V"
+      : $("#company-strong")?.getAttribute("aria-pressed") === "true" ? "VA" : "";
+    const ward = $("#company-ward")?.value || "";
+    const q = ($("#company-query")?.value || "").replace(/[\x00-\x1f]/g, "").slice(0, 100);
+    return { layers, mode, ward, q };
+  }
+
+  function readMarket() {
+    const form = $("#market-filters");
+    if (!form) return null;
+    const getVal = (name) => form.elements.namedItem(name)?.value ?? "";
+    const score = Number(getVal("min_score") || 0);
+    const batch = Number(getVal("batch") || 0);
+    return {
+      enabled: Boolean($("#market-enabled")?.checked),
+      layer: getVal("layer") || "business",
+      ward: getVal("ward") || "",
+      q: String(getVal("q") || "").replace(/[\x00-\x1f]/g, "").slice(0, 100),
+      batch: [0, 1, 2].includes(batch) ? batch : 0,
+      min_score: Number.isFinite(score) ? Math.min(1, Math.max(0, score)) : 0,
+      source:getVal("source"), year:getVal("year"),
+      heat: Boolean($("#outlet-heat")?.checked),
+    };
+  }
 
   function readProject() {
     const p = { kind: "map", ward: state.selected || null, a: state.points.a, b: state.points.b };
@@ -853,6 +932,13 @@
     p.radius_m = Number(p.radius_m);
     p.budget = Number(p.budget);
     p.checks = state.checks;
+    p.viewport = readViewport();
+    p.polygon = readPolygon();
+    p.companies = readCompanies();
+    p.market = readMarket();
+    p.research_layer = $("#supply-points")?.value || "";
+    const srcVal = $("#market-source")?.value;
+    p.market_source = MARKET_SOURCES.has(srcVal) ? srcVal : "osm";
     return p;
   }
 
@@ -867,15 +953,23 @@
   /** Điền form trước khi HTMX gửi lượt xếp hạng đầu tiên, nên bảng hiện ra đã đúng trọng số và danh sách so sánh. */
   function fillProject(p) {
     for (const input of $$('#rank-form input[type="range"]'))
-      if (!input.disabled && input.name in p.weights) input.value = p.weights[input.name];
-    addPins(p.pins);
+      if (!input.disabled && p.weights && input.name in p.weights) input.value = p.weights[input.name];
+    addPins(p.pins || []);
     for (const [key, selector] of Object.entries(PROJECT_FIELDS)) {
-      const option = [...$(selector).options].find((o) => o.value === String(p[key]));
-      if (option && !option.disabled) $(selector).value = option.value;
+      const el = $(selector);
+      if (!el) continue;
+      const option = [...el.options].find((o) => o.value === String(p[key]));
+      if (option && !option.disabled) el.value = option.value;
+    }
+    const sourceEl = $("#market-source");
+    if (sourceEl && MARKET_SOURCES.has(p.market_source)) {
+      const option = [...sourceEl.options].find((o) => o.value === p.market_source);
+      if (option && !option.disabled) sourceEl.value = option.value;
     }
     $("#tab-site").checked = true;
   }
 
+<<<<<<< HEAD
   function compareAreas(codes) {
     $$('#rank-results [name="pin"]').forEach((x) => { x.checked = false; if (x.type === "hidden") x.remove(); });
     addPins(codes);
@@ -930,9 +1024,120 @@
       state.map?.jumpTo({ center: [c.x, c.y], zoom: 14.5 });
       pickCell(c.id);
     } else if (link.firm && link.at) focusOn(link.at);
+=======
+  function restoreViewport(vp) {
+    if (!vp || !Array.isArray(vp.center) || vp.center.length !== 2) return false;
+    const [lng, lat] = vp.center;
+    const zoom = Number(vp.zoom);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || !Number.isFinite(zoom)) return false;
+    if (lng < -180 || lng > 180 || lat < -90 || lat > 90) return false;
+    const safeZoom = Math.min(22, Math.max(0, zoom));
+    if (state.map) {
+      state.map.jumpTo({ center: [lng, lat], zoom: safeZoom });
+      state.fitted = true;
+      return true;
+    }
+    if (state.local) {
+      state.local.focusPoint(lng, lat, safeZoom >= 14);
+      state.fitted = true;
+      return true;
+    }
+    return false;
+  }
+
+  function restorePolygon(poly) {
+    const ring = poly?.type === "Polygon" && Array.isArray(poly.coordinates?.[0]) ? poly.coordinates[0] : null;
+    if (!ring || ring.length < 4 || ring.length > MAX_POLYGON_POINTS + 1) return;
+    const open = ring.slice(0, -1);
+    const valid = open.every((pt) =>
+      Array.isArray(pt) && pt.length === 2 && Number.isFinite(pt[0]) && Number.isFinite(pt[1])
+      && pt[0] >= -180 && pt[0] <= 180 && pt[1] >= -90 && pt[1] <= 90
+    );
+    if (!valid) return;
+    state.drawing = false;
+    state.draft = open.map(([lng, lat]) => [Number(lng), Number(lat)]);
+    state.closed = true;
+    updateDraw();
+    renderDrawButtons();
+    if (window.htmx && $("#region-result")) {
+      const closed = { type: "Polygon", coordinates: [[...state.draft, state.draft[0]]] };
+      htmx.ajax("POST", "/ui/survey-count", { target: "#region-result", values: { polygon: JSON.stringify(closed) } });
+    }
+  }
+
+  function restoreCompanies(c) {
+    const box = $("#company-layers");
+    if (!c || !box) return;
+    const toggles = $$('#company-layers input[type="checkbox"]');
+    const query = $("#company-query");
+    const ward = $("#company-ward");
+    const applyFilters = () => {
+      if (query) query.value = String(c.q || "").slice(0, 100);
+      if (ward) {
+        const code = String(c.ward || "");
+        if (code && ![...ward.options].some((o) => o.value === code)) ward.add(new Option(code, code));
+        ward.value = code;
+      }
+    };
+    if (c.mode === "V" || c.mode === "VA") {
+      $(c.mode === "V" ? "#company-verified" : "#company-strong")?.click();
+      applyFilters();
+      return;
+    }
+    const allowed = new Set((Array.isArray(c.layers) ? c.layers : []).filter((v) => COMPANY_LAYERS.has(v)));
+    for (const t of toggles) t.checked = allowed.has(t.value);
+    applyFilters();
+    if (toggles.length) toggles[0].dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  async function restoreMarket(m) {
+    const form = $("#market-filters"), panel = $("#market-panel"), enabled = $("#market-enabled");
+    if (!m || !form || !panel || !enabled) return;
+    const heatEl = $("#outlet-heat");
+    const applyValues = () => {
+      const setField = (name, val) => {
+        const el = form.elements.namedItem(name);
+        if (!el || val == null) return;
+        const str = String(val);
+        if (el.tagName === "SELECT") {
+          if (name === "min_score" && str !== "0" && ![...el.options].some((o) => o.value === str))
+            el.add(new Option("Từ " + Number(val).toLocaleString("vi-VN"), str));
+          if ([...el.options].some((o) => o.value === str)) el.value = str;
+        } else {
+          el.value = str;
+        }
+      };
+      setField("layer", m.layer);
+      setField("ward", m.ward || "");
+      setField("q", String(m.q || "").slice(0, 100));
+      setField("batch", m.batch ?? 0);
+      setField("min_score", m.min_score ?? 0);
+      if (heatEl) heatEl.checked = Boolean(m.heat);
+    };
+    const finish = async () => {
+      applyValues();
+      await window.marketCatalogue.syncFacets(m.source||"",m.year||"");
+      enabled.checked = Boolean(m.enabled);
+      enabled.dispatchEvent(new Event("change"));
+    };
+    const hasCustom = Boolean(
+      m.enabled || (m.layer && m.layer !== "business") || m.ward || m.q || m.batch || m.min_score || m.heat || m.source || m.year
+    );
+    if (!hasCustom) {
+      enabled.checked = false;
+      if (heatEl) heatEl.checked = false;
+      return;
+    }
+    panel.open = true;
+    if (await window.prepareMarket?.()) await finish();
+>>>>>>> origin/main
   }
 
   function showProject(p) {
+    restoreCompanies(p.companies);
+    const hasViewport = Boolean(
+      p.viewport && Array.isArray(p.viewport.center) && p.viewport.center.length === 2
+    );
     const points = [p.a, p.b].filter(Boolean);
     if (p.a) setPoint("a", p.a);
     if (p.a && Object.keys(p.checks || {}).length) {
@@ -940,9 +1145,17 @@
       $("#site-checks-form").requestSubmit();
     }
     if (p.b) setPoint("b", p.b);
-    if (p.ward) selectArea(p.ward, { fly: Boolean(state.local) || !points.length });
-    if (points.length) fitSites(points);
-    if (points.length || p.ward) state.fitted = true;  // giữ khung nhìn của dự án khi nền tải xong
+    if (p.ward) selectArea(p.ward, { fly: !hasViewport && (Boolean(state.local) || !points.length) });
+    if (p.polygon) restorePolygon(p.polygon);
+    const restoredView = hasViewport && restoreViewport(p.viewport);
+    if (!restoredView && points.length) fitSites(points);
+    if (restoredView || points.length || p.ward) state.fitted = true;  // giữ khung nhìn của dự án khi nền tải xong
+    if (["cafe","alleys"].includes(p.research_layer)) {
+      const overlay = $("#supply-points");
+      overlay.value = p.research_layer;
+      overlay.dispatchEvent(new Event("change"));
+    }
+    restoreMarket(p.market);
   }
 
   function takeDraft() {
@@ -1185,7 +1398,12 @@
       popup.remove();
     });
     map.on("click", "areas-fill", (e) => {
+<<<<<<< HEAD
       if (busy() || clusterAt(e.point) || companyHit(e.point)) return;
+=======
+      if (busy() || companyHit(e.point)) return;
+      if (map.getLayer?.("research") && map.queryRenderedFeatures(e.point, {layers:["research"]}).length) return;
+>>>>>>> origin/main
       const cell = cellAt(e.point);
       if (cell) { popup.remove(); pickCell(cell.id); return; }
       const f = e.features && e.features[0];
@@ -1354,6 +1572,7 @@
   initMap();
   window.installExpansion?.(state,bboxOf);
   const mode = new URLSearchParams(location.search).get("companies");
+<<<<<<< HEAD
   // Lớp doanh nghiệp tắt lúc mở trang: cụm của nó nằm đè lên cụm quán cà phê ở trung tâm
   const link = project ? null : readLink();
   if (link?.compare.length > 1) {
@@ -1366,6 +1585,13 @@
     // Bấm nút trên xóa ô tìm, nên điền mã hồ sơ sau; dữ liệu tải xong thì lọc theo ô này
     $("#company-query").value = link.firm;
     showLayers($("#company-layers"));
+=======
+  if (mode === "all") $("#company-city").click();
+  window.setupResearch?.(state,selectArea);
+  document.addEventListener("supply-reset",()=>{clearZones();state.markers.sites.forEach(s=>s.marker?.remove());state.markers.sites=[];updateSiteLayers();});
+  if (!mode && !project && !location.search.includes("layer=") && $("#company-layers[data-city-default]")) {
+    document.addEventListener("market-areas-ready",()=>window.defaultDirectory?.(),{once:true});
+>>>>>>> origin/main
   }
   renderDrawButtons();
   loadData().then(() => {

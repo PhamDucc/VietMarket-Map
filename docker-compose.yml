@@ -46,9 +46,13 @@ services:
       - ./data:/data
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        INSTALL_OFFLINE_SDK: "1"
     environment:
       BACKEND_URL: http://backend:8000
+      OFFLINE_SDK: "true"
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
       WEMAP_ACCESS_TOKEN: ${WEMAP_ACCESS_TOKEN:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
@@ -58,6 +62,7 @@ services:
     ports: ["${FRONTEND_PORT:-8080}:8080"]
     volumes:
       - ./frontend:/srv
+      - /srv/app/static/vendor
 
 volumes:
   db_data:

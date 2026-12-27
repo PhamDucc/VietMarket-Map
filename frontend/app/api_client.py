@@ -182,7 +182,11 @@ class BackendClient:
         return dict(self._json("GET", "/meta"))
 
     def search_places(self, q: str, limit: int = 8) -> dict[str, Any]:
-        return dict(self._json("GET", "/search/places", params={"q": q, "limit": limit}))
+        return dict(
+            self._json(
+                "GET", "/search/places", params={"q": q, "limit": limit, "kind": "all", "extended": "true"}
+            )
+        )
 
     def profile(self, geo_code: str) -> dict[str, Any] | None:
         r = self._send("GET", f"/regions/{geo_code}/profile")

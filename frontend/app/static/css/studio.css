@@ -155,3 +155,6 @@ main summary:hover { color: var(--accent-ink); text-decoration: underline; text-
   :is(#price-groups, #prices) th:first-child { z-index: 2; }
   #menu > .flex label, #price { width: 100%; }
 }
+
+#industry, .rail #market-source { min-width: 0; max-width: min(100%, 20rem); }
+#insight, #source-info { overflow-wrap: anywhere; }

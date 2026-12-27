@@ -7,8 +7,8 @@
   </nav>
   {% if page == "map" %}
   <div class="place-search">
-    <label class="sr-only" for="search">Tìm phường, xã hoặc mã địa bàn</label>
-    <input id="search" class="input" type="search" name="q" placeholder="Tìm xã, phường hoặc mã địa bàn"
+    <label class="sr-only" for="search">Tìm phường, xã hoặc mã địa bàn, đường, POI và doanh nghiệp</label>
+    <input id="search" class="input" type="search" name="q" placeholder="Địa bàn, đường, POI, doanh nghiệp"
            autocomplete="off"
            hx-get="/ui/search" hx-trigger="input changed delay:200ms, search" hx-target="#search-results">
     <div id="search-results" aria-live="polite"></div>

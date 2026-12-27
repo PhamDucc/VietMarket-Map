@@ -111,6 +111,8 @@ window.installExpansion = (state,bboxOf) => {
     setup ??= get("/summary").then(async data => {
       if (!data.available) throw Error();
       await bind(data, true);
+      const c=data.coverage;
+      if(c)byId("unified-count").textContent=format(c.display)+" / "+format(c.active)+" hồ sơ có mốc · "+format(c.positions)+" vị trí · "+format(c.verified)+" đã duyệt trên toàn thành phố.";
       start = true;
       status.textContent = "Bật lớp để tải dữ liệu trong khung nhìn.";
       return true;
@@ -121,9 +123,38 @@ window.installExpansion = (state,bboxOf) => {
     });
     return setup;
   }
+  for(const b of panel.querySelectorAll("[data-directory]")) b.onclick=async()=>{
+    if(!await prepare())return;
+    form.reset();
+    input("layer").value=b.dataset.directory;
+    if(!input("layer").value){status.textContent="Thiếu lớp đã chọn.";return;}
+    await refresh(true);
+  };
+  window.prepareMarket = prepare;
+  window.defaultDirectory=async()=>{
+    if(revision)return;
+    const ok=await prepare();
+    if(revision)return;
+    if(!ok || ![...input("layer").options].some(o=>o.value==="coverage")){
+      byId("company-city")?.click();return;
+    }
+    input("layer").value="coverage";
+    panel.open=true;
+    await refresh(false);
+  };
+  const legacy=byId("company-layers");
+  const hideMarket=()=>{++revision;if(enabled.checked){enabled.checked=false;enabled.dispatchEvent(new Event("change"));}};
+  legacy?.addEventListener("click",e=>{if(e.target.closest("#company-city,#company-verified,#company-strong"))hideMarket();});
+  legacy?.addEventListener("change",e=>{if(e.target.type==="checkbox" && e.target.checked)hideMarket();});
+  function exclusive(){
+    const overlay=byId("supply-points");
+    if(overlay?.value){overlay.value="";overlay.dispatchEvent(new Event("change"));}
+    if(legacy?.querySelector('input[type=checkbox]:checked,button[aria-pressed=true]'))byId("company-clear").click();
+  }
   panel.addEventListener("toggle", () => { if (panel.open) prepare(); });
   enabled.onchange = async () => {
     const version = ++revision;
+    if(enabled.checked) exclusive();
     if (enabled.checked && !await prepare()) return;
     if (version !== revision) return;
     schedule();
@@ -135,8 +166,10 @@ window.installExpansion = (state,bboxOf) => {
     if (fit) await areasReady;
     if (version !== revision) return;
     focused = null;
+    exclusive();
     enabled.checked = true;
     const code = input("ward").value;
+    document.dispatchEvent(new CustomEvent("research-ward",{detail:code}));
     if (fit) {
       const picker = byId("area-level");
       if (picker.value !== "xa_phuong" && picker.options.length) {
@@ -174,6 +207,7 @@ window.installExpansion = (state,bboxOf) => {
       return;
     }
     if (!focused) {
+      exclusive();
       enabled.checked = true;
       if (isView && input("ward").value) return refresh(true);
       schedule();

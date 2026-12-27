@@ -9,6 +9,7 @@ from app.core.datafiles import ready
 from app.db.session import query
 from app.repositories.company_index import DIRECTORY, REFERENCES
 from app.services.address_parts import clean, fold
+from app.services.directory_map import overlay
 from app.services.location_audit import audit
 from app.services.registry import Row, classify, supplement
 from pipelines.load.common import DATA_DIR
@@ -52,6 +53,7 @@ def review(
     offset: int = 0,
     basis: str | None = None,
     accuracy: str | None = None,
+    industry: str = "",
 ) -> dict[str, Any]:
     locations = audit(records, group_key)
     keys = Counter(
@@ -62,7 +64,7 @@ def review(
     known = {
         group_key(r["address"])
         for r in records
-        if r["tier"] in ("V", "A", "B", "C", "I", "E") and r["address"]
+        if (r.get("numbered") or r["tier"] in ("V", "A", "B", "C", "I", "E")) and r["address"]
     }
     pending: dict[str, list[Row]] = defaultdict(list)
     matches = []
@@ -77,9 +79,13 @@ def review(
         duplicate += r["possible_duplicate"]
         bases[r["basis"]] += 1
         roles[r["role"]] += 1
-        if r["tier"] not in ("V", "A", "B", "C", "I", "E") and address:
+        if not r.get("numbered") and r["tier"] not in ("V", "A", "B", "C", "I", "E") and address:
             pending[group_key(address)].append(r)
-        if (basis and r["basis"] != basis) or (accuracy and r["accuracy"] != accuracy):
+        if (
+            (industry and industry != r.get("industry"))
+            or (basis and r["basis"] != basis)
+            or (accuracy and r["accuracy"] != accuracy)
+        ):
             continue
         if not term or any(
             term in fold(r[k] or "") for k in ("name", "site_id", "registration_code", "address", "industry")
@@ -117,6 +123,15 @@ def review(
         "companies": matches[offset : offset + limit],
         "industry_sources": dict(bases),
         "location_counts": locations,
+        "mapped": len(records) - locations.get("missing", 0),
+        "positions": len(
+            {
+                (r["longitude"], r["latitude"])
+                for r in records
+                if r.get("longitude") is not None and r.get("latitude") is not None
+            }
+        ),
+        "industries": Counter(r["industry"] for r in records if r.get("industry")).most_common(60),
         "roles": dict(roles),
         "possible_duplicates": duplicate,
         "queue": {
@@ -134,7 +149,13 @@ def review(
 
 
 def directory(
-    q: str, budget: int, limit: int, offset: int, basis: str | None = None, accuracy: str | None = None
+    q: str,
+    budget: int,
+    limit: int,
+    offset: int,
+    basis: str | None = None,
+    accuracy: str | None = None,
+    industry: str = "",
 ) -> dict[str, Any]:
     records = query(f"""WITH d AS ({DIRECTORY}), refs AS ({REFERENCES})
       SELECT d.site_id,d.name,d.registration_code,d.industry,
@@ -155,5 +176,6 @@ def directory(
       LEFT JOIN refs r ON r.site_id=d.site_id AND r.geom IS NOT NULL
       WHERE NOT d.shadowed AND d.review<>'rejected' ORDER BY d.site_id""")
     classify(records, supplement())
+    overlay(records)
     lane_hints(records)
-    return review(records, q, budget, limit, offset, basis, accuracy)
+    return review(records, q, budget, limit, offset, basis, accuracy, industry)

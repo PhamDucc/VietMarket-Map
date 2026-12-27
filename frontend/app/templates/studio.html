@@ -25,6 +25,7 @@
               <option value="office">Văn phòng</option>
               <option value="transit">Giao thông</option>
             </select></label>
+    <label class="field">Nguồn cạnh tranh cà phê<select class="input" id="market-source"><option value="osm">OSM</option><option value="merged">Hợp nhất · gồm điểm cần kiểm tra</option><option value="strict">Hợp nhất · loại mốc nghi trùng</option></select></label>
     <nav aria-label="Chức năng">
       <button data-tab="overview" aria-pressed="true">Tổng quan</button>
       <button data-tab="expansion">Thị trường mở rộng</button>
@@ -124,6 +125,7 @@
                 <option value="per_10k">Điểm cùng ngành trên 10.000 dân</option>
                 <option value="per_km2">Điểm cùng ngành trên km²</option>
                 <option value="competitors">Số điểm cùng ngành</option>
+<option value="opportunity">Cơ hội theo áp lực cạnh tranh</option>
                 <option value="population">Dân số</option>
                 <option value="with_orders">Chỉ số nhu cầu kết hợp đơn hàng</option>
               </select>
@@ -154,7 +156,13 @@
             />
           </div>
           <div id="areas" class="scroll"></div>
+<details><summary>Khoảng trống thị trường và mật độ kinh doanh</summary>
+<p class="note">Chênh lệch dương khi số điểm cùng ngành thấp hơn mức kỳ vọng theo dân số và tỷ lệ trung bình toàn thành phố. Đó là tín hiệu để xem xét, có thể do thiếu dữ liệu. Tổng kinh doanh đã gộp nhiều nguồn, không cộng với số đối thủ.</p>
+<div id="gaps" class="scroll"></div></details>
           <p class="note" id="method"></p>
+<details id="source-check"><summary>Độ phủ và xếp hạng theo dữ liệu thứ cấp</summary>
+<p class="note" id="source-info"></p><div class="scroll" id="secondary"></div>
+<a class="btn small" href="/api/v1/scoring/secondary.csv">Tải bảng dữ liệu thứ cấp</a></details>
         </article>
       </section>
       <section id="demand" hidden>
@@ -171,7 +179,7 @@
           <article id="ward-index">
             <h2>Chỉ số nhu cầu theo địa bàn</h2>
             <label>Địa bàn<select class="input" id="ward"></select></label>
-            <div id="signals"></div>
+            <div id="signals"></div><div id="insight" aria-live="polite"></div>
             <p class="note">
               Các nhóm khách là giả thuyết dựa trên điểm bổ trợ. Chỉ số thể hiện tương quan trong thành phố,
               không đo lượng khách thực tế.
@@ -251,7 +259,7 @@
               ><button class="btn" type="button" id="importPlans" hidden></button>
             </div>
           </form>
-          <div class="scroll" id="siteResult"></div>
+          <div class="scroll" id="siteResult"></div><p id="decision" class="note"></p>
           <p class="note">
             Dân số ước tính theo diện tích giao vùng. Vùng phủ thấp cần thận trọng khi so sánh. Các vùng có
             thể chồng lấn. Báo cáo đính kèm lần so sánh hiện tại.
@@ -285,7 +293,8 @@
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">
-                <select class="input" id="accuracy" aria-label="Độ tin cậy của vị trí">
+                <select class="input" id="industry" aria-label="Ngành phổ biến"><option value="">Tất cả ngành</option></select>
+<select class="input" id="accuracy" aria-label="Độ tin cậy của vị trí">
                   <option value="">Mọi độ tin cậy</option>
                   <option value="check">Cần đối chiếu vị trí</option>
                   <option value="verified">Đã duyệt</option>

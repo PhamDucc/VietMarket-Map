@@ -18,7 +18,7 @@ def check(origin: str, channel: str | None) -> None:
             page.route(
                 "**/*", lambda r: r.continue_() if r.request.url.startswith(origin + "/") else r.abort()
             )
-            page.goto(origin + "/")
+            page.goto(origin + "/?companies=all")
             status = page.locator("#company-status")
             expect(status).to_contain_text("Tổng ", timeout=30000)
             page.evaluate("document.querySelectorAll('details.group').forEach(d => { d.open = true })")

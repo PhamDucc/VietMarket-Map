@@ -66,11 +66,17 @@ def search_places(q: str, limit: int = 8, kind: str = "region", extended: bool =
     results = []
     if q:
         results = repo.search(q, limit, kind, True) if extended else repo.search(q, limit, kind)
+    if extended and kind in {"all", "company"}:
+        from app.services.directory_map import locate_results
+
+        locate_results(results)
     message = None
     if q and not results:
         message = (
             "Không có địa bàn khớp trong dữ liệu đã nạp. Thử gõ không dấu hoặc nhập mã địa bàn."
             if kind == "region"
+            else "Không có địa bàn khớp. Không tìm thấy doanh nghiệp, đường hoặc POI phù hợp. Thử gõ không dấu."
+            if kind == "all" and extended
             else "Không có kết quả phù hợp với bộ lọc."
         )
     return {"query": q, "results": results, "message": message}

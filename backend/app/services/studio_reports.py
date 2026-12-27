@@ -78,8 +78,14 @@ def tables(report: Report) -> dict[str, Table]:
         ]
         for r in selected
     ]
+    if report.study.supply != "osm":
+        result["Thị trường"] = [
+            ["Địa bàn", "Chênh lệch theo dân số", "Nhóm giả định", "Bằng chứng", "Gợi ý"]
+        ] + [[r["name"], r["gap"], r["audience"], r["confidence"], r["advice"]] for r in selected]
     if report.comparison:
         plan = report.comparison
+        if plan.supply != report.study.supply:
+            raise HTTPException(422, "Nguồn cạnh tranh không đồng nhất.")
         if plan.category != report.study.category:
             raise HTTPException(422, "Khác nhóm ngành.")
         site_header: Table = [
@@ -125,6 +131,7 @@ def tables(report: Report) -> dict[str, Table]:
         ]
     result["Phương pháp"] = [
         ["Thông tin", "Diễn giải"],
+        ["Nguồn cạnh tranh", data.get("supply_label", "OSM")],
         [
             "Chất lượng",
             "Chỉ kết hợp khi có từ hai địa bàn đủ dân số, POI, số đơn và có ít nhất một đơn trong mẫu.",

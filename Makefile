@@ -1,8 +1,14 @@
 # Lệnh tắt cho cả nhóm. Trên Windows không có `make` thì chạy trực tiếp lệnh bên dưới mỗi mục (xem README).
-.PHONY: up down logs migrate seed demo worldpop test e2e lint format typecheck
+.PHONY: hanoi hanoi-stop up down logs migrate seed demo worldpop test e2e lint format typecheck
 
 up:        ## khởi động db + backend + frontend
 	docker compose up -d --build
+
+hanoi:     ## Bản Hà Nội đầy đủ, SDK offline, dữ liệu cục bộ và PostGIS riêng
+	docker compose -f compose.submit.yml up -d --build --wait --wait-timeout 1800
+
+hanoi-stop:
+	docker compose -f compose.submit.yml stop
 
 down:
 	docker compose down

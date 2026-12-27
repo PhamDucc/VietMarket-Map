@@ -3,6 +3,7 @@
 {% elif not r.results %}
 <p class="hint">Không có điểm nào đủ dữ liệu để so sánh trong {{ r.name }}.</p>
 {% else %}
+{% if r.supply_label %}<p class="hint">Nguồn cạnh tranh · {{ r.supply_label }}</p>{% endif %}
 <p class="result-head"><strong>{{ r.name }}</strong>: {{ r.results | length }} điểm đại diện từ {{ r.eligible_count | fmt }} ô đủ dữ liệu.</p>
 <p class="hint">Điểm so sánh chỉ dùng trong lần chạy này, chưa được kiểm định.</p>
 {% if r.status == "insufficient_comparison" %}

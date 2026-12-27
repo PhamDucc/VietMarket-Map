@@ -41,6 +41,29 @@ def verify(origin: str, channel: str | None, shots: Path | None) -> None:
                     page.wait_for_timeout(550)
                     page.screenshot(path=shots / (name + ".png"))
 
+<<<<<<< HEAD
+=======
+            page.goto(origin + "/")
+            page.wait_for_function(
+                "()=>document.querySelector('#market-enabled').checked && document.querySelector('#market-layer').value==='coverage' && document.querySelector('#market-pins button')"
+            )
+            assert not page.locator("#company-layers input[type=checkbox]:checked").count()
+            page.select_option("#supply-points", "alleys")
+            page.wait_for_function("""() => {
+              const m=window.sdkMap;
+              if(!m.getLayer('research') || !m.loaded())return false;
+              for(const f of m.queryRenderedFeatures({layers:['research']})){
+                const point=m.project(f.geometry.coordinates);
+                if(!m.queryRenderedFeatures(point,{layers:['areas-fill']}).length)continue;
+                m.fire('click',{point,lngLat:m.unproject(point),originalEvent:new MouseEvent('click')});
+                return true;
+              }
+              return false;
+            }""")
+            page.wait_for_timeout(400)
+            note = page.locator("#supply-note").inner_text()
+            assert "điểm trong cụm" in note or "hồ sơ theo ngõ" in note, note
+>>>>>>> origin/main
             page.goto(origin + "/?companies=all")
             assert page.evaluate("APP_CONFIG.offlineSdk && !APP_CONFIG.wemapToken")
             assert page.input_value("#map-engine") == "offline"
