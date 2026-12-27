@@ -135,9 +135,8 @@ window.installExpansion = (state,bboxOf) => {
     if(revision)return;
     const ok=await prepare();
     if(revision)return;
-    if(!ok || ![...input("layer").options].some(o=>o.value==="coverage")){
-      byId("company-city")?.click();return;
-    }
+    // Máy chủ không có danh bạ (bản công khai): giữ nguyên bản đồ. Bật danh bạ cũ sẽ bỏ phường mở từ liên kết
+    if(!ok || ![...input("layer").options].some(o=>o.value==="coverage"))return;
     input("layer").value="coverage";
     panel.open=true;
     await refresh(false);
