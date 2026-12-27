@@ -1,6 +1,6 @@
 # Việc còn lại để hoàn thiện VietMarket Map
 
-**Rà ngày 27/12/2026**, trên mã nguồn `main` tại commit `b2f0b06` (CI trên GitHub đạt). File này gom mọi việc còn thiếu vào một chỗ. Chi tiết kỹ thuật cũ vẫn ở [PLAN.md](../PLAN.md); trạng thái từng mục báo cáo ở [mapping-bao-cao.md](reports/mapping-bao-cao.md).
+**Rà ngày 27/12/2026**, trên mã nguồn `main` tại commit `dfce034` (CI trên GitHub đạt). File này gom mọi việc còn thiếu vào một chỗ. Chi tiết kỹ thuật cũ vẫn ở [PLAN.md](../PLAN.md); trạng thái từng mục báo cáo ở [mapping-bao-cao.md](reports/mapping-bao-cao.md).
 
 > Lần rà này đọc mã và tài liệu, **chưa mở thử các lớp mới** vì máy thiếu gói dữ liệu của chúng (xem 8). Số liệu của các lớp đó lấy từ tài liệu nhóm.
 >
@@ -254,7 +254,7 @@ Nhập trong phần cài đặt của từng dự án Vercel, không ghi vào Gi
 
 ### 5.7 Kiểm tra sau khi triển khai
 
-- [ ] CI trên GitHub đạt rồi mới gộp vào `main`, nhánh triển khai production.
+- [x] Mã Vercel đã vào `main`, CI đạt (PR #13). Từ nay chỉ gộp vào `main` khi CI đạt, vì `main` là nhánh triển khai production.
 - [ ] `/health` của backend báo tốt khi có khóa; gọi thẳng API không có khóa thì bị từ chối.
 - [ ] Mở link bằng cửa sổ ẩn danh, trên 4G và trên điện thoại; bản đồ WeMap hiện đủ nền, không lỗi 401/403.
 - [ ] Đi hết kịch bản mục 10: hồ sơ, xếp hạng, gợi ý, vùng phục vụ, chỉ đường, PDF và Excel.
