@@ -16,6 +16,11 @@ def overview(codes: Sequence[str] | None = None) -> list[Row]:
 
 
 def with_geometry(level: str | None = None, parent: str | None = None) -> list[Row]:
+    """Ranh giới để vẽ, không dùng để đo.
+
+    Cấp tỉnh và cả nước chỉ xem khi thu nhỏ nên giản lược khoảng 100 m; để chi tiết như xã, phường thì
+    hai cấp này chiếm phần lớn dung lượng tải. Mọi đảo đều được giữ.
+    """
     where: list[str] = ["true"]
     params: list[str] = []
     if level:
@@ -26,7 +31,9 @@ def with_geometry(level: str | None = None, parent: str | None = None) -> list[R
         params.append(parent)
     return query(
         f"""
-        SELECT o.*, ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003), 6)::json AS geometry
+        SELECT o.*, CASE WHEN o.level IN ('tinh','quoc_gia')
+            THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.001), 4)
+            ELSE ST_AsGeoJSON(ST_SimplifyPreserveTopology(a.geom, 0.00003), 5) END::json AS geometry
         FROM area_overview o JOIN admin_units a USING (geo_code)
         WHERE {" AND ".join(where)}
         ORDER BY o.name""",

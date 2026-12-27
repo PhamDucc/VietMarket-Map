@@ -208,7 +208,9 @@
       if (when) note.textContent += " " + when + ".";
     }
     src.textContent = (CFG.wemapToken ? "© WeMap · " : "") + "© OpenStreetMap contributors";
-    el.append(title, unit, scale, rows, note, src);
+    // Cả cấp này chưa có số liệu: thang màu bắt đầu bằng 0 sẽ bị đọc thành "0 quán"
+    const empty = !state.grid && state.missing === state.areas.features.length;
+    el.append(title, unit, ...(empty ? [] : [scale]), rows, note, src);
     el.hidden = false;
   }
 

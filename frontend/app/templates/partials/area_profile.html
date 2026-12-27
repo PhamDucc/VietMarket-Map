@@ -1,5 +1,6 @@
 {% macro badge(s) %}{% set l = status_label(s) %}{% if l %}<span class="badge {{ l.tone }}">{{ l.text }}</span>{% endif %}{% endmacro %}
 {% macro row(label, value, unit="") %}<div class="dl-row"><dt>{{ label }}</dt><dd>{{ value }}{% if unit %} <small>{{ unit }}</small>{% endif %}</dd></div>{% endmacro %}
+{% macro count(label, n, unit) %}{% if n is none %}{{ row(label, '<span class="nodata">chưa có dữ liệu</span>' | safe) }}{% else %}{{ row(label, n | fmt, unit) }}{% endif %}{% endmacro %}
 {% set verified = ((100 * p.n_verified / p.n_poi) | round | int) if p.n_poi else 0 %}
 <div class="profile" data-geo-code="{{ p.geo_code }}">
   <h2>{{ p.name }}</h2>
@@ -9,15 +10,15 @@
     <div><dt>Dân số{% if p.pop_period %} {{ p.pop_period }}{% endif %}</dt>
       <dd>{% if p.population is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.population | fmt }}{% endif %}</dd>
       {% if p.population is not none %}{{ badge(p.pop_status) }}{% endif %}</div>
-    <div><dt>Quán cà phê trên km²</dt><dd>{{ p.cafe_density | fmt(1) }}</dd></div>
+    <div><dt>Quán cà phê trên km²</dt><dd>{% if p.cafe_density is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.cafe_density | fmt(1) }}{% endif %}</dd></div>
   </dl>
 
   <dl class="stats">
     {{ row("Diện tích", p.area_km2 | fmt(1), "km²") }}
-    {{ row("Quán cà phê", p.n_cafe | fmt, "quán") }}
-    {{ row("Trường học", p.n_education | fmt, "điểm") }}
-    {{ row("Văn phòng", p.n_office | fmt, "điểm") }}
-    {{ row("Bến xe, trạm", p.n_transit | fmt, "điểm") }}
+    {{ count("Quán cà phê", p.n_cafe, "quán") }}
+    {{ count("Trường học", p.n_education, "điểm") }}
+    {{ count("Văn phòng", p.n_office, "điểm") }}
+    {{ count("Bến xe, trạm", p.n_transit, "điểm") }}
   </dl>
 
   {% if p.geo_code | length >= 5 %}
@@ -45,7 +46,7 @@
 
   <h3>Độ tin cậy của số liệu</h3>
   <dl class="stats">
-    {{ row("Đã xác minh thực địa", (p.n_verified | fmt) ~ "/" ~ (p.n_poi | fmt), "điểm (" ~ verified ~ "%)") }}
+    {% if p.n_poi is not none %}{{ row("Đã xác minh thực địa", (p.n_verified | fmt) ~ "/" ~ (p.n_poi | fmt), "điểm (" ~ verified ~ "%)") }}{% endif %}
     <div class="dl-row"><dt>Khảo sát nhu cầu</dt>
       <dd>{% if p.demand_index is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.demand_index | fmt(1) }}{% endif %}</dd></div>
   </dl>

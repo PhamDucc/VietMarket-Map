@@ -5,8 +5,13 @@ from typing import Any
 from app.db.session import Row
 from app.repositories import regions as repo
 
+POI_COUNTS = ("n_cafe", "n_education", "n_office", "n_transit", "n_poi")
+
 
 def _densities(r: Row) -> None:
+    # Điểm chỉ thu thập ở Hà Nội: tỉnh khác và cả nước là chưa có dữ liệu, không phải 0 quán
+    if r["level"] == "quoc_gia" or (r["level"] == "tinh" and not r["n_poi"]):
+        r.update(dict.fromkeys(POI_COUNTS))
     if (
         r.get("geo_code") == "01"
         and r.get("geography_version") == "VN-2025"
@@ -18,8 +23,9 @@ def _densities(r: Row) -> None:
         )
     area = r["area_km2"] or 0
     r["population_density"] = r["population"] / area if area and r["population"] is not None else None
-    r["cafe_density"] = r["n_cafe"] / area if area else None
-    r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if area else None
+    counted = area and r["n_poi"] is not None
+    r["cafe_density"] = r["n_cafe"] / area if counted else None
+    r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if counted else None
 
 
 def feature_collection(level: str | None = None, parent: str | None = None) -> dict[str, Any]:
@@ -39,12 +45,19 @@ def data_notes(r: Row) -> list[str]:
     elif r["pop_status"] == "demo":
         notes.append("Dân số là dữ liệu demo, không dùng để kết luận.")
     elif r["pop_status"] == "reference":
-        notes.append("Dân số tham chiếu theo đề án năm 2025.")
+        plan = r.get("pop_source") == "hn_plan"
+        notes.append(
+            "Dân số tham chiếu theo đề án năm 2025."
+            if plan
+            else "Dân số là số tham chiếu, xem nguồn bên dưới."
+        )
     elif r["pop_status"] == "modeled":
         notes.append("Dân số là ước tính từ mô hình, không phải số kiểm đếm.")
     if r["demand_index"] is None:
         notes.append("Nhu cầu khách hàng được xem xét gián tiếp qua dữ liệu thứ cấp.")
-    if r["n_poi"] and r["n_verified"] == 0:
+    if r["n_poi"] is None:
+        notes.append("Quán, trường học, văn phòng, bến xe mới thu thập trong Hà Nội.")
+    elif r["n_poi"] and r["n_verified"] == 0:
         notes.append("Điểm bán theo nguồn mở có thể thiếu hoặc chưa cập nhật.")
     return notes
 

@@ -18,11 +18,12 @@ class AreaOverview(BaseModel):
     area_km2: float | None = None
     lng: float
     lat: float
-    n_cafe: int
-    n_education: int
-    n_office: int
-    n_transit: int
-    n_poi: int
+    # None: chưa thu thập điểm ở địa bàn này
+    n_cafe: int | None
+    n_education: int | None
+    n_office: int | None
+    n_transit: int | None
+    n_poi: int | None
     n_verified: int
     population: float | None = None
     pop_status: str | None = None
