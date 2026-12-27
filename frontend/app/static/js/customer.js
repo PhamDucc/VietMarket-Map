@@ -53,6 +53,70 @@ window.customerResearch = (() => {
     }
     local.append(node("p",t.delivery_limit,"cr-note"),
       node("strong","Gợi ý thử nghiệm · Giữ lựa chọn mua lẻ, cho phép thêm món ăn và đối chiếu cả đối thủ bán trà khi xem thị trường giao hàng."));
+    if(t.sales)renderSales(local,t.sales);
+  }
+  function renderSales(container,sales){
+    const rows=Array.isArray(sales.rows)?sales.rows:[];
+    const catOf=r=>r.category||"Khác";
+    const venueOf=r=>r.venue||"Chưa rõ chi nhánh";
+    const box=node("section",null,"cr-sales");
+    box.id="cr-sales";
+    box.setAttribute("aria-label","Lượt bán công khai theo món trên beFood Hà Nội");
+    box.append(node("h4","Lượt bán công khai theo món · beFood Hà Nội"));
+    const tools=node("div",null,"cr-sales-tools");
+    const catWrap=node("label","Nhóm đồ uống"), catSelect=node("select",null,"input");
+    catSelect.id="cr-sales-category";
+    catSelect.add(new Option("Tất cả nhóm đồ uống",""));
+    [...new Set(rows.map(catOf))].sort((a,b)=>a.localeCompare(b,"vi"))
+      .forEach(c=>catSelect.add(new Option(c,c)));
+    catWrap.append(catSelect);
+    const venueWrap=node("label","Chi nhánh"), venueSelect=node("select",null,"input");
+    venueSelect.id="cr-sales-venue";
+    venueSelect.add(new Option("Tất cả chi nhánh",""));
+    [...new Set(rows.map(venueOf))].sort((a,b)=>a.localeCompare(b,"vi"))
+      .forEach(v=>venueSelect.add(new Option(v,v)));
+    venueWrap.append(venueSelect);
+    tools.append(catWrap,venueWrap);
+    const meta=node("p",null,"cr-sales-meta");
+    meta.setAttribute("aria-live","polite");
+    const list=node("div",null,"cr-sales-list");
+    function paint(){
+      const cat=catSelect.value, venue=venueSelect.value;
+      const shown=rows.filter(r=>(!cat||catOf(r)===cat)&&(!venue||venueOf(r)===venue));
+      const parts=["Đang lọc: "+format(shown.length)+"/"+format(rows.length)+" dòng"];
+      if(sales.observed)parts.push("Ghi nhận: "+sales.observed);
+      meta.textContent=parts.join(" · ");
+      list.replaceChildren();
+      if(!shown.length){
+        list.append(node("p",rows.length?"Không có món phù hợp với bộ lọc đang chọn.":"Chưa có dữ liệu món bán công khai.","cr-note"));
+        return;
+      }
+      for(const r of shown){
+        const card=node("article",null,"cr-sale");
+        const head=node("div",null,"cr-sale-head");
+        head.append(node("strong",r.item||"Món chưa rõ tên"),node("span",catOf(r),"cr-tag"));
+        const stats=node("div",null,"cr-sale-stats");
+        const price=typeof r.price_vnd==="number"&&Number.isFinite(r.price_vnd)?format(r.price_vnd)+" đ":"Chưa có giá";
+        const sold=typeof r.sold==="number"&&Number.isFinite(r.sold)?format(r.sold)+(r.lower_bound?"+":""):"—";
+        const soldNode=node("strong","Đã bán: "+sold,"cr-sold");
+        if(r.lower_bound)soldNode.title="Mốc tối thiểu hiển thị công khai";
+        stats.append(node("span","Giá: "+price),soldNode);
+        const venueLine=node("div",null,"cr-sale-venue");
+        const vLabel=venueOf(r);
+        venueLine.append(
+          node("span","Chi nhánh: "),
+          typeof r.url==="string"&&/^https:\/\//.test(r.url)?source(vLabel,r.url):node("span",vLabel)
+        );
+        card.append(head,stats,venueLine);
+        list.append(card);
+      }
+    }
+    catSelect.onchange=paint;
+    venueSelect.onchange=paint;
+    box.append(tools,meta,list);
+    if(sales.note)box.append(node("p",sales.note,"cr-note"));
+    container.append(box);
+    paint();
   }
   function overview(data,stats,wards){
     research=data;
