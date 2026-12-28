@@ -175,6 +175,22 @@ class BackendClient:
             return None, "Tên dự án cần 1–80 ký tự; lựa chọn trên bản đồ phải hợp lệ."
         return None, str(r.json().get("detail", "Không lưu được. Thử lại sau."))
 
+    def report_frame(self, project_id: str) -> dict[str, Any] | None:
+        r = self._send("GET", f"/projects/{project_id}/report/frame")
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return dict(r.json())
+
+    def report_with_map(self, project_id: str, saved: str, image: bytes) -> httpx.Response:
+        return self._send(
+            "POST",
+            f"/projects/{project_id}/report.pdf",
+            params={"saved": saved},
+            content=image,
+            headers={"Content-Type": "image/jpeg"},
+        )
+
     def delete_project(self, project_id: str) -> bool:
         return self._send("DELETE", f"/projects/{project_id}").is_success
 

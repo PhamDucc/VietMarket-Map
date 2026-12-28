@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo PDF · VietMarket Map{% endblock %}
+{% block vendor %}{% endblock %}
+
+{% block body %}
+{% with page = "projects" %}{% include "partials/topbar.html" %}{% endwith %}
+<main class="page report-page">
+  <h1>Báo cáo PDF</h1>
+  <p class="intro">{{ config.name }}</p>
+  <p id="report-status" role="status">Đang lấy nền bản đồ WeMap…</p>
+  <figure id="report-map">
+    <div class="report-frame"><div id="report-canvas" aria-label="Nền bản đồ của báo cáo"></div></div>
+    <figcaption class="hint">Nền bản đồ © WeMap, © OpenStreetMap contributors. Điểm, vòng và ranh giới được vẽ thêm trong tệp PDF.</figcaption>
+  </figure>
+  <p class="btn-row"><a class="btn primary" id="report-save" hidden>Tải lại tệp</a> <a class="btn" href="/projects">Dự án của tôi</a></p>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ request.state.csp_nonce }}">
+(async () => {
+  const CFG = {{ config | tojson }};
+  const $ = (id) => document.getElementById(id);
+  const W = 766, H = Math.round(W / CFG.frame.ratio);
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const file = (kind, tag, set) => new Promise((done, fail) => {
+    const node = Object.assign(document.createElement(tag), set, { crossOrigin: "anonymous", integrity: CFG.sdk[kind].integrity });
+    node.onload = done;
+    node.onerror = () => fail(new Error("sdk"));
+    document.head.append(node);
+  });
+
+  // Khung chụp có cỡ cố định để ảnh giống nhau trên mọi máy; màn hình hẹp chỉ thu nhỏ phần nhìn thấy
+  const box = $("report-canvas"), outer = box.parentElement;
+  Object.assign(box.style, { width: W + "px", height: H + "px" });
+  const fit = () => {
+    const k = Math.min(1, outer.clientWidth / W);
+    box.style.transform = `scale(${k})`;
+    outer.style.height = H * k + "px";
+  };
+  fit();
+  addEventListener("resize", fit);
+
+  async function capture() {
+    if (!window.wemapgl) await Promise.all([
+      file("css", "link", { rel: "stylesheet", href: CFG.sdk.css.url }),
+      file("js", "script", { src: CFG.sdk.js.url }),
+    ]);
+    // Chữ trên giấy cần ảnh gấp đôi cỡ hiển thị, kể cả trên màn hình thường
+    Object.defineProperty(window, "devicePixelRatio", { value: 2, configurable: true });
+    const map = new window.wemapgl.Map({
+      accessToken: CFG.token,
+      style: "wemap://" + CFG.style + "/style.json",
+      container: box,
+      center: [CFG.frame.lng, CFG.frame.lat],
+      zoom: Math.log2((360 * W) / (512 * CFG.frame.span)),
+      interactive: false,
+      attributionControl: false,
+      preserveDrawingBuffer: true,
+      fadeDuration: 0,
+    });
+    let failed = false;
+    map.on("error", (ev) => { if ([401, 403, 429].includes(Number(ev?.error?.status))) failed = true; });
+    for (const end = Date.now() + 25000; ; await wait(200)) {
+      if (failed || Date.now() > end) throw new Error("wemap");
+      if (map.loaded() && map.areTilesLoaded()) break;
+    }
+    await wait(600);  // nhãn đường xếp chỗ xong sau khi ô bản đồ đã về
+    if (failed || !map.queryRenderedFeatures().length) throw new Error("trống");
+    const image = await new Promise((done) => map.getCanvas().toBlob(done, "image/jpeg", 0.88));
+    if (!image) throw new Error("ảnh");
+    return image;
+  }
+
+  // Lỗi gốc của WeMap có thể chứa khóa: không đưa ra trang hay console
+  try {
+    const image = await capture();
+    $("report-status").textContent = "Đang tạo báo cáo…";
+    const r = await fetch(CFG.pdf + "?saved=" + encodeURIComponent(CFG.updated_at), {
+      method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image,
+    });
+    if (!r.ok) throw new Error("pdf");
+    const save = $("report-save");
+    save.href = URL.createObjectURL(await r.blob());
+    save.download = CFG.name.replace(/[\\/:*?"<>|]/g, "-") + ".pdf";
+    save.hidden = false;
+    save.click();
+    $("report-status").textContent = "Đã tạo báo cáo. Nếu máy chưa tự tải, bấm Tải lại tệp.";
+  } catch {
+    $("report-map").hidden = true;
+    $("report-status").textContent = "Không lấy được nền WeMap. Báo cáo dùng bản đồ vẽ từ dữ liệu OpenStreetMap, số liệu không đổi.";
+    $("report-save").href = CFG.pdf;
+    $("report-save").hidden = false;
+    location.href = CFG.pdf;
+  }
+})();
+</script>
+{% endblock %}

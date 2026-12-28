@@ -398,6 +398,38 @@ def _collection(items: list[tuple[Any, dict[str, Any]]]) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": features}
 
 
+def wemap_online(settings: Settings) -> bool:
+    offline = settings.offline_sdk and offline_ready()
+    return not offline and sdk_state(settings) == "configured"
+
+
+@router.get("/projects/{project_id}/report", response_class=HTMLResponse)
+def prepare_report(request: Request, api: Api, settings: SettingsDep, project_id: str) -> Response:
+    """Trang chụp nền WeMap rồi tải PDF. Không dùng được WeMap thì tải thẳng bản vẽ từ OSM."""
+    if not PROJECT_ID.fullmatch(project_id):
+        raise HTTPException(404, "Không tìm thấy dự án này.")
+    direct = f"/projects/{project_id}/report.pdf"
+    if not wemap_online(settings):
+        return RedirectResponse(direct, 303, headers=PRIVATE)
+    try:
+        found = api.report_frame(project_id)
+    except AccessDenied:
+        return RedirectResponse(direct, 303, headers=PRIVATE)  # đường dẫn đó đưa tới trang đăng nhập hoặc gói
+    if not found:
+        raise HTTPException(404, "Không tìm thấy dự án này.")
+    if not found["frame"]:
+        return RedirectResponse(direct, 303, headers=PRIVATE)
+    config = {
+        **found,
+        "pdf": direct,
+        "token": settings.wemap_access_token.strip(),
+        "style": STYLES[0],
+        "sdk": ui.wemap_sdk(False),
+    }
+    ctx = {"config": config, "viewer": viewer_of(api)}
+    return templates.TemplateResponse(request, "project_report.html", ctx, headers=PRIVATE)
+
+
 @router.get("/studio", response_class=HTMLResponse)
 def studio(request: Request, api: Api, settings: SettingsDep, project: str = "") -> Response:
     mode = "offline" if settings.offline_sdk and offline_ready() else "local"
@@ -406,7 +438,7 @@ def studio(request: Request, api: Api, settings: SettingsDep, project: str = "")
     if linked and viewer and not viewer["user"]:
         return login_then(f"/studio?project={linked}")
     offline = mode == "offline"
-    online = not offline and sdk_state(settings) == "configured"
+    online = wemap_online(settings)
     site_map = {
         "mode": mode if offline else "online" if online else "none",
         "token": settings.wemap_access_token.strip() if online else "",
