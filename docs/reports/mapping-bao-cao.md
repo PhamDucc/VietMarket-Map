@@ -4,7 +4,7 @@ Trạng thái bên dưới đã rà lại toàn bộ ngày 28/12/2026 với mã 
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 28/12/2026, thêm tải PDF từ dự án đã lưu, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
+**Cập nhật lần cuối:** 28/12/2026, thêm tải PDF từ dự án đã lưu có nền WeMap, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -142,7 +142,7 @@ Lưu ý chung: giao diện đã thiết kế lại từ ngày 25/12/2026 và đ�
 | 2 | Quyền theo gói kiểm tra ở backend (403) | ✅ | `backend/app/services/plans.py`, `backend/tests/integration/test_accounts.py` | Ảnh lời mời nâng cấp + phản hồi 403 |
 | 3 | Tiêu đề bảo mật: CSP, chống nhúng khung | ✅ | `frontend/app/security.py`; test `test_security_headers_on_every_response` | Ảnh tab Network |
 | 2 | Điều khoản, chính sách bảo mật, thanh toán và hoàn tiền; đồng ý khi đăng ký; tự xóa tài khoản | ✅ nội dung chờ nhóm duyệt | `frontend/app/policies.py`, `frontend/app/templates/policies/`, `frontend/app/payment.py` (`/checkout`), migration 0016, `docs/legal.md` | Ảnh ba trang chính sách, trang đăng ký, trang xác nhận đơn |
-| 2 | Xuất PDF, Excel | 🟡 dựng bằng ReportLab: báo cáo Studio, lưới Cầu Giấy và từng dự án đã lưu (có bản đồ vẽ từ dữ liệu OSM), có ghi nguồn; chưa có ảnh nền WeMap | `backend/app/services/studio_reports.py`, `backend/app/services/coffee_pdf.py`, `backend/app/services/project_report.py` | Ảnh chụp 7: trang PDF có lưới |
+| 2 | Xuất PDF, Excel | ✅ dựng bằng ReportLab: báo cáo Studio, lưới Cầu Giấy và từng dự án đã lưu (nền chụp bằng WeMap SDK, dự phòng vẽ từ dữ liệu OSM), có ghi nguồn | `backend/app/services/studio_reports.py`, `backend/app/services/coffee_pdf.py`, `backend/app/services/project_report.py`, `frontend/app/templates/project_report.html` | Ảnh chụp 7: trang PDF có lưới |
 | 2 | Thanh toán VNPay sandbox (tùy chọn) | ✅ trên trang thật ngày 27/12/2026: trả thử thành công, hủy đơn, nhận IPN từ VNPay | `backend/app/services/vnpay.py`, `backend/app/services/payments.py`, `frontend/app/payment.py`, `backend/tests/integration/test_payments.py` | Ảnh trang VNPay, trang thanh toán thành công |
 | 3 | Bản demo trực tuyến có HTTPS | ✅ Vercel, Neon, Vercel Blob | <https://vietmarketmap.vercel.app>, `docs/deploy-vercel.md` | Ảnh trang trên máy tính và điện thoại |
 | 3 | Mã nguồn, CI, README cài đặt từ đầu | ✅ CI chạy trên GitHub cho mỗi PR | `README.md`, `.github/workflows/ci.yml` | Ảnh CI xanh |
