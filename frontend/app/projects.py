@@ -60,6 +60,26 @@ def _listing(request: Request, api: BackendClient, error: str = "") -> Response:
     return page(request, "projects.html", ctx, 400 if error else 200)
 
 
+@router.get("/projects/{project_id}/report.pdf")
+def report(api: Api, project_id: str) -> Response:
+    """Tệp PDF của dự án; backend kiểm tra chủ dự án và gói."""
+    if not PROJECT_ID.fullmatch(project_id):
+        raise HTTPException(404, "Không tìm thấy dự án này.")
+    r = api.proxy_get(f"projects/{project_id}/report.pdf", [])
+    if r.status_code == 401:
+        return login_then("/projects")
+    if r.status_code == 403:
+        return RedirectResponse("/pricing?feature=export", 303, headers=PRIVATE)
+    if r.status_code != 200:
+        missing = r.status_code == 404
+        raise HTTPException(
+            404 if missing else 502,
+            "Không tìm thấy dự án này." if missing else "Chưa tạo được báo cáo. Thử lại sau.",
+        )
+    headers = {**PRIVATE, "Content-Disposition": r.headers.get("content-disposition", "attachment")}
+    return Response(r.content, media_type="application/pdf", headers=headers)
+
+
 @router.post("/projects/{project_id}/rename", response_class=HTMLResponse)
 def rename(request: Request, api: Api, project_id: str, name: Annotated[str, Form()] = "") -> Response:
     return _change(request, api, project_id, lambda: api.save_project(name, None, project_id)[1])

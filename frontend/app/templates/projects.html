@@ -20,6 +20,7 @@
       </div>
       <div class="project-tools">
         <a class="btn small" href="{{ p.url }}" aria-label="Mở {{ p.name }}">Mở</a>
+        <a class="btn small" href="/projects/{{ p.id }}/report.pdf" aria-label="Tải PDF của {{ p.name }}">Tải PDF{% if not can(viewer, "export") %} (gói Pro){% endif %}</a>
         <details name="tools-{{ p.id }}"><summary class="btn small">Đổi tên</summary>
           <form method="post" action="/projects/{{ p.id }}/rename">
             <input class="input" name="name" value="{{ p.name }}" maxlength="80" required aria-label="Tên mới của {{ p.name }}">

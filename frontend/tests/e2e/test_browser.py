@@ -15,6 +15,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
@@ -269,6 +270,10 @@ def test_project_saved_here_opens_on_another_device(page: Page, live_server: str
         sign_in(device, live_server, "pro@example.test")
         device.goto(live_server + "/projects")
         shot(device, "projects")
+        with device.expect_download() as got:
+            device.locator("li", has_text=name).get_by_text("Tải PDF").click()
+        assert got.value.suggested_filename == f"{name}.pdf"
+        assert Path(got.value.path()).read_bytes().startswith(b"%PDF")
         device.click(f'h2 a:has-text("{name}")')
         expect(device.locator("#project-state")).to_contain_text("Đang mở")
         expect(device.locator("#site-ward-name")).to_have_text("Khu mẫu Bình")

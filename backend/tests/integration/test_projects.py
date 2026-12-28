@@ -62,6 +62,39 @@ def save(client, head, content=MAP, name="Quán thử"):
     return client.post(URL, json={"name": name, "content": content}, headers=head)
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        MAP,
+        {**MAP, "category": "cafe", "a": None, "b": None},  # chỉ chọn địa bàn
+        {**MAP, "ward": None, "pins": [], "a": None},  # chỉ có điểm B
+        {**MAP, "a": [106.7, 10.77]},  # điểm A ngoài vùng dữ liệu
+        {"kind": "map", "weights": WEIGHTS},
+        {**MAP, "ward": "TEST-A", "pins": ["TEST-A", "TEST-B"], "a": [105.785, 21.035]},
+        SITES,
+        GRID,  # ô không có trong lưới, hoặc máy chưa có dữ liệu lưới
+    ],
+)
+def test_report_for_every_kind(client, content):
+    head, _ = account(client, "pro")
+    pid = save(client, head, content, "Quán <b>A&B</b> / 50%").json()["id"]
+    r = client.get(f"{URL}/{pid}/report.pdf", headers=head)
+    assert r.status_code == 200, r.text
+    assert r.content.startswith(b"%PDF") and r.headers["content-type"] == "application/pdf"
+    assert "no-store" in r.headers["cache-control"]
+    assert "filename*=UTF-8''Qu%C3%A1n%20-b-A%26B--b-%20-%2050%25.pdf" in r.headers["content-disposition"]
+
+
+def test_report_needs_the_owner_and_pro(client):
+    free, _ = account(client)
+    pid = save(client, free).json()["id"]
+    refused = client.get(f"{URL}/{pid}/report.pdf", headers=free)
+    assert refused.status_code == 403 and refused.json()["detail"]["code"] == "upgrade_required"
+    assert client.get(f"{URL}/{pid}/report.pdf").status_code == 401
+    stranger, _ = account(client, "pro")
+    assert client.get(f"{URL}/{pid}/report.pdf", headers=stranger).status_code == 404
+
+
 @pytest.mark.parametrize("content", [MAP, SITES, GRID])
 def test_saved_state_comes_back_on_another_device(client, content):
     email = new_email()
