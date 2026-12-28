@@ -14,7 +14,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 | Thứ tự | Việc | Xong khi |
 | --- | --- | --- |
-| 1 | Quyết định về số liệu beFood và danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
+| 1 | Quyết định về danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
 | 2 | Duyệt ba trang chính sách (3.6) | Nhóm đã đọc và đồng ý |
 | 3 | Giới hạn token WeMap theo tên miền (5.4) | Token không dùng được ở trang khác |
 | 4 | Báo cáo, ảnh chụp, slide (mục 9) | Số liệu khớp với hệ thống |
@@ -43,7 +43,6 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 ## 2. Quyết định cần chốt
 
-- [ ] **Lượt bán trên beFood** (Phân tích, tab Nhu cầu và giá): giữ hay ẩn. Chưa xem điều khoản của beFood; xem [data-sources.md](data-sources.md#5-rủi-ro-về-quyền-sử-dụng).
 - [ ] **Danh bạ công ty:** có đưa lên trang thật không. Hiện chỉ có trên máy. Cần rà quyền dùng nguồn và thông tin cá nhân.
 - [ ] **Bản nộp ngoại tuyến** đang mở toàn bộ tính năng (`PLANS_ENFORCED=false`), nên người chấm sẽ không thấy phần phân quyền. Giữ hay bật giới hạn gói.
 - [ ] Ngày bảo vệ và ngày đóng băng tính năng.
@@ -57,6 +56,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 - Chỉ đường: ô tô dùng WeMap; đi bộ, xe máy và vùng phục vụ dùng mạng đường OSM, có ghi nguồn.
 - Giá đồ uống: mốc chính là iPOS 2024 (52,3%); số nửa đầu 2026 chỉ là bối cảnh.
 - Giá gói Pro: 149.000đ/tháng.
+- Giá và lượt bán trên beFood: giữ trên trang, có ghi nguồn và ngày; không dùng để tính điểm.
 
 ## 3. P0: Thương mại điện tử
 
@@ -209,7 +209,7 @@ Bản nộp ngoại tuyến có bật giới hạn gói hay không: xem mục 2.
 - [ ] Mở trang bằng cửa sổ ẩn danh, trên 4G và trên điện thoại thật; WeMap hiện đủ nền.
 - [ ] Đi hết kịch bản mục 10, gồm cả PDF và Excel.
 - [ ] Đo lần mở đầu sau khi để yên hơn 5 phút và lần mở tiếp theo; ghi vào báo cáo.
-- [ ] Trước giờ bảo vệ 10 phút, mở sẵn trang để đánh thức hệ thống.
+- [ ] Trước giờ bảo vệ 10 phút, mở sẵn trang và tạo thử một PDF để đánh thức hệ thống: lần tạo PDF đầu tiên sau khi triển khai từng mất 43 giây.
 
 ### 5.4 Vận hành và bảo mật
 
@@ -264,7 +264,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Quay về cấp hành chính cao hơn bằng đường dẫn ở đầu hồ sơ; có nút xem các địa bàn cấp dưới.
 - [x] Thẻ ô lưới tách điểm thành hai phần: hút khách (tối đa 60) và ít cạnh tranh (tối đa 40).
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
-- [ ] Ngày của dữ liệu điểm phải là 18/12/2026, ngày của bản chụp OSM, không phải ngày nạp 24/12. Đã sửa lệnh nạp và một database trên máy; **còn Neon và máy của các thành viên khác**, chạy: `UPDATE pois SET observed_at='2026-12-18' WHERE source_id='osm_pois' AND observed_at='2026-12-24' AND NOT verified;`
+- [x] Ngày của dữ liệu điểm phải là 18/12/2026, ngày của bản chụp OSM, không phải ngày nạp 24/12. Đã sửa lệnh nạp và trang thật (28/12/2026). Máy của thành viên đã nạp dữ liệu trước ngày này thì chạy: `UPDATE pois SET observed_at='2026-12-18' WHERE source_id='osm_pois' AND observed_at='2026-12-24' AND NOT verified;`
 - [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
