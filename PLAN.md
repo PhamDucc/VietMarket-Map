@@ -336,8 +336,8 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ### 5.4 Xuất báo cáo PDF (Ánh, Đức) ⭐
 - [x] Báo cáo Studio (PDF, Excel) và báo cáo lưới Cầu Giấy (PDF, có vẽ lưới) dựng bằng **ReportLab**, thay cho WeasyPrint để không phải cài thư viện hệ thống.
 - [ ] Ảnh nền WeMap trong PDF: chưa có (kế hoạch cũ: `preserveDrawingBuffer`, chụp canvas).
-- [ ] Xuất PDF thẳng từ dự án đã lưu: chưa có, phải mở dự án rồi xuất trong Studio.
-- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF đã có số liệu, nguồn OpenStreetMap và lưới Cầu Giấy; thiếu ảnh nền WeMap.*
+- [x] Xuất PDF thẳng từ dự án đã lưu, cả ba loại (bản đồ, so sánh mặt bằng, ô lưới): nút **Tải PDF** ở `/projects` và sau khi lưu trên bản đồ; cần gói Pro. Số liệu tính lại lúc tải.
+- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF của dự án đã có bản đồ vẽ từ dữ liệu OSM, tọa độ, điểm và đóng góp, tin cậy, nguồn, ngày xuất, câu lưu ý; thiếu ảnh nền WeMap và địa chỉ của điểm A.*
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
 - [x] Đã trả thử, hủy đơn và nhận IPN trên trang thật (27/12/2026). URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`.

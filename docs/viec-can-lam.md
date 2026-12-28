@@ -35,7 +35,7 @@ Mục 6.1 và mục 9 vẫn bắt buộc cho nghiệm thu, làm xen kẽ với 5
 | Công ty | 19.468 hồ sơ trong danh bạ; 10.329 hồ sơ có mốc trên bản đồ, trong đó chỉ 51 hồ sơ đã duyệt |
 | WeMap SDK | Bản đồ nền, đổi kiểu nền, tìm địa chỉ, chỉ đường ô tô; thêm chế độ SDK chạy với nền nội bộ khi không có mạng |
 | Hỗ trợ quyết định | Xếp hạng kèm độ ổn định, so sánh, gợi ý địa điểm, vùng phục vụ 5/10/15 phút, lưới 250 m Cầu Giấy |
-| Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy |
+| Xuất báo cáo | PDF và Excel trong Studio; PDF kèm bản đồ lưới Cầu Giấy; PDF của từng dự án đã lưu, có bản đồ |
 | Thị trường mở rộng | 67.599 bản ghi điểm kinh doanh, có cụm, bản đồ nhiệt, tra cứu; chưa xác minh |
 | Tài khoản và gói dịch vụ | Đăng ký, đăng nhập, bảng giá, phân quyền Miễn phí/Pro ở backend, mua gói qua VNPay sandbox |
 | Dự án đã lưu | Lưu, mở lại, đổi tên, xóa; dùng được trên máy khác sau khi đăng nhập |
@@ -389,7 +389,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
 - [x] Rà lại toàn bộ `mapping-bao-cao.md` theo mã đang chạy (28/12/2026).
-- [x] Đánh dấu lại `PLAN.md` (28/12/2026): còn 32 mục mở, phần lớn là báo cáo, slide, video và vài phần chưa làm có ghi rõ thiếu gì.
+- [x] Đánh dấu lại `PLAN.md` (28/12/2026): còn 31 mục mở, phần lớn là báo cáo, slide, video và vài phần chưa làm có ghi rõ thiếu gì.
 - [ ] Mục hạn chế và hướng phát triển viết thẳng thắn.
 
 ### 9.2 Tài liệu và trình bày
