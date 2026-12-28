@@ -2,7 +2,7 @@
 
 ## Bản hiện hành · Anh/190–198
 
-Studio → Nhu cầu và giá dùng GET /api/v1/coffee (research.evidence, reviews, validation) và /api/v1/coffee/{code} (personas, balance). Trường validation có thể null. Giữ nhãn giả định, đơn vị POI/km² và quán/10.000 dân, nguồn, giới hạn mẫu và hai kết quả kiểm chứng. [Phương pháp](customer-study.md).
+Studio → Nhu cầu và giá dùng GET /api/v1/coffee (research.evidence, validation) và /api/v1/coffee/{code} (personas, balance). Trường validation có thể null. Giữ nhãn giả định, đơn vị POI/km² và quán/10.000 dân, nguồn, giới hạn mẫu và hai kết quả kiểm chứng. [Phương pháp](customer-study.md).
 
 Studio → danh bạ có bộ lọc layer=approved cho 51 hồ sơ đã duyệt trong 8.634 hồ sơ có mốc. Đọc coverage.views từ API tổng hợp, không cộng tập con vào tổng. Kiểm thử từ gốc dự án bằng `python frontend/tests/accept_customer.py --channel chrome` khi bản nộp đã chạy tại 18080. Không cần khóa.
 

@@ -14,7 +14,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 | Thứ tự | Việc | Xong khi |
 | --- | --- | --- |
-| 1 | Quyết định về điểm Foody và danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
+| 1 | Quyết định về số liệu beFood và danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
 | 2 | Duyệt ba trang chính sách (3.6) | Nhóm đã đọc và đồng ý |
 | 3 | Giới hạn token WeMap theo tên miền (5.4) | Token không dùng được ở trang khác |
 | 4 | Báo cáo, ảnh chụp, slide (mục 9) | Số liệu khớp với hệ thống |
@@ -43,7 +43,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 ## 2. Quyết định cần chốt
 
-- [ ] **Điểm Foody trên trang thật:** giữ hay ẩn. Trang có gói trả phí, còn điều khoản hiện hành của Foody thì chưa đọc được; xem [data-sources.md](data-sources.md#5-rủi-ro-về-quyền-sử-dụng).
+- [ ] **Lượt bán trên beFood** (Phân tích, tab Nhu cầu và giá): giữ hay ẩn. Chưa xem điều khoản của beFood; xem [data-sources.md](data-sources.md#5-rủi-ro-về-quyền-sử-dụng).
 - [ ] **Danh bạ công ty:** có đưa lên trang thật không. Hiện chỉ có trên máy. Cần rà quyền dùng nguồn và thông tin cá nhân.
 - [ ] **Bản nộp ngoại tuyến** đang mở toàn bộ tính năng (`PLANS_ENFORCED=false`), nên người chấm sẽ không thấy phần phân quyền. Giữ hay bật giới hạn gói.
 - [ ] Ngày bảo vệ và ngày đóng băng tính năng.
@@ -157,7 +157,7 @@ Bản nộp ngoại tuyến có bật giới hạn gói hay không: xem mục 2.
 
 **Phần chính đã xong**, dùng nguồn thứ cấp, không phát phiếu. Xem [customer-study.md](customer-study.md), [coffee-study.md](coffee-study.md) và Studio, tab Nhu cầu và giá.
 
-- [x] Tổng hợp nguồn đã công bố: iPOS và Nestlé, hai nghiên cứu của Q&Me, điểm đánh giá công khai trên Foody; có đường dẫn và giới hạn.
+- [x] Tổng hợp nguồn đã công bố: iPOS và Nestlé, hai nghiên cứu của Q&Me; có đường dẫn và giới hạn.
 - [x] Bảng tách **nhu cầu** và **mong muốn** cho ba nhóm: văn phòng, người học, người đi lại; ghi rõ là giả định.
 - [x] So 14 mức giá thực đơn với mốc 35.000đ.
 - [x] Hồ sơ phường Cầu Giấy có đường dẫn sang phần nghiên cứu.
@@ -165,7 +165,6 @@ Bản nộp ngoại tuyến có bật giới hạn gói hay không: xem mục 2.
 - [x] Ghi giới hạn của nguồn.
 - [x] Hiện nhu cầu, mong muốn của ba nhóm khách và nhận định ngay trong hồ sơ Cầu Giấy, có ghi là giả định.
 - [ ] Đưa bảng và nhận định vào báo cáo, slide.
-- [ ] Điều khoản của Foody: xem mục 2.
 
 **Không tự tạo phiếu hay số liệu khách hàng.**
 
@@ -265,7 +264,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Quay về cấp hành chính cao hơn bằng đường dẫn ở đầu hồ sơ; có nút xem các địa bàn cấp dưới.
 - [x] Thẻ ô lưới tách điểm thành hai phần: hút khách (tối đa 60) và ít cạnh tranh (tối đa 40).
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
-- [ ] Ngày của dữ liệu điểm trên giao diện đang là 24/12/2026, trong khi bản chụp OSM là 18/12/2026. Cần sửa giá trị trong database trên máy và trên Neon.
+- [ ] Ngày của dữ liệu điểm phải là 18/12/2026, ngày của bản chụp OSM, không phải ngày nạp 24/12. Đã sửa lệnh nạp và một database trên máy; **còn Neon và máy của các thành viên khác**, chạy: `UPDATE pois SET observed_at='2026-12-18' WHERE source_id='osm_pois' AND observed_at='2026-12-24' AND NOT verified;`
 - [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.

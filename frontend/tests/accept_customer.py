@@ -31,7 +31,6 @@ def main():
         expect(loc("#cr-test")).to_contain_text("145")
         expect(loc("#cr-test")).to_contain_text("177")
         expect(loc("#cr-quality")).to_contain_text("124/126")
-        expect(loc("#cr-reviews a")).to_have_count(6)
         expect(loc("#cr-receipts article")).to_have_count(3)
         expect(loc("#cr-basket-result")).to_contain_text("74.000 đ")
         loc("#cr-basket").select_option("2")

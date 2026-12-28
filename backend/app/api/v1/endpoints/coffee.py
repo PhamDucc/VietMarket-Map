@@ -16,7 +16,6 @@ from pipelines.customer_balance import compare_supply, verdict
 from pipelines.customer_choices import Segment, choices
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
-from pipelines.customer_reviews import reviews
 from pipelines.customer_transactions import transactions
 from pipelines.customer_validation import validate
 
@@ -38,7 +37,6 @@ def study():
             scenarios=choices(data["wards"]),
             chains=chain_check(data["wards"], data["points"]),
             evidence=evidence(),
-            reviews=reviews(),
             validation=validate(data["wards"], data["points"]),
         ),
     )

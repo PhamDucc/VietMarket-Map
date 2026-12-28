@@ -222,14 +222,14 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Dân số phường: *đổi so với kế hoạch cũ*, dùng số tham chiếu trong đề án sắp xếp 2025, nhãn "Tham chiếu". Luồng WorldPop còn trong mã nhưng dữ liệu đang chạy không dùng.
 - [x] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A). *14.729 điểm và 208.148 đoạn đường toàn Hà Nội.*
 - [x] Đối chiếu trực tuyến thay cho thực địa ([docs/doi-chieu-truc-tuyen.md](docs/doi-chieu-truc-tuyen.md)); báo cáo không ghi "đã xác minh thực địa".
-- [x] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`. *Đã có hai gói thị trường, danh bạ công ty, Q&Me, Foody (28/12/2026).*
+- [x] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`. *Đã có hai gói thị trường, danh bạ công ty, Q&Me (28/12/2026).*
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
 - [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
 - [x] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển". *Có vòng và số đếm; giao diện ghi "Khoảng cách thẳng".*
 
 ### 3.8 Nhu cầu khách hàng từ nguồn thứ cấp (Tú) ⭐
-- [x] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu. *iPOS và Nestlé (2024, nửa đầu 2026), hai nghiên cứu Q&Me, đánh giá trên Foody.*
+- [x] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu. *iPOS và Nestlé (2024, nửa đầu 2026), hai nghiên cứu Q&Me.*
 - [x] Bảng nhu cầu – mong muốn theo nhóm khách (sinh viên, nhân viên văn phòng); mỗi dòng có nguồn hoặc ghi "giả thuyết của nhóm". *Ba nhóm khách, ghi là giả định.*
 - [x] Ghi rõ phạm vi và giới hạn của từng nguồn. Kết quả lưu trong `docs/customer-study.md`.
 
@@ -350,7 +350,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 5.7 Sửa lỗi và rà nguồn (cả nhóm)
 - [ ] Sửa lỗi từ kiểm thử tuần 4.
-- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`. *Tài liệu đã rà; còn chờ quyết định về Foody và danh bạ công ty.*
+- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`. *Tài liệu đã rà; còn chờ quyết định về beFood và danh bạ công ty.*
 
 ### 5.8 Nghiệm thu cuối (Đăng) ⭐
 11 tiêu chí ở mục 4 tuần 5, ghi Đạt/Chưa, nêu lý do tiêu chí đạt một phần (chưa xác minh thực địa, chưa có bảng đối chiếu cũ–mới).

@@ -28,17 +28,21 @@ def load_boundaries(conn: psycopg.Connection, units: list[dict[str, Any]]) -> No
             )
 
 
-def load_pois(conn: psycopg.Connection, pois: dict[str, PoiTuple]) -> None:
+def load_pois(
+    conn: psycopg.Connection, pois: dict[str, PoiTuple], observed: datetime.date | None = None
+) -> None:
+    """`observed` là ngày của bản chụp OSM; bỏ trống khi vừa tải trực tiếp trong hôm nay."""
     if not pois:
         raise ValueError("Empty Overpass response. No POIs were changed.")
+    day = observed or datetime.date.today()
     clear_source(conn, "demo")
     with conn.cursor() as cur:
         cur.executemany(
             """INSERT INTO pois (osm_id,name,category,geom,source_id,observed_at)
-               VALUES (%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326),'osm_pois',CURRENT_DATE)
+               VALUES (%s,%s,%s,ST_SetSRID(ST_MakePoint(%s,%s),4326),'osm_pois',%s)
                ON CONFLICT (osm_id) DO UPDATE SET
                  name=EXCLUDED.name, category=EXCLUDED.category,
                  geom=EXCLUDED.geom, observed_at=EXCLUDED.observed_at
                WHERE pois.source_id='osm_pois' AND NOT pois.verified""",
-            [(k, v[0], v[1], v[2], v[3]) for k, v in pois.items()],
+            [(k, v[0], v[1], v[2], v[3], day) for k, v in pois.items()],
         )
