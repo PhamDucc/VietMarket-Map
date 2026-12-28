@@ -45,6 +45,8 @@ Thumbs.db
 
 # Nội dung báo cáo tuần (bản nháp riêng của nhóm, không đưa lên GitHub)
 docs/reports/Nội dung báo cáo*.md
+# Báo cáo bài tập lớn (có MSSV, chỉ giữ trên máy)
+docs/reports/bao-cao-cuoi-ky/
 
 # Local business data and reviewed exports
 danh_ba.csv

@@ -237,7 +237,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] ⭐ **Tìm theo tiêu chí:** lưới Cầu Giấy lọc theo số quán tối đa và khoảng cách tới trường; danh sách phường lọc theo số quán. Không có kết quả thì báo rõ.
 - [x] ⭐ **Lưới 250 m của Cầu Giấy:** có trên bản đồ chính (lớp WeMap SDK và bản đồ nội bộ) và trong Studio: điểm số, tô màu, lọc, thẻ chi tiết từng ô, đặt cửa hàng A vào ô. Máy thiếu `coffee.json` thì chạy `docker compose exec backend python -m pipelines.coffee_grid`.
 - [x] Xem lại lớp lưới trên **nền WeMap trực tuyến** với token thật (27/12/2026): lưới, thẻ ô, đổi nền đều chạy; đã sửa lỗi thẻ tìm địa chỉ WeMap che thẻ ô.
-- [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
+- [x] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
 - [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
 - [x] Bộ lọc theo ngành, nhóm khách, năm, nguồn: nhóm khách ở tab Chọn; ngành, nguồn và năm nguồn ghi nhận ở Thị trường mở rộng (bản đồ và Studio). Dân số chỉ có năm 2025 và điểm quan tâm chỉ có OSM nên ghi rõ thời điểm, không làm bộ lọc giả.
@@ -283,7 +283,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
   - Số nơi đạt mốc: 55 điểm có 11 nơi, 60 điểm có 5 nơi, 65 điểm có 3 nơi. Không hạ mốc để Cầu Giấy lọt vào danh sách.
 - [x] Chỉ tiêu nhu cầu trực tiếp: ẩn thanh trọng số khi không địa bàn nào có số liệu, kèm dòng giải thích. Tỷ trọng thật là 40/33/27% và hiện trên màn hình.
 - [x] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận". Cả 55 nơi chưa đủ dữ liệu là do OSM chưa ghi quán cà phê nào.
-- [ ] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
+- [x] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
 - [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. `PLAN.md` đã sửa theo mã (trước ghi ±10 điểm phần trăm, top 10); báo cáo thì chưa.
 - [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 
@@ -302,14 +302,14 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [x] Viết phần giải thích: [customer-study.md](customer-study.md#vì-sao-mô-hình-thua-cách-xếp-theo-dân-số), và mục "Vì sao mô hình thua cách xếp theo dân số?" trong Studio.
 - [x] Thử bỏ phần trừ điểm cạnh tranh: 145 lên 176/251, gần bằng mật độ dân số (177). Phần thua gần như chỉ do điểm trừ này. Giữ nguyên trọng số.
 - [x] Rà giao diện và tài liệu: không chỗ nào gọi điểm là "dự báo". Tab Xếp hạng ghi "sàng lọc sơ bộ".
-- [ ] Đưa bảng và phần giải thích vào báo cáo, slide; cũng không dùng chữ "dự báo" ở đó.
+- [ ] Đưa bảng và phần giải thích vào slide (báo cáo đã có); cũng không dùng chữ "dự báo" ở đó.
 
 ### 7.3 Đối chiếu địa điểm
 
 Nhóm không đi thực địa. Thay bằng [đối chiếu trực tuyến](doi-chieu-truc-tuyen.md): 464/1.277 quán OSM có tên ở Hà Nội và 20/49 quán ở Cầu Giấy có nguồn thứ hai.
 
-- [ ] Ghi tỷ lệ này vào báo cáo, nói rõ đây không phải xác minh tại chỗ: phường Cầu Giấy vẫn có 0/356 điểm đã xác minh.
-- [ ] Nêu trong phần hạn chế: mới duyệt 51 trên 10.329 hồ sơ công ty có mốc.
+- [x] Ghi tỷ lệ này vào báo cáo, nói rõ đây không phải xác minh tại chỗ: phường Cầu Giấy vẫn có 0/356 điểm đã xác minh.
+- [x] Nêu trong phần hạn chế: mới duyệt 51 trên 10.329 hồ sơ công ty có mốc.
 
 ### 7.4 Thử với người dùng
 
@@ -342,14 +342,15 @@ Nhóm không đi thực địa. Thay bằng [đối chiếu trực tuyến](doi-
 
 ### 9.1 Báo cáo
 
-- [ ] Điền mọi ô `[ ]` bằng số đo thật; chưa có thì ghi "chưa đo".
-- [ ] Ảnh chụp cho từng tính năng, che token.
-- [ ] Bảng nghiệm thu 11 tiêu chí: Đạt, Đạt một phần, Chưa; nêu lý do.
+- [x] Báo cáo bài tập lớn: Word, PDF và ảnh (35 hình) ở `docs/reports/bao-cao-cuoi-ky/` (28/12/2026).
+- [x] Điền bìa và tỷ lệ đóng góp trong báo cáo.
+- [x] Ảnh chụp cho từng tính năng, che token.
+- [x] Bảng đánh giá theo yêu cầu đề tài: Đạt, Một phần; nêu căn cứ (Bảng 28 của báo cáo).
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
 - [x] Rà lại toàn bộ `mapping-bao-cao.md` theo mã đang chạy (28/12/2026).
 - [x] Đánh dấu lại `PLAN.md` (28/12/2026): còn 28 mục mở, phần lớn là báo cáo, slide, video và vài phần chưa làm có ghi rõ thiếu gì.
-- [ ] Mục hạn chế và hướng phát triển viết thẳng thắn.
+- [x] Mục hạn chế và hướng phát triển viết thẳng thắn.
 
 ### 9.2 Tài liệu và trình bày
 
