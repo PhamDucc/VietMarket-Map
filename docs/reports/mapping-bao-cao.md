@@ -4,7 +4,7 @@ Trạng thái bên dưới đã rà lại toàn bộ ngày 28/12/2026 với mã 
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 28/12/2026, thêm tải PDF từ dự án đã lưu có nền WeMap, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
+**Cập nhật lần cuối:** 28/12/2026, bổ sung bảng nguồn dữ liệu; thêm tải PDF từ dự án đã lưu có nền WeMap, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -70,7 +70,7 @@ Lưu ý chung: giao diện đã thiết kế lại từ ngày 25/12/2026 và đ�
 | 1.3 | WeRouting | ✅ dùng `weRoutingProvider` của SDK (Route API v2) với bảng chỉ dẫn riêng, không dùng control `WeRouting`; chỉ có tuyến ô tô | `map.js` hàm `wemapRoute` | Ảnh tuyến WeMap + chỉ dẫn từng chặng |
 | 1.5 | Thêm lại layer sau khi đổi style | ✅ | `style.load` → `ensureLayers` | Đổi style rồi chụp lớp vẫn còn |
 | 1.5 | Gom cụm điểm | ✅ (tuần 4 mục 7) | `map.js` (`updatePois`), `company-layers.js` (`mapClusters`), `local-map.js` (`regroup`), test `test_points_cluster_on_the_local_map` | Bản đồ lúc mở trang có cụm quán cà phê |
-| 2.1–2.2 | Đánh giá nguồn theo 7 tiêu chí, nguồn mức 1/2 | 🟡 có bảng nguồn đang dùng kèm số bản ghi; thiếu cột phương pháp, tự động hóa, mức phù hợp, và hai gói thị trường, Q&Me, Foody | `docs/data-sources.md`, bảng `sources` | Bảng có số liệu thật |
+| 2.1–2.2 | Đánh giá nguồn theo 7 tiêu chí, nguồn mức 1/2 | ✅ đủ 7 tiêu chí cho nguồn chính; có hai gói thị trường, danh bạ công ty, nguồn về khách hàng và rủi ro giấy phép | `docs/data-sources.md`, bảng `sources` | Bảng có số liệu thật |
 | 2.3 | Tách trạng thái quan sát / ước tính / khảo sát | ✅ dữ liệu đang dùng là quan sát và tham chiếu; không có chỉ tiêu khảo sát | cột `observation_status`, nhãn trong hồ sơ | Ảnh hồ sơ có nhãn |
 | 3 | Công nghệ: WeMap GL JS, FastAPI, Jinja2 + HTMX, PostGIS, Docker Compose, không Redis | ✅ | `pyproject.toml`, `docker-compose.yml` | Ảnh `docker compose ps` + `localhost:8000/docs` |
 | 5 | Phân công tuần 2 | 📝 | báo cáo | — |
