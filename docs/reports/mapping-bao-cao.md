@@ -4,7 +4,7 @@ Trạng thái bên dưới đã rà lại toàn bộ ngày 28/12/2026 với mã 
 
 Theo dõi từng mục trong file nội dung báo cáo tuần 1–5 (bản nháp riêng của nhóm, không có trên GitHub) đã làm hay chưa. Mỗi khi xong một việc, cập nhật cột **Trạng thái** và **Mã nguồn** trong cùng pull request. Chỉ ghi vào báo cáo những gì đã có bằng chứng ở cột cuối.
 
-**Cập nhật lần cuối:** 28/12/2026, bổ sung bảng nguồn dữ liệu, bỏ phần điểm đánh giá quán khỏi giao diện, sửa ngày chụp dữ liệu điểm; thêm tải PDF từ dự án đã lưu có nền WeMap, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
+**Cập nhật lần cuối:** 28/12/2026, dựng báo cáo bài tập lớn (Word, PDF, 35 hình) ở `docs/reports/bao-cao-cuoi-ky/`; bổ sung bảng nguồn dữ liệu, bỏ phần điểm đánh giá quán khỏi giao diện, sửa ngày chụp dữ liệu điểm; thêm tải PDF từ dự án đã lưu có nền WeMap, đường dẫn lên, xuống cấp hành chính và phần đóng góp điểm của ô lưới; rà lại toàn bộ các dòng theo mã đang chạy (trước đó nhiều dòng còn theo lần rà 13/12). Lịch sử thay đổi xem `git log`.
 
 Đường dẫn mã nguồn: nghiệp vụ, SQL, migration, pipeline nằm trong `backend/`; trang Jinja2, HTMX và `map.js` nằm trong `frontend/app/`.
 
@@ -150,9 +150,9 @@ Lưu ý chung: giao diện đã thiết kế lại từ ngày 25/12/2026 và đ�
 | 3 | Video demo, slide | ❌ 📝 | — | — |
 | 4 | Nghiệm thu 11 tiêu chí | ❌ 📝 nhóm lập bảng | — | Bảng Đạt/Chưa |
 | 5 | Kịch bản demo | 🟡 đã viết 10 bước theo trang thật, chưa tập và chưa quay | `docs/kich-ban-demo.md` | Ảnh từng bước |
-| 6 | Kết quả phân tích thí điểm (top 3 ô) | ✅ có số: `00166-2326-9307` (83,7), `00166-2326-9306` (80,6), `00166-2325-9307` (76,0). Kiểm chứng chưa đạt nên chỉ để tham khảo; chưa đưa vào báo cáo | `GET /api/v1/coffee/grid`, [customer-study.md](../customer-study.md) | Ảnh thẻ ba ô |
-| 7–8 | Hạn chế, hướng phát triển | 📝 | báo cáo | — |
-| 9–10 | Đóng góp thành viên, tài liệu tham khảo | 📝 | báo cáo | — |
+| 6 | Kết quả phân tích thí điểm (top 3 ô) | ✅ có số: `00166-2326-9307` (83,7), `00166-2326-9306` (80,6), `00166-2325-9307` (76,0). Kiểm chứng chưa đạt nên chỉ để tham khảo; đã đưa vào báo cáo cuối kỳ | `GET /api/v1/coffee/grid`, [customer-study.md](../customer-study.md) | Ảnh thẻ ba ô |
+| 7–8 | Hạn chế, hướng phát triển | ✅ phần Kết luận | `docs/reports/bao-cao-cuoi-ky/` | — |
+| 9–10 | Đóng góp thành viên, tài liệu tham khảo | ✅ 21 tài liệu tham khảo, bảng phân công và tỷ lệ đóng góp | `docs/reports/bao-cao-cuoi-ky/` | — |
 
 ## Chỗ báo cáo cần sửa cho khớp với mã đã làm
 

@@ -61,7 +61,7 @@ Nhóm không phát phiếu khảo sát. Số liệu được đọc và chép ta
 | [iPOS.vn và Nestlé Professional](https://ipos.vn/ipos-vn-va-nestle-professional-cong-bo-bao-cao-thi-truong-kinh-doanh-am-thuc-tai-viet-nam-6-thang-dau-nam-2026/) | cả nước | nửa đầu 2026 | Như trên, câu hỏi khác | Chỉ làm bối cảnh: 29,44% dưới 35.000đ | Như trên | Mức 2 |
 | [Q&Me](https://qandme.net/en/report/Vietnamese-preference-over-coffee-shops.html) | Hà Nội và TP.HCM | 8/2016 | 489 người, 16–39 tuổi | Lý do chọn quán | Không thấy điều khoản dùng lại trên trang chủ và trang báo cáo (xem 28/12/2026) | Mức 2, nguồn cũ |
 | [Q&Me, nghiên cứu chuỗi](https://cdn.qandme.net/1775534099_Cafe_chain_trend_analyzed_by_receipt_collection_040526.pdf) | Hà Nội và TP.HCM, 5 chuỗi | 3/2026 | Phân tích hóa đơn, 200 người | Chi tiêu, trải nghiệm | Như trên; chỉ trích số, không đăng lại tệp | Mức 2 |
-| beFood | 19 chi nhánh ở Hà Nội, 85 món | 27/12/2026 | Chép giá và lượt bán hiển thị công khai | Món được mua nhiều; không dùng tính điểm | **Chưa xem điều khoản** | Mức 2, cần nhóm quyết định |
+| beFood | 19 chi nhánh ở Hà Nội, 85 món | 27/12/2026 | Chép giá và lượt bán hiển thị công khai | Món được mua nhiều; không dùng tính điểm | Chưa xem điều khoản | Mức 2 |
 | Thực đơn công khai của 5 thương hiệu | giá niêm yết | lúc xem | Chép tay 14 mức giá | So với mốc 35.000đ | Trích số, dẫn nguồn | Mức 2 |
 | [VTV](https://vtv.vn/cong-nghe/tra-sua-van-la-do-uong-duoc-dat-hang-truc-tuyen-nhieu-nhat-20220429074758949.htm), [Thanh Niên](https://thanhnien.vn/top-5-do-uong-tren-gojek-khien-thuc-khach-me-met-185230922141936989.htm) | ứng dụng đặt món | quý I/2022; nửa đầu 2023 | Báo chí dẫn số của ứng dụng | Đồ uống được đặt nhiều | Dẫn nguồn, không chép bài | Mức 2 |
 
@@ -71,7 +71,7 @@ Nhóm không phát phiếu khảo sát. Số liệu được đọc và chép ta
 
 | Nguồn | Vấn đề | Đang xử lý |
 |---|---|---|
-| beFood | Chưa xem điều khoản; trang có gói trả phí và đang hiện giá, lượt bán của 85 món | Không có thông tin khách hàng. **Nhóm cần xem điều khoản rồi quyết định giữ hay ẩn** |
+| beFood | Chưa xem điều khoản; trang có gói trả phí và đang hiện giá, lượt bán của 85 món | Không có thông tin khách hàng. Nhóm quyết định giữ, có ghi nguồn và ngày (28/12/2026) |
 | Giá thuê, giá bán | Có nguồn cấm dùng thương mại, có nguồn chưa rõ quyền | Không đưa lên trang thật |
 | Danh bạ công ty | Chưa xác lập quyền phát hành lại; có thể chứa thông tin cá nhân | Không đưa lên trang thật, chờ nhóm quyết định |
 | OpenStreetMap | ODbL yêu cầu ghi nguồn và chia sẻ lại cơ sở dữ liệu phái sinh theo cùng giấy phép | Ghi "© OpenStreetMap contributors" trên bản đồ và trong tệp xuất |

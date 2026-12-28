@@ -14,7 +14,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 | Thứ tự | Việc | Xong khi |
 | --- | --- | --- |
-| 1 | Quyết định về số liệu beFood và danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
+| 1 | Quyết định về danh bạ công ty (mục 2) | Có câu trả lời, trang thật khớp với quyết định |
 | 2 | Duyệt ba trang chính sách (3.6) | Nhóm đã đọc và đồng ý |
 | 3 | Giới hạn token WeMap theo tên miền (5.4) | Token không dùng được ở trang khác |
 | 4 | Báo cáo, ảnh chụp, slide (mục 9) | Số liệu khớp với hệ thống |
@@ -43,7 +43,6 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 
 ## 2. Quyết định cần chốt
 
-- [ ] **Lượt bán trên beFood** (Phân tích, tab Nhu cầu và giá): giữ hay ẩn. Chưa xem điều khoản của beFood; xem [data-sources.md](data-sources.md#5-rủi-ro-về-quyền-sử-dụng).
 - [ ] **Danh bạ công ty:** có đưa lên trang thật không. Hiện chỉ có trên máy. Cần rà quyền dùng nguồn và thông tin cá nhân.
 - [ ] **Bản nộp ngoại tuyến** đang mở toàn bộ tính năng (`PLANS_ENFORCED=false`), nên người chấm sẽ không thấy phần phân quyền. Giữ hay bật giới hạn gói.
 - [ ] Ngày bảo vệ và ngày đóng băng tính năng.
@@ -57,6 +56,7 @@ Trang thật đang chạy: <https://vietmarketmap.vercel.app>. Phần mã gần 
 - Chỉ đường: ô tô dùng WeMap; đi bộ, xe máy và vùng phục vụ dùng mạng đường OSM, có ghi nguồn.
 - Giá đồ uống: mốc chính là iPOS 2024 (52,3%); số nửa đầu 2026 chỉ là bối cảnh.
 - Giá gói Pro: 149.000đ/tháng.
+- Giá và lượt bán trên beFood: giữ trên trang, có ghi nguồn và ngày; không dùng để tính điểm.
 
 ## 3. P0: Thương mại điện tử
 
@@ -209,7 +209,7 @@ Bản nộp ngoại tuyến có bật giới hạn gói hay không: xem mục 2.
 - [ ] Mở trang bằng cửa sổ ẩn danh, trên 4G và trên điện thoại thật; WeMap hiện đủ nền.
 - [ ] Đi hết kịch bản mục 10, gồm cả PDF và Excel.
 - [ ] Đo lần mở đầu sau khi để yên hơn 5 phút và lần mở tiếp theo; ghi vào báo cáo.
-- [ ] Trước giờ bảo vệ 10 phút, mở sẵn trang để đánh thức hệ thống.
+- [ ] Trước giờ bảo vệ 10 phút, mở sẵn trang và tạo thử một PDF để đánh thức hệ thống: lần tạo PDF đầu tiên sau khi triển khai từng mất 43 giây.
 
 ### 5.4 Vận hành và bảo mật
 
@@ -237,7 +237,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] ⭐ **Tìm theo tiêu chí:** lưới Cầu Giấy lọc theo số quán tối đa và khoảng cách tới trường; danh sách phường lọc theo số quán. Không có kết quả thì báo rõ.
 - [x] ⭐ **Lưới 250 m của Cầu Giấy:** có trên bản đồ chính (lớp WeMap SDK và bản đồ nội bộ) và trong Studio: điểm số, tô màu, lọc, thẻ chi tiết từng ô, đặt cửa hàng A vào ô. Máy thiếu `coffee.json` thì chạy `docker compose exec backend python -m pipelines.coffee_grid`.
 - [x] Xem lại lớp lưới trên **nền WeMap trực tuyến** với token thật (27/12/2026): lưới, thẻ ô, đổi nền đều chạy; đã sửa lỗi thẻ tìm địa chỉ WeMap che thẻ ô.
-- [ ] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
+- [x] Chụp ảnh lớp lưới trên nền WeMap trực tuyến cho báo cáo.
 - [x] ⭐ Ô có độ tin cậy thấp: viền nét đứt, nhãn "Ít tín hiệu" hoặc "Thiếu điểm hút khách".
 - [x] Đo khoảng cách đường thẳng giữa hai điểm A, B trên bản đồ (nét đứt, số ở tab Vị trí), cả hai chế độ bản đồ.
 - [x] Bộ lọc theo ngành, nhóm khách, năm, nguồn: nhóm khách ở tab Chọn; ngành, nguồn và năm nguồn ghi nhận ở Thị trường mở rộng (bản đồ và Studio). Dân số chỉ có năm 2025 và điểm quan tâm chỉ có OSM nên ghi rõ thời điểm, không làm bộ lọc giả.
@@ -264,7 +264,7 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Quay về cấp hành chính cao hơn bằng đường dẫn ở đầu hồ sơ; có nút xem các địa bàn cấp dưới.
 - [x] Thẻ ô lưới tách điểm thành hai phần: hút khách (tối đa 60) và ít cạnh tranh (tối đa 40).
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
-- [ ] Ngày của dữ liệu điểm phải là 18/12/2026, ngày của bản chụp OSM, không phải ngày nạp 24/12. Đã sửa lệnh nạp và một database trên máy; **còn Neon và máy của các thành viên khác**, chạy: `UPDATE pois SET observed_at='2026-12-18' WHERE source_id='osm_pois' AND observed_at='2026-12-24' AND NOT verified;`
+- [x] Ngày của dữ liệu điểm phải là 18/12/2026, ngày của bản chụp OSM, không phải ngày nạp 24/12. Đã sửa lệnh nạp và trang thật (28/12/2026). Máy của thành viên đã nạp dữ liệu trước ngày này thì chạy: `UPDATE pois SET observed_at='2026-12-18' WHERE source_id='osm_pois' AND observed_at='2026-12-24' AND NOT verified;`
 - [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
 - [ ] Khả năng tiếp cận: đi hết luồng chính chỉ bằng bàn phím và thử trình đọc màn hình.
@@ -283,7 +283,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
   - Số nơi đạt mốc: 55 điểm có 11 nơi, 60 điểm có 5 nơi, 65 điểm có 3 nơi. Không hạ mốc để Cầu Giấy lọt vào danh sách.
 - [x] Chỉ tiêu nhu cầu trực tiếp: ẩn thanh trọng số khi không địa bàn nào có số liệu, kèm dòng giải thích. Tỷ trọng thật là 40/33/27% và hiện trên màn hình.
 - [x] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận". Cả 55 nơi chưa đủ dữ liệu là do OSM chưa ghi quán cà phê nào.
-- [ ] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
+- [x] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
 - [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. `PLAN.md` đã sửa theo mã (trước ghi ±10 điểm phần trăm, top 10); báo cáo thì chưa.
 - [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 
@@ -302,14 +302,14 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [x] Viết phần giải thích: [customer-study.md](customer-study.md#vì-sao-mô-hình-thua-cách-xếp-theo-dân-số), và mục "Vì sao mô hình thua cách xếp theo dân số?" trong Studio.
 - [x] Thử bỏ phần trừ điểm cạnh tranh: 145 lên 176/251, gần bằng mật độ dân số (177). Phần thua gần như chỉ do điểm trừ này. Giữ nguyên trọng số.
 - [x] Rà giao diện và tài liệu: không chỗ nào gọi điểm là "dự báo". Tab Xếp hạng ghi "sàng lọc sơ bộ".
-- [ ] Đưa bảng và phần giải thích vào báo cáo, slide; cũng không dùng chữ "dự báo" ở đó.
+- [ ] Đưa bảng và phần giải thích vào slide (báo cáo đã có); cũng không dùng chữ "dự báo" ở đó.
 
 ### 7.3 Đối chiếu địa điểm
 
 Nhóm không đi thực địa. Thay bằng [đối chiếu trực tuyến](doi-chieu-truc-tuyen.md): 464/1.277 quán OSM có tên ở Hà Nội và 20/49 quán ở Cầu Giấy có nguồn thứ hai.
 
-- [ ] Ghi tỷ lệ này vào báo cáo, nói rõ đây không phải xác minh tại chỗ: phường Cầu Giấy vẫn có 0/356 điểm đã xác minh.
-- [ ] Nêu trong phần hạn chế: mới duyệt 51 trên 10.329 hồ sơ công ty có mốc.
+- [x] Ghi tỷ lệ này vào báo cáo, nói rõ đây không phải xác minh tại chỗ: phường Cầu Giấy vẫn có 0/356 điểm đã xác minh.
+- [x] Nêu trong phần hạn chế: mới duyệt 51 trên 10.329 hồ sơ công ty có mốc.
 
 ### 7.4 Thử với người dùng
 
@@ -342,14 +342,15 @@ Nhóm không đi thực địa. Thay bằng [đối chiếu trực tuyến](doi-
 
 ### 9.1 Báo cáo
 
-- [ ] Điền mọi ô `[ ]` bằng số đo thật; chưa có thì ghi "chưa đo".
-- [ ] Ảnh chụp cho từng tính năng, che token.
-- [ ] Bảng nghiệm thu 11 tiêu chí: Đạt, Đạt một phần, Chưa; nêu lý do.
+- [x] Báo cáo bài tập lớn: Word, PDF và ảnh (35 hình) ở `docs/reports/bao-cao-cuoi-ky/` (28/12/2026).
+- [x] Điền bìa và tỷ lệ đóng góp trong báo cáo.
+- [x] Ảnh chụp cho từng tính năng, che token.
+- [x] Bảng đánh giá theo yêu cầu đề tài: Đạt, Một phần; nêu căn cứ (Bảng 28 của báo cáo).
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
 - [x] Rà lại toàn bộ `mapping-bao-cao.md` theo mã đang chạy (28/12/2026).
 - [x] Đánh dấu lại `PLAN.md` (28/12/2026): còn 28 mục mở, phần lớn là báo cáo, slide, video và vài phần chưa làm có ghi rõ thiếu gì.
-- [ ] Mục hạn chế và hướng phát triển viết thẳng thắn.
+- [x] Mục hạn chế và hướng phát triển viết thẳng thắn.
 
 ### 9.2 Tài liệu và trình bày
 

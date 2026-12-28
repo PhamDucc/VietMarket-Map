@@ -823,6 +823,44 @@ def test_report_is_drawn_on_wemap(page: Page, live_server: str, refused: bool) -
         app.dependency_overrides.pop(get_settings)
 
 
+def test_report_falls_back_when_upload_is_too_slow(page: Page, live_server: str) -> None:
+    """Máy chủ không trả lời kịp: báo đang chờ, rồi tự tải bản vẽ từ OSM thay vì treo trang."""
+    from app.config import get_settings
+    from app.main import app
+
+    sign_in(page, live_server, "pro@example.test")
+    saved = page.evaluate(
+        """async (body) => (await (await fetch("/api/v1/projects", { method: "POST",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json())""",
+        {
+            "name": "Mạng chậm",
+            "content": {
+                "kind": "map", "ward": "TEST-A", "a": [105.785, 21.035],
+                "weights": {"size": 30, "access": 25, "demand": 25, "competition": 20},
+            },
+        },
+    )  # fmt: skip
+    # Rút ngắn thời gian chờ để test nhanh; đường gửi ảnh không bao giờ trả lời
+    page.add_init_script(
+        REPORT_SDK
+        + """const later = window.setTimeout, limit = AbortSignal.timeout.bind(AbortSignal);
+        window.setTimeout = (fn, ms) => later(fn, ms === 6000 ? 100 : ms);
+        AbortSignal.timeout = (ms) => { window.askedLimit = ms; return limit(1500); };"""
+    )
+    page.route("**/report.pdf?saved=*", lambda route: None)
+    settings = get_settings().model_copy(update={"wemap_access_token": "x", "offline_sdk": False})
+    app.dependency_overrides[get_settings] = lambda: settings
+    try:
+        with page.expect_download() as got:
+            page.goto(f"{live_server}/projects/{saved['id']}/report")
+            expect(page.locator("#report-status")).to_contain_text("Vẫn đang tạo báo cáo")
+        assert Path(got.value.path()).read_bytes().startswith(b"%PDF")
+        expect(page.locator("#report-status")).to_contain_text("Gửi ảnh bản đồ quá lâu")
+        assert page.evaluate("askedLimit") == 45000
+    finally:
+        app.dependency_overrides.pop(get_settings)
+
+
 def test_studio_sites_are_picked_on_the_map(page: Page, live_server: str) -> None:
     """SDK giả: kiểm tra ô nhập và bản đồ luôn khớp nhau. Nền WeMap thật phải thử tay."""
     page.add_init_script(FAKE_SDK)

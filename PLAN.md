@@ -214,7 +214,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Circle layer quán/trường/văn phòng/điểm xe buýt, màu theo `category`.
 - [x] WeGeocoder.
 - [x] Khi chưa có key: thử với GeoJSON trong `backend/tests/fixtures/`.
-- [ ] Ảnh chụp 1 (Việt Nam theo dân số), ảnh 2 (Cầu Giấy + lớp điểm + hồ sơ).
+- [x] Ảnh chụp 1 (Việt Nam theo dân số), ảnh 2 (Cầu Giấy + lớp điểm + hồ sơ).
 
 ### 3.6 Nạp dữ liệu (Tùng, Đăng) ⭐
 - [x] Ranh giới 34 tỉnh và 126 xã/phường Hà Nội nạp bằng `pipelines/admin.py`, nguồn Vietnamese Provinces Database 5.2.0 (MIT).
@@ -350,7 +350,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 5.7 Sửa lỗi và rà nguồn (cả nhóm)
 - [ ] Sửa lỗi từ kiểm thử tuần 4.
-- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`. *Tài liệu đã rà; còn chờ quyết định về beFood và danh bạ công ty.*
+- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`. *Tài liệu đã rà; còn chờ quyết định về danh bạ công ty.*
 
 ### 5.8 Nghiệm thu cuối (Đăng) ⭐
 11 tiêu chí ở mục 4 tuần 5, ghi Đạt/Chưa, nêu lý do tiêu chí đạt một phần (chưa xác minh thực địa, chưa có bảng đối chiếu cũ–mới).
