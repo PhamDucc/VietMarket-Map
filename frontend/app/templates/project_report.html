@@ -67,7 +67,8 @@
     }
     await wait(600);  // nhãn đường xếp chỗ xong sau khi ô bản đồ đã về
     if (failed || !map.queryRenderedFeatures().length) throw new Error("trống");
-    const image = await new Promise((done) => map.getCanvas().toBlob(done, "image/jpeg", 0.88));
+    // 0.65 nhỏ hơn gần một nửa so với 0.88 mà tên đường vẫn rõ khi in
+    const image = await new Promise((done) => map.getCanvas().toBlob(done, "image/jpeg", 0.65));
     if (!image) throw new Error("ảnh");
     return image;
   }
@@ -76,19 +77,29 @@
   try {
     const image = await capture();
     $("report-status").textContent = "Đang tạo báo cáo…";
-    const r = await fetch(CFG.pdf + "?saved=" + encodeURIComponent(CFG.updated_at), {
-      method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image,
-    });
-    if (!r.ok) throw new Error("pdf");
+    const slow = setTimeout(() => {
+      $("report-status").textContent = "Vẫn đang tạo báo cáo. Mạng yếu có thể mất tới 45 giây, vui lòng giữ trang này mở.";
+    }, 6000);
+    let pdf;
+    try {
+      const r = await fetch(CFG.pdf + "?saved=" + encodeURIComponent(CFG.updated_at), {
+        method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image, signal: AbortSignal.timeout(45000),
+      });
+      if (!r.ok) throw new Error("pdf");
+      pdf = await r.blob();
+    } finally {
+      clearTimeout(slow);
+    }
     const save = $("report-save");
-    save.href = URL.createObjectURL(await r.blob());
+    save.href = URL.createObjectURL(pdf);
     save.download = CFG.name.replace(/[\\/:*?"<>|]/g, "-") + ".pdf";
     save.hidden = false;
     save.click();
     $("report-status").textContent = "Đã tạo báo cáo. Nếu máy chưa tự tải, bấm Tải lại tệp.";
-  } catch {
+  } catch (e) {
     $("report-map").hidden = true;
-    $("report-status").textContent = "Không lấy được nền WeMap. Báo cáo dùng bản đồ vẽ từ dữ liệu OpenStreetMap, số liệu không đổi.";
+    const why = e.name === "TimeoutError" ? "Gửi ảnh bản đồ quá lâu." : "Không lấy được nền WeMap.";
+    $("report-status").textContent = why + " Báo cáo dùng bản đồ vẽ từ dữ liệu OpenStreetMap, số liệu không đổi.";
     $("report-save").href = CFG.pdf;
     $("report-save").hidden = false;
     location.href = CFG.pdf;
