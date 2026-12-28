@@ -302,7 +302,8 @@ Lấy từ `PLAN.md` và [mapping-bao-cao.md](reports/mapping-bao-cao.md). Mục
 - [x] Chỉ đường và vùng phục vụ không còn gắn điểm vào mảnh đường lẻ của OSM (trước đó 7/62 cặp ô và điểm hút khách ở Cầu Giấy không ra tuyến đi bộ, nay còn 1).
 - [x] Hiện khoảng trống thị trường trên bản đồ: chọn **Khoảng trống quán cà phê** ở nhóm Tô màu địa bàn. 55 phường OSM chưa ghi quán nào để màu xám.
 - [x] Bấm điểm hút khách gần nhất ở thẻ ô lưới để chỉ đường từ đó tới ô (WeMap ô tô; bản đồ nội bộ dùng đi bộ OSM).
-- [ ] Nút quay về cấp hành chính cao hơn.
+- [x] Quay về cấp hành chính cao hơn bằng đường dẫn ở đầu hồ sơ; có nút xem các địa bàn cấp dưới.
+- [x] Thẻ ô lưới tách điểm thành hai phần: hút khách (tối đa 60) và ít cạnh tranh (tối đa 40).
 - [x] Chú giải ghi năm dân số và ngày chụp dữ liệu điểm. Riêng lưới 250 m chưa ghi vì tệp lưới không lưu ngày chụp.
 - [x] Bản đồ toàn quốc: đủ dân số 34 tỉnh. Quán, trường, văn phòng, bến xe chỉ có ở Hà Nội, nơi khác hiện "chưa có dữ liệu".
 - [ ] Kiểm tra trên điện thoại và máy tính bảng thật, Safari và Firefox; đã xem ở khổ 1440, 1280, 768, 390px trên Chrome.
@@ -323,7 +324,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [x] Chỉ tiêu nhu cầu trực tiếp: ẩn thanh trọng số khi không địa bàn nào có số liệu, kèm dòng giải thích. Tỷ trọng thật là 40/33/27% và hiện trên màn hình.
 - [x] Tách "điểm thấp" với "chưa đủ dữ liệu để kết luận". Cả 55 nơi chưa đủ dữ liệu là do OSM chưa ghi quán cà phê nào.
 - [ ] Đưa ba điểm trên vào báo cáo, nhất là việc Cầu Giấy được chọn thí điểm nhưng không vượt mốc.
-- [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. Khác `PLAN.md` (±10 điểm phần trăm, top 10) nên cần sửa kế hoạch theo mã.
+- [x] Phân tích độ nhạy: đổi từng trọng số ±20%, 7 kịch bản; Hà Đông, Nghĩa Đô, Bạch Mai, Tương Mai luôn ở nhóm 5 đầu. `PLAN.md` đã sửa theo mã (trước ghi ±10 điểm phần trăm, top 10); báo cáo thì chưa.
 - [ ] Giải thích thống nhất các loại điểm: nay có thêm điểm lưới Cầu Giấy, hạng cà phê và hạng áp lực cạnh tranh. [user-guide.md](user-guide.md) mục 3 đã phân biệt phần lớn; cần đưa vào báo cáo và thống nhất loại nào dùng khi demo.
 
 ### 7.2 Kiểm chứng
@@ -369,7 +370,7 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [x] Sửa đường dẫn huy hiệu CI ở đầu README.
 - [ ] Bảo vệ nhánh `main`: cần CI xanh và một người duyệt.
 - [x] Giảm thời gian tải địa giới: ranh giới tỉnh và cả nước giản lược khoảng 100 m, còn khoảng 425 KB sau nén (trước là 1.092 KB); ranh giới phường giữ nguyên.
-- [ ] Đo và ghi thời gian phản hồi của hồ sơ, tìm kiếm, phân tích vị trí.
+- [x] Đo thời gian phản hồi trên trang thật (28/12/2026, 6 lần mỗi loại, gồm cả đường truyền), trung vị: hồ sơ 0,48 giây, tìm kiếm 0,62 giây, phân tích vị trí 1,04 giây.
 - [x] Tiêu đề bảo mật cho frontend: CSP, chống nhúng khung, chống đoán kiểu nội dung (`frontend/app/security.py`). Mọi kịch bản e2e tự hỏng nếu CSP chặn thứ gì.
 - [ ] Test trình duyệt cho bản đồ WeMap với style giả: Marker, đổi nền không mất lớp, vẽ vùng.
 - [x] Test không còn đọc `.env` của máy (`tests/conftest.py` ở cả hai ứng dụng).
@@ -387,8 +388,8 @@ Với trọng số mặc định, 126 xã/phường chia thành: 5 nơi nên kh�
 - [ ] Bảng nghiệm thu 11 tiêu chí: Đạt, Đạt một phần, Chưa; nêu lý do.
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
-- [ ] Rà lại toàn bộ `mapping-bao-cao.md`: nhiều dòng vẫn theo lần rà 13/12, đã cũ so với mã.
-- [ ] Đánh dấu lại `PLAN.md`: còn 129 mục mở, một số đã làm mà chưa tích.
+- [x] Rà lại toàn bộ `mapping-bao-cao.md` theo mã đang chạy (28/12/2026).
+- [x] Đánh dấu lại `PLAN.md` (28/12/2026): còn 32 mục mở, phần lớn là báo cáo, slide, video và vài phần chưa làm có ghi rõ thiếu gì.
 - [ ] Mục hạn chế và hướng phát triển viết thẳng thắn.
 
 ### 9.2 Tài liệu và trình bày
