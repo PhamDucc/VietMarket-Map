@@ -8,12 +8,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
+from app import ui
 from app.account import PRIVATE, SameOriginOnly
 from app.account import router as account_router
 from app.api_client import AccessDenied, BackendError, close_api
@@ -112,6 +113,11 @@ def create_app() -> FastAPI:
         # HTMX không thay nội dung khi mã lỗi 5xx, nên trả 200 cho yêu cầu HTMX để người dùng thấy lỗi
         status = 200 if request.headers.get("HX-Request") else 502
         return HTMLResponse(f'<p class="error" role="alert">{html.escape(str(e))}</p>', status_code=status)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> RedirectResponse:
+        """Trình duyệt và công cụ tìm kiếm tự hỏi địa chỉ này khi mở thứ không phải trang HTML, ví dụ PDF."""
+        return RedirectResponse(ui.asset("img/favicon.ico"), 308)
 
     @app.get("/health", include_in_schema=False)
     def health() -> dict[str, str]:
