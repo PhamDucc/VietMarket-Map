@@ -15,10 +15,12 @@ from io import BytesIO
 from typing import Any
 
 from fastapi import HTTPException
+from PIL import Image
 from pydantic import TypeAdapter
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table
 
@@ -40,6 +42,8 @@ from pipelines.coffee_score import with_parts
 VIETNAM = timezone(timedelta(hours=7))
 MARGIN = 42
 WIDTH = A4[0] - 2 * MARGIN
+MAP_HEIGHT = 245
+MAX_IMAGE = 4_000_000  # Vercel chặn yêu cầu trên 4,5 MB
 INK, MUTED, GREEN, LINE, RUST = map(HexColor, ("#1f2a25", "#5b6962", "#11594e", "#d5dcd7", "#b5482f"))
 BLUE = HexColor("#2f5fa8")
 
@@ -157,33 +161,51 @@ def around(points: list[Point], margin_m: float) -> repo.Box:
     return min(xs) - dx, min(ys) - dy, max(xs) + dx, max(ys) + dy
 
 
-class MapFlow(Flowable):
-    """Bản đồ véc-tơ từ dữ liệu nội bộ. Bắc ở trên."""
+def mercator(lat: float) -> float:
+    """Vĩ độ trên phép chiếu của bản đồ web, cùng đơn vị với kinh độ."""
+    return math.degrees(math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)))
 
-    def __init__(self, sketch: Sketch, height: float = 245):
-        super().__init__()
-        self.width, self.height, self.s = WIDTH, height, sketch
-        west, south, east, north = sketch.box
-        self.kx = math.cos(math.radians((south + north) / 2))
-        self.scale = 0.95 * min(WIDTH / ((east - west) * self.kx), height / (north - south))
-        self.mid = ((west + east) / 2, (south + north) / 2)
-        half = (WIDTH / 2 / self.scale / self.kx, height / 2 / self.scale)
+
+class Frame:
+    """Phép chiếu Mercator của khung bản đồ: ảnh nền WeMap và phần vẽ đè phải dùng chung thì mới khớp."""
+
+    def __init__(self, box: repo.Box):
+        west, south, east, north = box
+        bottom, top = mercator(south), mercator(north)
+        self.scale = 0.95 * min(WIDTH / (east - west), MAP_HEIGHT / (top - bottom))
+        self.lng, self.y = (west + east) / 2, (bottom + top) / 2
+        self.lat = self._lat(self.y)
+        self.span = WIDTH / self.scale  # bề ngang của khung, tính bằng độ kinh
+        half = MAP_HEIGHT / 2 / self.scale
         self.view = (
-            self.mid[0] - half[0],
-            self.mid[1] - half[1],
-            self.mid[0] + half[0],
-            self.mid[1] + half[1],
+            self.lng - self.span / 2,
+            self._lat(self.y - half),
+            self.lng + self.span / 2,
+            self._lat(self.y + half),
         )
-        self.metres = 111320 / self.scale  # mét trên một đơn vị giấy
-        wide = bool(sketch.cells) or self.metres * WIDTH > 9000
-        self.roads = repo.roads(self.view, MAJOR if wide else MINOR)
-        self.cafes = [] if wide else pois_repo.in_bbox(self.view, ["cafe"], 2000)
+        self.metres = 111320 * math.cos(math.radians(self.lat)) / self.scale  # mét trên một đơn vị giấy
+
+    @staticmethod
+    def _lat(y: float) -> float:
+        return math.degrees(2 * math.atan(math.exp(math.radians(y))) - math.pi / 2)
 
     def xy(self, p: Point) -> Point:
-        return (
-            self.width / 2 + (p[0] - self.mid[0]) * self.kx * self.scale,
-            self.height / 2 + (p[1] - self.mid[1]) * self.scale,
-        )
+        return WIDTH / 2 + (p[0] - self.lng) * self.scale, MAP_HEIGHT / 2 + (
+            mercator(p[1]) - self.y
+        ) * self.scale
+
+
+class MapFlow(Flowable):
+    """Bản đồ trong báo cáo, Bắc ở trên. Có ảnh nền WeMap thì vẽ đè lên ảnh, không thì tự vẽ đường từ OSM."""
+
+    def __init__(self, sketch: Sketch, base: ImageReader | None = None):
+        super().__init__()
+        self.width, self.height, self.s, self.base = WIDTH, MAP_HEIGHT, sketch, base
+        frame = Frame(sketch.box)
+        self.xy, self.metres = frame.xy, frame.metres
+        wide = bool(sketch.cells) or self.metres * WIDTH > 9000
+        self.roads = [] if base else repo.roads(frame.view, MAJOR if wide else MINOR)
+        self.cafes = [] if wide else pois_repo.in_bbox(frame.view, ["cafe"], 2000)
 
     def trace(self, geometry: dict[str, Any] | None, **paint: int) -> None:
         path = self.canv.beginPath()
@@ -200,11 +222,15 @@ class MapFlow(Flowable):
         cv.clipPath(frame, stroke=0)
         cv.setFillColor(HexColor("#f3f4f1"))
         cv.rect(0, 0, self.width, self.height, fill=1, stroke=0)
+        if self.base:
+            cv.drawImage(self.base, 0, 0, self.width, self.height)
         for geometry, colour, _ in self.s.cells:
             cv.setFillColor(colour)
+            cv.setFillAlpha(0.6 if self.base else 1)  # để đọc được đường phố bên dưới
             cv.setStrokeColor(white)
             cv.setLineWidth(0.5)
             self.trace(geometry, fill=1, stroke=1)
+        cv.setFillAlpha(1)
         for r in self.roads:
             big = r["highway"] in MAJOR
             cv.setStrokeColor(HexColor("#b3bab4" if big else "#d3d8d3"))
@@ -212,17 +238,19 @@ class MapFlow(Flowable):
             self.trace(r["geometry"], fill=0, stroke=1)
         if self.s.boundary:
             cv.setStrokeColor(INK)
-            cv.setLineWidth(1.1)
+            cv.setLineWidth(1.6 if self.base else 1.1)
             self.trace(self.s.boundary, fill=0, stroke=1)
-        cv.setFillColor(HexColor("#d08a5c"))
+        cv.setFillColor(HexColor("#b4532a" if self.base else "#d08a5c"))
+        cv.setStrokeColor(white)
+        cv.setLineWidth(0.4)
         for c in self.cafes:
-            cv.circle(*self.xy((c["lng"], c["lat"])), 1.7, fill=1, stroke=0)
+            cv.circle(*self.xy((c["lng"], c["lat"])), 2, fill=1, stroke=1)
         cv.setStrokeColor(RUST)
         for geometry, _, chosen in self.s.cells:
             if chosen:
                 cv.setLineWidth(2)
                 self.trace(geometry, fill=0, stroke=1)
-        cv.setLineWidth(1)
+        cv.setLineWidth(1.4 if self.base else 1)
         for centre, radius in self.s.circles:
             cv.circle(*self.xy(centre), radius / self.metres, fill=0, stroke=1)
         for label, p in self.s.pins:
@@ -253,9 +281,13 @@ class MapFlow(Flowable):
         cv.drawString(14, 17, f"{size // 1000} km" if size >= 1000 else f"{size} m")
 
 
-def picture(sketch: Sketch, legend: str) -> KeepTogether:
-    source = "Bản đồ vẽ từ dữ liệu © OpenStreetMap contributors (ODbL), không phải nền WeMap. Bắc ở trên."
-    drawn = MapFlow(sketch)
+def picture(sketch: Sketch, legend: str, base: ImageReader | None) -> KeepTogether:
+    source = (
+        "Nền bản đồ © WeMap, © OpenStreetMap contributors. Bắc ở trên."
+        if base
+        else "Bản đồ vẽ từ dữ liệu © OpenStreetMap contributors (ODbL), không phải nền WeMap. Bắc ở trên."
+    )
+    drawn = MapFlow(sketch, base)
     dots = "Chấm cam: quán cà phê. " if drawn.cafes else ""
     return KeepTogether([Spacer(1, 8), drawn, note(f"{legend} {dots}{source}".strip())])
 
@@ -365,7 +397,23 @@ def checks_block(plan: MapPlan) -> list[Flowable]:
     return [heading("Xác minh trước khi thuê"), lead, grid(rows, [2, 3, 3, 1.4])]
 
 
-def map_story(plan: MapPlan) -> list[Flowable]:
+def map_sketch(plan: MapPlan) -> Sketch | None:
+    edge = repo.boundary(plan.ward) if plan.ward else None
+    pins = [(name, p) for name, p in (("A", plan.a), ("B", plan.b)) if p]
+    if plan.a:
+        # B ở xa thì giữ khung quanh A để vẫn đọc được bản đồ
+        box = around([p for _, p in pins if distance(plan.a, p) < 5000], 900)
+    elif edge:
+        box = edge["west"], edge["south"], edge["east"], edge["north"]
+    elif pins:
+        box = around([p for _, p in pins], 900)
+    else:
+        return None
+    rings = [(plan.a, 400.0), (plan.a, 800.0)] if plan.a else []
+    return Sketch(box, edge["geometry"] if edge else None, circles=rings, pins=pins)
+
+
+def map_story(plan: MapPlan, base: ImageReader | None) -> list[Flowable]:
     choices = [
         ["Ngành", CATEGORIES[plan.category]],
         ["Nhóm khách", f"{persona(plan.group)['label']} (giả định, chưa khảo sát)"],
@@ -376,25 +424,11 @@ def map_story(plan: MapPlan) -> list[Flowable]:
         choices.append(["Ngân sách một ly", f"{num(plan.budget)} đ; {fit}"])
     story: list[Flowable] = [heading("Lựa chọn"), grid(choices, [1, 3], header=False)]
 
-    edge = repo.boundary(plan.ward) if plan.ward else None
-    pins = [(name, p) for name, p in (("A", plan.a), ("B", plan.b)) if p]
-    if plan.a:
-        # B ở xa thì giữ khung quanh A để vẫn đọc được bản đồ
-        shown = [p for _, p in pins if distance(plan.a, p) < 5000]
-        box = around(shown, 900)
-    elif edge:
-        box = edge["west"], edge["south"], edge["east"], edge["north"]
-    elif pins:
-        box = around([p for _, p in pins], 900)
-    else:
-        box = None
-    if box:
-        rings = [(plan.a, 400.0), (plan.a, 800.0)] if plan.a else []
-        legend = ["Viền đen: ranh giới địa bàn." if edge else ""]
-        if rings:
+    if sketch := map_sketch(plan):
+        legend = ["Viền đen: ranh giới địa bàn."] if sketch.boundary else []
+        if sketch.circles:
             legend.append("Vòng đỏ: 400 m và 800 m quanh A.")
-        sketch = Sketch(box, edge["geometry"] if edge else None, circles=rings, pins=pins)
-        story.append(picture(sketch, " ".join(filter(None, legend))))
+        story.append(picture(sketch, " ".join(legend), base))
     if plan.ward:
         story += ward_block(plan.ward)
     story += ranking_block(plan)
@@ -403,14 +437,18 @@ def map_story(plan: MapPlan) -> list[Flowable]:
     return story + checks_block(plan)
 
 
-def sites_story(plan: SitesPlan) -> list[Flowable]:
+def sites_sketch(plan: SitesPlan) -> Sketch:
     c = plan.comparison
     points: list[Point] = [(s.lng, s.lat) for s in c.sites]
-    sketch = Sketch(
+    return Sketch(
         around(points, c.radius * 1.25),
         circles=[(p, float(c.radius)) for p in points],
         pins=[(str(i), p) for i, p in enumerate(points, 1)],
     )
+
+
+def sites_story(plan: SitesPlan, base: ImageReader | None) -> list[Flowable]:
+    c = plan.comparison
     rows = [["", "Địa điểm", "Tọa độ", "Dân số ước tính", "Cùng ngành", "Trên 10.000 dân"]]
     for i, s in enumerate(compare(c), 1):
         people = s["population_estimate"]
@@ -425,21 +463,21 @@ def sites_story(plan: SitesPlan) -> list[Flowable]:
             ]
         )
     return [
-        heading(f"So sánh {len(points)} mặt bằng, bán kính {num(c.radius)} m"),
+        heading(f"So sánh {len(c.sites)} mặt bằng, bán kính {num(c.radius)} m"),
         text(f"Ngành: {CATEGORIES[c.category]}. Nguồn cạnh tranh: {SUPPLY[c.supply]}.", spaceAfter=4),
         grid(rows, [0.4, 2.6, 2, 1.5, 1.2, 1.4]),
         note(
             "Dân số trong bán kính chia đều theo diện tích phường. Số điểm cùng ngành là dấu hiệu cạnh tranh, "
             "không phải doanh số. Các vòng có thể chồng lấn, không cộng."
         ),
-        picture(sketch, f"Số trên bản đồ là thứ tự trong bảng. Vòng đỏ: {num(c.radius)} m."),
+        picture(
+            sites_sketch(plan), f"Số trên bản đồ là thứ tự trong bảng. Vòng đỏ: {num(c.radius)} m.", base
+        ),
     ]
 
 
-def grid_story(plan: GridPlan) -> list[Flowable]:
-    cells = with_parts(grid_snapshot()["cells"])
-    order = [c["id"] for c in sorted((c for c in cells if c["score"] is not None), key=lambda c: -c["score"])]
-    chosen = next((c for c in cells if c["id"] == plan.cell), None)
+def grid_sketch(plan: GridPlan) -> Sketch:
+    cells = grid_snapshot()["cells"]
 
     def colour(c: dict[str, Any]) -> Any:
         if c["score"] is None:
@@ -448,7 +486,15 @@ def grid_story(plan: GridPlan) -> list[Flowable]:
         return HexColor((int(224 - 190 * k) << 16) + (int(240 - 130 * k) << 8) + int(232 - 150 * k))
 
     corners = [p for c in cells for line in _lines(c["geometry"]) for p in line]
-    sketch = Sketch(around(corners, 60), cells=[(c["geometry"], colour(c), c is chosen) for c in cells])
+    return Sketch(
+        around(corners, 60), cells=[(c["geometry"], colour(c), c["id"] == plan.cell) for c in cells]
+    )
+
+
+def grid_story(plan: GridPlan, base: ImageReader | None) -> list[Flowable]:
+    cells = with_parts(grid_snapshot()["cells"])
+    order = [c["id"] for c in sorted((c for c in cells if c["score"] is not None), key=lambda c: -c["score"])]
+    chosen = next((c for c in cells if c["id"] == plan.cell), None)
     school = "không giới hạn" if not plan.school else f"trong {plan.school} m"
     most = "không giới hạn" if plan.max_other is None else str(plan.max_other)
     story: list[Flowable] = [heading(f"Ô {plan.cell}, phường Cầu Giấy")]
@@ -481,7 +527,11 @@ def grid_story(plan: GridPlan) -> list[Flowable]:
     return [
         *story,
         note(f"Điều kiện lọc đã lưu: tối đa {most} quán trong ô, trường học {school}."),
-        picture(sketch, "Ô đậm hơn là điểm cao hơn, ô xám chưa đủ dữ liệu, viền đỏ là ô đã chọn."),
+        picture(
+            grid_sketch(plan),
+            "Ô đậm hơn là điểm cao hơn, ô xám chưa đủ dữ liệu, viền đỏ là ô đã chọn.",
+            base,
+        ),
         heading("Mức tin cậy của điểm ô"),
         text(
             f"Thử với cửa hàng chuỗi đã tách riêng: {h['top']} ô điểm cao nhất chiếm {num(h['area_pct'], 1)}% diện tích "
@@ -497,8 +547,49 @@ def _footer(cv: Canvas, doc: Any) -> None:
     cv.drawRightString(A4[0] - MARGIN, 24, str(doc.page))
 
 
-def pdf(project: Row) -> bytes:
+def _plan(project: Row) -> MapPlan | SitesPlan | GridPlan:
     plan: MapPlan | SitesPlan | GridPlan = TypeAdapter(Content).validate_python(project["content"])
+    return plan
+
+
+def frame(project: Row) -> dict[str, float] | None:
+    """Khung để trình duyệt chụp nền WeMap. None khi dự án không có gì để vẽ hoặc thiếu dữ liệu."""
+    plan = _plan(project)
+    try:
+        if isinstance(plan, MapPlan):
+            sketch = map_sketch(plan)
+        else:
+            sketch = sites_sketch(plan) if isinstance(plan, SitesPlan) else grid_sketch(plan)
+    except HTTPException:
+        return None
+    if not sketch:
+        return None
+    f = Frame(sketch.box)
+    return {"lng": f.lng, "lat": f.lat, "span": f.span, "ratio": WIDTH / MAP_HEIGHT}
+
+
+def read_image(data: bytes) -> ImageReader:
+    """Ảnh do trình duyệt gửi: chỉ nhận JPEG đọc được trọn vẹn và đúng tỷ lệ khung."""
+    bad = HTTPException(422, "Ảnh nền bản đồ không hợp lệ.")
+    if not data or len(data) > MAX_IMAGE:
+        raise bad
+    try:
+        image = Image.open(BytesIO(data), formats=["JPEG"])
+        width, height = image.size
+        if not 300 <= width <= 4000 or abs(width / height - WIDTH / MAP_HEIGHT) > 0.03:
+            raise bad
+        # Lưu lại từ điểm ảnh: bỏ siêu dữ liệu và mọi thứ kèm sau ảnh
+        clean = BytesIO()
+        image.convert("RGB").save(clean, "JPEG", quality=85)
+    except (OSError, ValueError, SyntaxError) as e:
+        raise bad from e
+    clean.seek(0)
+    return ImageReader(clean)
+
+
+def pdf(project: Row, image: bytes | None = None) -> bytes:
+    plan = _plan(project)
+    base = read_image(image) if image is not None else None
     made = datetime.now(VIETNAM).strftime("%H:%M ngày %d/%m/%Y")
     saved = project["updated_at"].astimezone(VIETNAM).strftime("%H:%M ngày %d/%m/%Y")
     story: list[Flowable] = [
@@ -507,11 +598,11 @@ def pdf(project: Row) -> bytes:
     ]
     try:
         if isinstance(plan, MapPlan):
-            story += map_story(plan)
+            story += map_story(plan, base)
         elif isinstance(plan, SitesPlan):
-            story += sites_story(plan)
+            story += sites_story(plan, base)
         else:
-            story += grid_story(plan)
+            story += grid_story(plan, base)
     except HTTPException as e:  # thiếu gói dữ liệu hoặc điểm nằm ngoài vùng: nói rõ thay vì hỏng cả tệp
         story += [heading("Chưa tính được số liệu"), text(str(e.detail))]
     story += [

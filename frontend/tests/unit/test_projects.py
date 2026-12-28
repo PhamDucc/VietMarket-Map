@@ -5,6 +5,7 @@ import json
 import httpx
 import pytest
 
+from app.config import get_settings
 from tests.unit.test_account import backend as account_backend
 from tests.unit.test_account import denied, sign_in
 from tests.unit.test_routes import _client
@@ -46,7 +47,8 @@ def backend(request: httpx.Request) -> httpx.Response:
         return account_backend(request)
     if "authorization" not in request.headers:
         return denied(401, "login_required", "projects")
-    body = json.loads(request.content) if request.content else {}
+    is_json = request.headers.get("content-type") == "application/json"
+    body = json.loads(request.content) if is_json else {}
     if path == "/projects" and request.method == "GET":
         return httpx.Response(200, json={"limit": 1, "items": [PROJECT, SITES]})
     if path == "/projects":
@@ -58,6 +60,14 @@ def backend(request: httpx.Request) -> httpx.Response:
     found = {PID: PROJECT, SITES_ID: SITES}.get(path.split("/")[2])
     if not found:
         return httpx.Response(404, json={"detail": "Không tìm thấy dự án này."})
+    if path.endswith("/report/frame"):
+        frame = {"lng": 105.79, "lat": 21.03, "span": 0.04, "ratio": 2.08}
+        if found is SITES:
+            return denied(403, "upgrade_required", "export")
+        return httpx.Response(200, json={"name": PROJECT["name"], "updated_at": STAMP, "frame": frame})
+    if path.endswith("/report.pdf") and request.method == "POST":
+        ok = request.content == b"anh" and request.url.params["saved"] == STAMP
+        return httpx.Response(200 if ok else 422, content=b"%PDF-wemap")
     if path.endswith("/report.pdf"):
         if found is SITES:  # giả làm tài khoản không có quyền xuất
             return denied(403, "upgrade_required", "export")
@@ -143,7 +153,41 @@ def test_download_report(client):
     for bad in (FULL, "sai"):
         page = client.get(f"/projects/{bad}/report.pdf", headers={"accept": "text/html"})
         assert page.status_code == 404 and "<html" in page.text
-    assert f'href="{link}"' in client.get("/projects").text and f'href="{link}"' in save(client)
+    button = f'href="/projects/{PID}/report"'
+    assert button in client.get("/projects").text and button in save(client)
+
+
+def test_prepare_report_with_wemap(client, monkeypatch):
+    page, direct = f"/projects/{PID}/report", f"/projects/{PID}/report.pdf"
+    # Chưa có khóa WeMap: tải thẳng bản vẽ từ OSM
+    assert client.get(page, follow_redirects=False).headers["location"] == direct
+    monkeypatch.setattr(get_settings(), "wemap_access_token", "khoa-thu")
+    monkeypatch.setattr(get_settings(), "offline_sdk", False)
+    assert client.get(page, follow_redirects=False).headers["location"] == direct  # chưa đăng nhập
+    sign_in(client)
+    r = client.get(page)
+    assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
+    assert "<b>Quán</b>" not in r.text and '"span": 0.04' in r.text and "khoa-thu" in r.text
+    no_plan = client.get(f"/projects/{SITES_ID}/report", follow_redirects=False)
+    assert (
+        no_plan.headers["location"] == f"/projects/{SITES_ID}/report.pdf" and "khoa-thu" not in no_plan.text
+    )
+    assert client.get(f"/projects/{FULL}/report").status_code == 404
+    assert client.get("/projects/sai/report").status_code == 404
+
+
+def test_send_wemap_image(client):
+    def send(image, pid=PID, **headers):
+        head = {"content-type": "image/jpeg", **headers}
+        return client.post(
+            f"/projects/{pid}/report.pdf", params={"saved": STAMP}, content=image, headers=head
+        )
+
+    assert send(b"anh").status_code == 403
+    sign_in(client)
+    assert send(b"anh").content == b"%PDF-wemap"
+    assert send(b"khac").status_code == 422 and send(b"anh", "sai").status_code == 404
+    assert send(b"anh", **{"sec-fetch-site": "cross-site"}).status_code == 403
 
 
 def test_json_for_studio(client):

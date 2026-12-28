@@ -1,6 +1,7 @@
 """Bulk-load clipped OpenStreetMap extracts with a single transaction."""
 
 import argparse
+import datetime
 import gzip
 import json
 import math
@@ -24,7 +25,7 @@ def rows(path: Path, fields: int):
             yield row
 
 
-def save_roads(cur: psycopg.Cursor, path: Path, city: Any) -> int:
+def save_roads(cur: psycopg.Cursor, path: Path, city: Any, observed: datetime.date) -> int:
     cur.execute("""CREATE TEMP TABLE new_roads (
         osm_id bigint PRIMARY KEY, name text, highway text NOT NULL, access text, foot text, oneway text,
         service text, geom geometry(MultiLineString,4326) NOT NULL) ON COMMIT DROP""")
@@ -51,18 +52,24 @@ def save_roads(cur: psycopg.Cursor, path: Path, city: Any) -> int:
     cur.execute("""INSERT INTO sources(source_id,name,url,license,geo_level,updated_at)
         VALUES ('osm_roads','OpenStreetMap contributors','https://www.openstreetmap.org/copyright','ODbL','Đoạn đường',CURRENT_DATE)
         ON CONFLICT(source_id) DO UPDATE SET updated_at=CURRENT_DATE""")
-    cur.execute("""INSERT INTO road_segments(osm_id,name,highway,access,foot,oneway,service,geom,source_id)
-        SELECT osm_id,name,highway,access,foot,oneway,service,geom,'osm_roads' FROM new_roads
+    cur.execute(
+        """INSERT INTO road_segments(osm_id,name,highway,access,foot,oneway,service,geom,source_id,observed_at)
+        SELECT osm_id,name,highway,access,foot,oneway,service,geom,'osm_roads',%s FROM new_roads
         ON CONFLICT(osm_id) DO UPDATE SET
         name=excluded.name,highway=excluded.highway,access=excluded.access,foot=excluded.foot,
-        oneway=excluded.oneway,service=excluded.service,geom=excluded.geom,observed_at=CURRENT_DATE
-        WHERE road_segments.source_id='osm_roads'""")
+        oneway=excluded.oneway,service=excluded.service,geom=excluded.geom,observed_at=excluded.observed_at
+        WHERE road_segments.source_id='osm_roads'""",
+        (observed,),
+    )
     return n
 
 
 def load(raw: Path):
     city = city_shape(raw / "vn_34.geojson")
-    expected = json.loads((raw / "hanoi_osm.json").read_text("utf8"))["counts"]
+    manifest = json.loads((raw / "hanoi_osm.json").read_text("utf8"))
+    expected = manifest["counts"]
+    # Ngày của bản chụp OSM (UTC), không phải ngày chạy lệnh nạp.
+    observed = datetime.datetime.fromisoformat(manifest["snapshot"]).date()
     points = {}
     for key, name, category, x, y in rows(raw / "hanoi_pois.jsonl.gz", 5):
         if (
@@ -80,11 +87,11 @@ def load(raw: Path):
         boundary = cur.fetchone()
         if not boundary or not shapely.equals(city, shapely.from_wkb(bytes(boundary[0]))):
             raise ValueError("Import matching Hanoi boundaries first")
-        count = save_roads(cur, raw / "hanoi_roads.jsonl.gz", city)
+        count = save_roads(cur, raw / "hanoi_roads.jsonl.gz", city, observed)
         if count != expected["roads"] or not count:
             raise ValueError("Unexpected road count")
         common.ensure_sources(conn, ["osm_pois"])
-        load_pois(conn, points)
+        load_pois(conn, points, observed)
         common.refresh(conn)
     print("Roads read:", count, "POIs read:", len(points))
 

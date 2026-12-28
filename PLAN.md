@@ -161,7 +161,7 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 - [x] Ba trạng thái dữ liệu tách rõ: quan sát / ước tính (mô hình) / khảo sát; chỉ tiêu khảo sát ghi cỡ mẫu và cách chọn mẫu. *Dân số mang nhãn tham chiếu. Không có chỉ tiêu khảo sát vì nhóm dùng nguồn thứ cấp.*
 - [x] Ghi "chưa có dữ liệu", "ước tính", "cấp tỉnh" ngay tại chỉ số. *Hồ sơ phường không dùng chỉ tiêu cấp tỉnh nên không có nhãn này; danh sách nguồn ghi cấp của từng nguồn.*
 - [x] Không tô chỉ tiêu cấp tỉnh khác nhau cho từng phường; không đặt số tuyệt đối và tỷ lệ trên cùng thang màu.
-- [ ] `docs/data-sources.md`: đánh giá 7 nguồn mức 1/2 theo 7 tiêu chí (cấp địa lý, kỳ, phương pháp, giấy phép, tự động hóa, độ phủ, mức phù hợp). *Bảng nguồn đang dùng có cấp, kỳ, giấy phép, số bản ghi, hạn chế; còn thiếu phương pháp, mức tự động hóa và mức phù hợp.*
+- [x] `docs/data-sources.md`: đánh giá 7 nguồn mức 1/2 theo 7 tiêu chí (cấp địa lý, kỳ, phương pháp, giấy phép, tự động hóa, độ phủ, mức phù hợp). *Đủ 7 tiêu chí cho nguồn chính và danh bạ công ty (28/12/2026).*
 
 ### Tìm kiếm (tuần 1 mục 4.2) ⭐
 - [x] Tìm theo tên hành chính mới, **mã địa bàn**, gõ có hoặc không dấu (`unaccent`).
@@ -222,14 +222,14 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Dân số phường: *đổi so với kế hoạch cũ*, dùng số tham chiếu trong đề án sắp xếp 2025, nhãn "Tham chiếu". Luồng WorldPop còn trong mã nhưng dữ liệu đang chạy không dùng.
 - [x] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A). *14.729 điểm và 208.148 đoạn đường toàn Hà Nội.*
 - [x] Đối chiếu trực tuyến thay cho thực địa ([docs/doi-chieu-truc-tuyen.md](docs/doi-chieu-truc-tuyen.md)); báo cáo không ghi "đã xác minh thực địa".
-- [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`. *Đã có số bản ghi; `data-sources.md` còn thiếu hai gói thị trường, Q&Me, Foody.*
+- [x] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`. *Đã có hai gói thị trường, danh bạ công ty, Q&Me (28/12/2026).*
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
 - [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
 - [x] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển". *Có vòng và số đếm; giao diện ghi "Khoảng cách thẳng".*
 
 ### 3.8 Nhu cầu khách hàng từ nguồn thứ cấp (Tú) ⭐
-- [x] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu. *iPOS và Nestlé (2024, nửa đầu 2026), hai nghiên cứu Q&Me, đánh giá trên Foody.*
+- [x] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu. *iPOS và Nestlé (2024, nửa đầu 2026), hai nghiên cứu Q&Me.*
 - [x] Bảng nhu cầu – mong muốn theo nhóm khách (sinh viên, nhân viên văn phòng); mỗi dòng có nguồn hoặc ghi "giả thuyết của nhóm". *Ba nhóm khách, ghi là giả định.*
 - [x] Ghi rõ phạm vi và giới hạn của từng nguồn. Kết quả lưu trong `docs/customer-study.md`.
 
@@ -335,9 +335,9 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 5.4 Xuất báo cáo PDF (Ánh, Đức) ⭐
 - [x] Báo cáo Studio (PDF, Excel) và báo cáo lưới Cầu Giấy (PDF, có vẽ lưới) dựng bằng **ReportLab**, thay cho WeasyPrint để không phải cài thư viện hệ thống.
-- [ ] Ảnh nền WeMap trong PDF: chưa có (kế hoạch cũ: `preserveDrawingBuffer`, chụp canvas).
+- [x] Ảnh nền WeMap trong PDF của dự án đã lưu: trang `/projects/<id>/report` chụp bằng WeMap SDK (`preserveDrawingBuffer`) rồi gửi về ghép. WeMap lỗi hoặc không có khóa thì vẽ từ dữ liệu OSM.
 - [x] Xuất PDF thẳng từ dự án đã lưu, cả ba loại (bản đồ, so sánh mặt bằng, ô lưới): nút **Tải PDF** ở `/projects` và sau khi lưu trên bản đồ; cần gói Pro. Số liệu tính lại lúc tải.
-- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF của dự án đã có bản đồ vẽ từ dữ liệu OSM, tọa độ, điểm và đóng góp, tin cậy, nguồn, ngày xuất, câu lưu ý; thiếu ảnh nền WeMap và địa chỉ của điểm A.*
+- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF của dự án đã có nền WeMap, tọa độ, điểm và đóng góp, tin cậy, nguồn, ngày xuất, câu lưu ý; thiếu địa chỉ của điểm A.*
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
 - [x] Đã trả thử, hủy đơn và nhận IPN trên trang thật (27/12/2026). URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`.
@@ -350,7 +350,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 
 ### 5.7 Sửa lỗi và rà nguồn (cả nhóm)
 - [ ] Sửa lỗi từ kiểm thử tuần 4.
-- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`.
+- [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`. *Tài liệu đã rà; còn chờ quyết định về beFood và danh bạ công ty.*
 
 ### 5.8 Nghiệm thu cuối (Đăng) ⭐
 11 tiêu chí ở mục 4 tuần 5, ghi Đạt/Chưa, nêu lý do tiêu chí đạt một phần (chưa xác minh thực địa, chưa có bảng đối chiếu cũ–mới).
@@ -389,7 +389,7 @@ Giai đoạn 0 (cấu trúc, Jinja2 + map.js, migration, CI)
 Tất cả ─> 5.6 Triển khai ─> 5.8 Nghiệm thu ─> 5.9 Video, slide, báo cáo
 ```
 
-Làm song song ngay, không cần code: xin key WeMap (3.2), tổng hợp nhu cầu khách hàng từ nguồn thứ cấp (3.8), thực địa xác minh quán (3.6), thu thập cửa hàng chuỗi (4.8), mô hình kinh doanh (5.1), bổ sung tài liệu tham khảo tuần 1.
+Làm song song ngay, không cần code: xin key WeMap (3.2), tổng hợp nhu cầu khách hàng từ nguồn thứ cấp (3.8), đối chiếu quán trực tuyến (3.6), thu thập cửa hàng chuỗi (4.8), mô hình kinh doanh (5.1), bổ sung tài liệu tham khảo tuần 1.
 
 ## Quy ước làm việc (theo mục 4 tuần 3)
 

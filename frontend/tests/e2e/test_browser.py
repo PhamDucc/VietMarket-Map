@@ -775,6 +775,54 @@ window.wemapgl = {
 """
 
 
+REPORT_SDK = """
+window.wemapgl = { Map: class {
+  constructor(o) { this.o = o; this.on_ = {}; window.shotOptions = o; }
+  on(name, fn) { this.on_[name] = fn; if (window.refuse) setTimeout(() => fn({ error: { status: 403, message: "?key=bi-mat" } }), 50); }
+  loaded() { return !window.refuse; } areTilesLoaded() { return true; }
+  queryRenderedFeatures() { return [1]; }
+  getCanvas() { const c = document.createElement("canvas");
+    c.width = this.o.container.offsetWidth * devicePixelRatio; c.height = this.o.container.offsetHeight * devicePixelRatio;
+    c.getContext("2d").fillRect(0, 0, c.width, c.height); return c; }
+}};
+"""
+
+
+@pytest.mark.parametrize("refused", [False, True])
+def test_report_is_drawn_on_wemap(page: Page, live_server: str, refused: bool) -> None:
+    """SDK giả: ảnh gửi đúng khung và nhận về PDF có ảnh; WeMap từ chối thì vẫn tải được bản vẽ từ OSM."""
+    from app.config import get_settings
+    from app.main import app
+
+    sign_in(page, live_server, "pro@example.test")
+    page.goto(live_server + "/projects")
+    content = {
+        "kind": "map", "ward": "TEST-A", "a": [105.785, 21.035],
+        "weights": {"size": 30, "access": 25, "demand": 25, "competition": 20},
+    }  # fmt: skip
+    saved = page.evaluate(
+        """async (body) => (await (await fetch("/api/v1/projects", { method: "POST",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json())""",
+        {"name": "Báo cáo thử", "content": content},
+    )
+    page.add_init_script(REPORT_SDK + f"window.refuse = {str(refused).lower()};")
+    settings = get_settings().model_copy(update={"wemap_access_token": "x", "offline_sdk": False})
+    app.dependency_overrides[get_settings] = lambda: settings
+    try:
+        with page.expect_download() as got:
+            page.goto(f"{live_server}/projects/{saved['id']}/report")
+        data = Path(got.value.path()).read_bytes()
+        assert got.value.suggested_filename == "Báo cáo thử.pdf"
+        assert data.startswith(b"%PDF") and (b"/DCTDecode" in data) is not refused
+        status = page.locator("#report-status")
+        expect(status).to_contain_text("Không lấy được nền WeMap" if refused else "Đã tạo báo cáo")
+        assert "bi-mat" not in page.content()
+        page.set_viewport_size({"width": 390, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    finally:
+        app.dependency_overrides.pop(get_settings)
+
+
 def test_studio_sites_are_picked_on_the_map(page: Page, live_server: str) -> None:
     """SDK giả: kiểm tra ô nhập và bản đồ luôn khớp nhau. Nền WeMap thật phải thử tay."""
     page.add_init_script(FAKE_SDK)

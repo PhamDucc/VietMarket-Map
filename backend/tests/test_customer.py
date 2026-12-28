@@ -1,7 +1,6 @@
 from pipelines.customer_balance import compare_supply, verdict
 from pipelines.customer_evidence import evidence
 from pipelines.customer_personas import profiles
-from pipelines.customer_reviews import reviews
 from pipelines.customer_validation import validate
 
 
@@ -27,9 +26,6 @@ def test_limits():
     assert result["metrics"]["count"]["side"] is None
     assert next(p for p in profiles(row) if p["key"] == "office")["proposal"] is None
     assert all(x["url"].startswith("https://") for x in evidence())
-    r = reviews()
-    assert len(r["venues"]) == 6 and r["comments"] == 706
-    assert r["aspects"][0]["score"] == 7.72
 
 
 def test_verdict_follows_supply():

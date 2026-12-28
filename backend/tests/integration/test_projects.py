@@ -1,9 +1,11 @@
 """Dự án đã lưu: quyền sở hữu, giới hạn theo gói và kiểm tra nội dung."""
 
 import threading
+from io import BytesIO
 
 import psycopg
 import pytest
+from PIL import Image
 
 from app.core.config import get_settings
 from app.repositories import accounts as repo
@@ -93,6 +95,44 @@ def test_report_needs_the_owner_and_pro(client):
     assert client.get(f"{URL}/{pid}/report.pdf").status_code == 401
     stranger, _ = account(client, "pro")
     assert client.get(f"{URL}/{pid}/report.pdf", headers=stranger).status_code == 404
+
+
+def jpeg(width=1532, height=734, kind="JPEG"):
+    out = BytesIO()
+    Image.new("RGB", (width, height), "#cde").save(out, kind)
+    return out.getvalue()
+
+
+def test_report_on_a_wemap_image(client):
+    head, _ = account(client, "pro")
+    pid = save(client, head, {**MAP, "ward": "TEST-A", "a": [105.785, 21.035], "b": None}).json()["id"]
+    got = client.get(f"{URL}/{pid}/report/frame", headers=head).json()
+    frame = got["frame"]
+    assert (frame["lng"], frame["lat"]) == pytest.approx((105.785, 21.035), abs=1e-4)
+    assert frame["ratio"] == pytest.approx(1532 / 734, abs=0.01) and 0.02 < frame["span"] < 0.06
+
+    def send(image, saved=got["updated_at"], who=head):
+        headers = {**who, "Content-Type": "image/jpeg"}
+        return client.post(f"{URL}/{pid}/report.pdf", params={"saved": saved}, content=image, headers=headers)
+
+    r = send(jpeg())
+    assert r.status_code == 200 and r.content.startswith(b"%PDF") and b"/DCTDecode" in r.content
+    assert b"/DCTDecode" not in client.get(f"{URL}/{pid}/report.pdf", headers=head).content
+    # Không phải JPEG, sai tỷ lệ, quá nhỏ, bị cắt cụt, rỗng
+    for bad in (b"<script>", jpeg(kind="PNG"), jpeg(800, 800), jpeg(100, 48), jpeg()[:900], b""):
+        assert send(bad).status_code == 422
+    assert send(jpeg(), saved="2020-01-01T00:00:00Z").status_code == 409
+    free, _ = account(client)
+    assert send(jpeg(), who=free).status_code == 403
+    stranger, _ = account(client, "pro")
+    assert send(jpeg(), who=stranger).status_code == 404
+    assert client.get(f"{URL}/{pid}/report/frame", headers=stranger).status_code == 404
+
+
+def test_nothing_to_draw_means_no_frame(client):
+    head, _ = account(client, "pro")
+    pid = save(client, head, {"kind": "map", "weights": WEIGHTS}).json()["id"]
+    assert client.get(f"{URL}/{pid}/report/frame", headers=head).json()["frame"] is None
 
 
 @pytest.mark.parametrize("content", [MAP, SITES, GRID])

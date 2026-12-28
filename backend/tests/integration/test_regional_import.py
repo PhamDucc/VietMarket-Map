@@ -1,5 +1,7 @@
 """Rollback every change after testing incremental imports on the dedicated test DB."""
 
+import datetime
+
 import psycopg
 import pytest
 from shapely.geometry import MultiPolygon, box
@@ -32,6 +34,12 @@ def test_incremental_batches_keep_area_population_and_review(db_url):
             True,
         )
         assert conn.execute("SELECT value FROM indicator_values WHERE geo_code='A'").fetchone()[0] == 42
+        taken = datetime.date(2026, 12, 18)
+        osm.load_pois(conn, {"node/B": ("B", "cafe", 106, 20)}, taken)
+        dates = dict(
+            conn.execute("SELECT osm_id,observed_at FROM pois WHERE source_id='osm_pois'").fetchall()
+        )
+        assert dates["node/B"] == taken and dates["node/A"] != taken
         with pytest.raises(ValueError), conn.transaction():
             osm.load_pois(conn, {"node/C": ("C", "cafe", 105, 20)})
             osm.load_boundaries(conn, [])

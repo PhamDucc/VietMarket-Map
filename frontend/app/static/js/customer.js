@@ -129,19 +129,7 @@ window.customerResearch = (() => {
         (missing.length?" Chưa ghi nhận ở "+missing.join(", ")+". Thiếu điểm không đồng nghĩa với thiếu đối thủ.":"");
     }
     orders(data.transactions);
-    const {reviews:r,validation:v}=data;
-    const panel=id("reviews");
-    panel.replaceChildren(node("h4","Khách chấm điểm gì?"),
-      node("p",r.venues.length+" quán tại Hà Nội · "+r.comments+" bình luận hiển thị trên Foody · thang 10"));
-    r.aspects.forEach(a=>panel.append(bar(a.name,a.score,10)));
-    const more=node("details");
-    more.append(node("summary","Xem điểm từng quán và nguồn"));
-    for (const s of r.venues) {
-      const line=node("p");
-      line.append(source(s.name,s.url),node("br"),node("span",r.aspects.map((a,i)=>a.name+" "+format(s.scores[i])).join(" · ")));
-      more.append(line);
-    }
-    panel.append(node("p",r.limit,"cr-note"),more);
+    const {validation:v}=data;
     const test=id("test");
     test.replaceChildren(node("h4","Kiểm tra trên nhiều địa bàn"));
     if(v?.sample){

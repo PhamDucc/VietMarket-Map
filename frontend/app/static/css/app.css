@@ -596,3 +596,9 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .local-toolbar button { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* ---------- trang chuẩn bị báo cáo PDF ---------- */
+#report-map { max-width: 766px; margin: var(--s4) 0; }
+.report-frame { overflow: hidden; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); }
+#report-canvas { transform-origin: 0 0; }
+#report-map figcaption { margin-top: var(--s2); }

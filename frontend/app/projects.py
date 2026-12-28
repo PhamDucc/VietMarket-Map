@@ -5,7 +5,8 @@ import re
 from typing import Annotated, Any
 from urllib.parse import quote
 
-from fastapi import APIRouter, Form, HTTPException, Request
+import httpx
+from fastapi import APIRouter, Body, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.account import PRIVATE, Api, page
@@ -76,8 +77,28 @@ def report(api: Api, project_id: str) -> Response:
             404 if missing else 502,
             "Không tìm thấy dự án này." if missing else "Chưa tạo được báo cáo. Thử lại sau.",
         )
+    return _pdf(r)
+
+
+def _pdf(r: httpx.Response) -> Response:
     headers = {**PRIVATE, "Content-Disposition": r.headers.get("content-disposition", "attachment")}
     return Response(r.content, media_type="application/pdf", headers=headers)
+
+
+@router.post("/projects/{project_id}/report.pdf")
+def report_with_map(
+    api: Api, project_id: str, saved: str, image: Annotated[bytes, Body(media_type="image/jpeg")]
+) -> Response:
+    """Trang chuẩn bị báo cáo gửi ảnh nền WeMap tới đây. Không nhận được thì trang đó tải bản vẽ từ OSM."""
+    if not PROJECT_ID.fullmatch(project_id):
+        raise HTTPException(404, "Không tìm thấy dự án này.")
+    try:
+        r = api.report_with_map(project_id, saved, image)
+    except AccessDenied as e:
+        raise HTTPException(403, e.detail["message"]) from e
+    if r.status_code != 200:
+        raise HTTPException(r.status_code, "Không ghép được ảnh nền vào báo cáo.")
+    return _pdf(r)
 
 
 @router.post("/projects/{project_id}/rename", response_class=HTMLResponse)
