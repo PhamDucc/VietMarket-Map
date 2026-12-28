@@ -31,6 +31,7 @@ templates.env.globals.update(
     local_htmx=(Path(__file__).parent / "static/vendor/htmx.org@2.0.4/htmx.min.js").is_file(),
     can=can,
     asset=ui.asset,
+    origin=ui.origin,
     status_label=ui.status_label,
     confidence_tone=ui.confidence_tone,
     CATS=ui.CATS,

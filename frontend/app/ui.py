@@ -3,6 +3,8 @@
 from pathlib import Path
 from typing import Any
 
+from starlette.requests import Request
+
 STATIC_DIR = Path(__file__).parent / "static"
 
 INDICATORS: list[dict[str, str]] = [
@@ -92,6 +94,12 @@ def wemap_sdk(offline: bool) -> dict[str, dict[str, str]]:
 def asset(path: str) -> str:
     """Đường dẫn tệp tĩnh kèm thời điểm sửa, để trình duyệt không dùng lại CSS và JS cũ."""
     return f"/static/{path}?v={(STATIC_DIR / path).stat().st_mtime_ns // 1_000_000_000}"
+
+
+def origin(request: Request) -> str:
+    """Địa chỉ gốc của trang. Ảnh chia sẻ cần đường dẫn đầy đủ; sau proxy thì giao thức nằm trong header."""
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip()
+    return f"{'https' if 'https' in (proto, request.url.scheme) else 'http'}://{request.url.netloc}"
 
 
 PERIOD = ("poi_from", "poi_to")

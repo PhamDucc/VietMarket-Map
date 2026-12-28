@@ -45,6 +45,7 @@
    by("map").hidden=!picked;
    if(picked)by("map").href=mapLink("",{cell:picked.id}).href;
    by("score").textContent=picked?"Điểm "+fmt(picked.score)+" · "+picked.confidence:"";
+   by("parts").textContent=picked?.parts?.length?"Gồm: "+picked.parts.map(p=>p.label+" "+fmt(p.points)+"/"+p.max).join(", ")+" điểm.":"";
    by("detail").textContent=picked?picked.near+" điểm hút khách trong 400 m · "+picked.other+" quán ngoài mẫu chuỗi · Trường gần nhất "+(picked.school==null?"chưa rõ":picked.school+" m"):"";
    by("near").replaceChildren(...(picked?.nearest||[]).map(a=>{const li=document.createElement("li");li.textContent=a.name+" · "+a.distance+" m";return li;}));
  }

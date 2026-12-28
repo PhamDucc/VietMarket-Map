@@ -90,6 +90,7 @@ Mở trực tiếp `/studio#demand` (hoặc bấm tab **Nhu cầu và giá** ở
 
 - **Báo cáo thị trường Studio:** ở mục **Báo cáo** trên cột trái Studio, bấm **Tải PDF** hoặc **Tải Excel** (`vietmarket-hanoi.pdf` / `vietmarket-hanoi.xlsx`). Hệ thống xuất theo các địa bàn đang chọn ở Tổng quan (hoặc toàn thành phố nếu chưa chọn), đính kèm kết quả so sánh mặt bằng hiện tại, bảng độ nhạy và phương pháp.
 - **Báo cáo PDF kèm bản đồ lưới Cầu Giấy:** ngay trong khối **Chọn vị trí · Phường Cầu Giấy**, bấm **PDF kèm bản đồ** (`/api/v1/coffee/report.pdf?cell=...`) để tải bản PDF hiển thị toàn lưới 250 m và khoanh ô đang chọn.
+- **Báo cáo của một dự án đã lưu:** vào **Dự án** (`/projects`), bấm **Tải PDF** ở dự án cần xuất; trên bản đồ, nút **Tải PDF bản đã lưu** hiện sau khi lưu. Báo cáo dùng lựa chọn đã lưu và tính lại số liệu lúc tải.
 
 ---
 

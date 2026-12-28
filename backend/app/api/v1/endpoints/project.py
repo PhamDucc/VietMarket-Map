@@ -1,11 +1,13 @@
+import re
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Response
 
 from app.schemas.project import ProjectIn, ProjectList, ProjectOut, ProjectPatch
-from app.services import projects
-from app.services.plans import Token
+from app.services import project_report, projects
+from app.services.plans import Token, require
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -23,6 +25,21 @@ def create(body: ProjectIn, token: Token) -> dict[str, Any]:
 @router.get("/{project_id}", response_model=ProjectOut)
 def detail(project_id: UUID, token: Token) -> dict[str, Any]:
     return projects.get(token, project_id)
+
+
+@router.get("/{project_id}/report.pdf", dependencies=[Depends(require("export"))])
+def report(project_id: UUID, token: Token) -> Response:
+    """Báo cáo của dự án, tính lại trên dữ liệu hiện tại."""
+    project = projects.get(token, project_id)
+    name = quote(re.sub(r'[\\/:*?"<>|]', "-", project["name"]), safe="")
+    return Response(
+        project_report.pdf(project),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"vietmarket-du-an.pdf\"; filename*=UTF-8''{name}.pdf",
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @router.patch("/{project_id}", response_model=ProjectOut)

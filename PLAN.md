@@ -1,10 +1,10 @@
 # Kế hoạch thực hiện VietMarket Map (tuần 1–5)
 
-Kế hoạch này lấy từ file `docs/reports/Nội dung báo cáo tuần 1–5 VietMarket Map.md` (bản nháp riêng của nhóm, nằm trong `.gitignore`, chỉ có trên máy, không có trên GitHub) và đối chiếu với mã nguồn hiện có (commit `3552ba2`, "Tuần 1-2"). Mỗi việc có ô đánh dấu, người phụ trách gợi ý (theo bảng phân công trong báo cáo), file cần tạo/sửa và điều kiện "xong".
+Kế hoạch này lấy từ file `docs/reports/Nội dung báo cáo tuần 1–5 VietMarket Map.md` (bản nháp riêng của nhóm, nằm trong `.gitignore`, chỉ có trên máy, không có trên GitHub) và ban đầu đối chiếu với commit `3552ba2` ("Tuần 1-2"). Mỗi việc có ô đánh dấu, người phụ trách gợi ý (theo bảng phân công trong báo cáo), file cần tạo/sửa và điều kiện "xong".
 
 Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu Đức Ánh), **Đức** (Phạm Trung Đức), **Tú** (Lê Đình Tú), **Đăng** (Nguyễn Hải Đăng).
 
-> **Lưu ý tiến độ:** hôm nay 12/12/2026. Theo lịch đề xuất, báo cáo tuần 3 (02/12) và tuần 4 (09/12) đã qua, báo cáo tuần 5 là 16/12. Code hiện mới ở mức tuần 1–2 và còn dùng React, trong khi báo cáo đã chốt Jinja2 + HTMX. Thứ tự ưu tiên: **Giai đoạn 0 → các mục ⭐ (bắt buộc cho nghiệm thu) → phần còn lại**. Mục *tùy chọn* (VNPay) làm sau cùng.
+> **Trạng thái ngày 28/12/2026:** phần mã đã làm xong gần hết và chạy tại <https://vietmarketmap.vercel.app>. Còn lại chủ yếu là báo cáo, slide, video và vài mục chưa đánh dấu bên dưới. Việc cần làm tiếp theo xem [docs/viec-can-lam.md](docs/viec-can-lam.md). Chữ nghiêng sau một mục là chỗ khác kế hoạch hoặc phần còn thiếu.
 
 > **Phân công 3 ngày 14–16/12/2026:** xem [worklog.md](worklog.md).
 
@@ -25,7 +25,7 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 
 ---
 
-## Hiện trạng so với mục tiêu
+## Điểm xuất phát so với mục tiêu (12/12/2026)
 
 | Hạng mục | Đang có | Cần có |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Ký hiệu người phụ trách: **Tùng** (Trần Quang Tùng), **Ánh** (Chu 
 
 Mục tiêu: repo đúng cấu trúc ở mục 4 báo cáo tuần 3; clone về chạy `docker compose up` là có bản đồ. Làm trên nhánh `chore/restructure`, gộp sớm.
 
-**Trạng thái (13/12/2026):** đã làm xong trên `main`, chưa commit. Ngày 13/12 tách tiếp thành hai ứng dụng `backend/` + `frontend/` (mục 0.6). Đã chạy trên máy: ruff, mypy cho cả hai; backend 35 test (unit + integration PostGIS thật); frontend 27 test (15 unit với backend giả, 8 integration và 4 e2e Playwright với backend thật). Còn lại: các mục chưa đánh dấu bên dưới.
+**Trạng thái (13/12/2026):** đã làm xong. Ngày 13/12 tách tiếp thành hai ứng dụng `backend/` + `frontend/` (mục 0.6). Đã chạy trên máy: ruff, mypy cho cả hai; backend 35 test (unit + integration PostGIS thật); frontend 27 test (15 unit với backend giả, 8 integration và 4 e2e Playwright với backend thật). Còn lại: các mục chưa đánh dấu bên dưới.
 
 > **Đường dẫn trong PLAN từ đây về sau:** `app/…` (trừ giao diện), `pipelines/`, `alembic/`, `tests/` của phần dữ liệu hiểu là nằm trong `backend/`; `templates/`, `partials/`, `static/js/map.js`, `routes.py` nằm trong `frontend/app/`.
 
@@ -99,7 +99,7 @@ Dùng `git mv` để giữ lịch sử.
 - [x] `app/static/js/map.js`: khởi tạo map, `ensureLayers()` sau `style.load`, click/hover, `flyTo`, WeGeocoder, WeStyleSelector, vẽ vùng khảo sát, chú giải; chọn địa bàn thì `htmx.ajax` nạp hồ sơ.
 - [x] Bộ lọc tô màu, độ trong suốt, bật/tắt lớp điểm: `map.js` nghe sự kiện `change`/`input`. Thanh trượt trọng số, "so sánh", "Về trọng số mặc định": form HTMX thuần.
 - [x] Đối chiếu chức năng bản React cũ: đủ (tìm kiếm, tô màu theo 4 chỉ số, độ trong suốt, lớp điểm, vẽ vùng + đếm, hồ sơ, xếp hạng, "Vì sao?", so sánh ≤ 5, banner demo, chú giải). Khác biệt nhỏ: số trọng số hiện ở dòng "Trọng số đang dùng" trong kết quả thay vì cạnh thanh trượt (để không phải viết thêm JS).
-- [ ] **Chưa kiểm tra với token WeMap thật** (máy làm Giai đoạn 0 không có token): cần một người có token mở trang, thử bản đồ, rê chuột, click, vẽ vùng, đổi style.
+- [x] Kiểm tra với token WeMap thật: đã thử trên máy và trên trang thật từ 25 tới 28/12/2026.
 
 ### 0.4 Pipelines (Tùng) ✅
 
@@ -111,9 +111,9 @@ Dùng `git mv` để giữ lịch sử.
 - [x] `docker-compose.yml`: `db` (PostGIS), `backend` chạy `alembic upgrade head` rồi `uvicorn --reload`, `frontend` (từ mục 0.6).
 - [x] `Makefile`: `up | down | logs | migrate | seed | demo | worldpop | test | e2e | lint | format | typecheck`.
 - [x] `.env.example` (để trống), `.gitignore`, `.dockerignore`, `.editorconfig`, `.pre-commit-config.yaml` (ruff).
-- [x] `.github/workflows/ci.yml`: job `backend` (ruff, mypy, pytest với PostGIS) và job `frontend` (ruff, mypy, unit, rồi integration + Playwright với backend thật). **Chưa chạy trên GitHub** (cần push).
+- [x] `.github/workflows/ci.yml`: job `backend` (ruff, mypy, pytest với PostGIS) và job `frontend` (ruff, mypy, unit, rồi integration + Playwright với backend thật). Đang chạy trên GitHub cho mỗi PR.
 - [x] `.github/pull_request_template.md`.
-- [ ] Bảo vệ nhánh `main` trên GitHub (CI xanh + ≥ 1 người duyệt) — chủ repo làm trong Settings → Branches.
+- [ ] Bảo vệ nhánh `main` trên GitHub (CI xanh + ≥ 1 người duyệt) — chủ repo làm trong Settings → Branches. *Rà 28/12/2026: GitHub báo nhánh `main` chưa được bảo vệ.*
 - [x] Test: backend 35 (unit + integration); frontend 27 (15 unit, 8 integration, 4 e2e).
 - [x] `README.md` viết lại; `docs/architecture.md`; `docs/data-sources.md` cập nhật lệnh mới.
 - [ ] Thành viên có database cũ (tạo bằng `db/init.sql`) phải `docker compose down -v` rồi nạp lại dữ liệu (README mục Xử lý sự cố).
@@ -146,92 +146,92 @@ Nhóm chọn (13/12/2026): vẫn code Python là chính nhưng chia thư mục `
 Đây là các yêu cầu nền ở báo cáo tuần 1 (đặc tả, tiêu chí nghiệm thu) và tuần 2 (tích hợp WeMap). Phần lớn đã có trong bản React; cần bảo đảm bản Jinja2 + `map.js` vẫn đạt, và bổ sung chỗ còn thiếu.
 
 ### Bản đồ và thao tác (tuần 1 mục 2; tuần 2 mục 1) ⭐
-- [ ] Ba mức thu phóng: toàn quốc (34 tỉnh, màu theo chỉ số và năm) → cấp tỉnh (xã/phường) → cấp địa phương (đường, đối thủ, trường, văn phòng, vùng phục vụ).
-- [ ] Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết, **quay về cấp hành chính cao hơn** (nút "lên một cấp" / breadcrumb).
-- [ ] Bật/tắt từng lớp, đổi độ trong suốt, chú giải có đơn vị, năm, nguồn.
-- [ ] Vẽ hoặc chọn vùng khảo sát; đếm điểm bán, tiện ích, dân số ước tính trong vùng (PostGIS).
-- [ ] Khoảng cách đường thẳng.
-- [ ] Bản đồ và biểu đồ/số liệu **đồng bộ** theo địa bàn đang chọn.
-- [ ] Kích thước điểm nội suy theo zoom (`interpolate`); tô màu bằng `match`/`interpolate`.
-- [ ] Source/Layer thêm sau `style.load` và thêm lại sau khi đổi style.
+- [x] Ba mức thu phóng: toàn quốc (34 tỉnh, màu theo chỉ số và năm) → cấp tỉnh (xã/phường) → cấp địa phương (đường, đối thủ, trường, văn phòng, vùng phục vụ). *Đổi cấp bằng ô chọn Cấp địa giới. Chỉ Hà Nội có cấp xã/phường; dân số chỉ có năm 2025.*
+- [x] Phóng to, thu nhỏ, chọn địa bàn, xem chi tiết, **quay về cấp hành chính cao hơn**: đường dẫn Việt Nam › Hà Nội ở đầu hồ sơ; nút xem các địa bàn cấp dưới.
+- [x] Bật/tắt từng lớp, đổi độ trong suốt, chú giải có đơn vị, năm, nguồn.
+- [x] Vẽ hoặc chọn vùng khảo sát; đếm điểm bán, tiện ích, dân số ước tính trong vùng (PostGIS).
+- [x] Khoảng cách đường thẳng.
+- [x] Bản đồ và biểu đồ/số liệu **đồng bộ** theo địa bàn đang chọn. *Trên trang bản đồ; sang trang Phân tích thì mang theo mã phường.*
+- [x] Kích thước điểm nội suy theo zoom (`interpolate`); tô màu bằng `match`/`interpolate`. *Tô màu dùng `step` theo ngưỡng phân vị.*
+- [x] Source/Layer thêm sau `style.load` và thêm lại sau khi đổi style.
 - [ ] Sửa báo cáo cho khớp code: tuần 2 mục 1.3 ghi `map.addInteraction` nhưng code dùng `map.on("click", layerId, …)` → ghi đúng cách đang dùng (hoặc đổi code nếu SDK có `addInteraction`).
 
 ### Dữ liệu và hiển thị trạng thái (tuần 1 mục 3, 4.1; tuần 2 mục 2) ⭐
-- [ ] Bản ghi chỉ tiêu đủ trường: `indicator_id, geo_code, geography_version, period, value, unit, source_id, observation_status, quality_flag`.
-- [ ] Ba trạng thái dữ liệu tách rõ: quan sát / ước tính (mô hình) / khảo sát; chỉ tiêu khảo sát ghi cỡ mẫu và cách chọn mẫu.
-- [ ] Ghi "chưa có dữ liệu", "ước tính", "cấp tỉnh" ngay tại chỉ số.
-- [ ] Không tô chỉ tiêu cấp tỉnh khác nhau cho từng phường; không đặt số tuyệt đối và tỷ lệ trên cùng thang màu.
-- [ ] `docs/data-sources.md`: đánh giá 7 nguồn mức 1/2 theo 7 tiêu chí (cấp địa lý, kỳ, phương pháp, giấy phép, tự động hóa, độ phủ, mức phù hợp).
+- [x] Bản ghi chỉ tiêu đủ trường: `indicator_id, geo_code, geography_version, period, value, unit, source_id, observation_status, quality_flag`.
+- [x] Ba trạng thái dữ liệu tách rõ: quan sát / ước tính (mô hình) / khảo sát; chỉ tiêu khảo sát ghi cỡ mẫu và cách chọn mẫu. *Dân số mang nhãn tham chiếu. Không có chỉ tiêu khảo sát vì nhóm dùng nguồn thứ cấp.*
+- [x] Ghi "chưa có dữ liệu", "ước tính", "cấp tỉnh" ngay tại chỉ số. *Hồ sơ phường không dùng chỉ tiêu cấp tỉnh nên không có nhãn này; danh sách nguồn ghi cấp của từng nguồn.*
+- [x] Không tô chỉ tiêu cấp tỉnh khác nhau cho từng phường; không đặt số tuyệt đối và tỷ lệ trên cùng thang màu.
+- [ ] `docs/data-sources.md`: đánh giá 7 nguồn mức 1/2 theo 7 tiêu chí (cấp địa lý, kỳ, phương pháp, giấy phép, tự động hóa, độ phủ, mức phù hợp). *Bảng nguồn đang dùng có cấp, kỳ, giấy phép, số bản ghi, hạn chế; còn thiếu phương pháp, mức tự động hóa và mức phù hợp.*
 
 ### Tìm kiếm (tuần 1 mục 4.2) ⭐
-- [ ] Tìm theo tên hành chính mới, **mã địa bàn**, gõ có hoặc không dấu (`unaccent`).
+- [x] Tìm theo tên hành chính mới, **mã địa bàn**, gõ có hoặc không dấu (`unaccent`).
 - [ ] Tên cũ khi có bảng đối chiếu cũ–mới — *chưa làm, ghi vào hạn chế* (xem "Ngoài phạm vi").
 - [x] Bộ lọc không trộn số liệu khác năm/cấp mà không báo: lọc theo nguồn và năm ở Thị trường mở rộng, chú giải ghi thời điểm của số liệu.
 
 ### Hỗ trợ quyết định (tuần 1 mục 4.3) ⭐
 - [x] Luồng 4 bước: Chọn (ngành hàng, khách, ngân sách) → Khám phá → So sánh (≤ 5 phương án, đổi trọng số) → Xác minh (danh sách giả thuyết cần kiểm tra). Bước "Chọn" hiện chỉ có một ngành hàng; hiển thị dưới dạng lựa chọn cố định.
-- [ ] Giải thích điểm: yếu tố làm tăng/giảm hạng, dữ liệu thiếu, đổi trọng số có đổi hạng không.
-- [ ] Nhãn "khảo sát tiếp" cho khu vực điểm cao, tin cậy thấp.
+- [x] Giải thích điểm: yếu tố làm tăng/giảm hạng, dữ liệu thiếu, đổi trọng số có đổi hạng không.
+- [x] Nhãn "khảo sát tiếp" cho khu vực điểm cao, tin cậy thấp. *Nhãn thực tế: "Nên khảo sát tiếp, số liệu chưa chắc".*
 
 ### Tài liệu tuần 1–2 (Đăng)
 - [ ] Điền đủ đường dẫn cho tài liệu tham khảo [1]–[11] (mục 7 tuần 1; hiện còn trong ngoặc vuông).
 - [ ] Đối chiếu số liệu 34 tỉnh, 3.321 xã với nguồn chính thức.
 - [ ] Điền cột "Kết quả" trong bảng phân công tuần 1, 2.
-- [ ] Cập nhật `docs/reports/mapping-bao-cao.md` theo đường dẫn file mới (Jinja2/`map.js`) và thêm tuần 3–5.
+- [x] Cập nhật `docs/reports/mapping-bao-cao.md` theo đường dẫn file mới (Jinja2/`map.js`) và thêm tuần 3–5. *Rà lại toàn bộ ngày 28/12/2026.*
 
 ---
 
 ## Tuần 3 — Phạm vi thí điểm, API key, prototype v0, dữ liệu nền, nhu cầu khách hàng
 
 ### 3.1 Chốt phạm vi (cả nhóm) ⭐
-- [ ] Đồ uống mang đi; phường Cầu Giấy; khách 18–35; lưới 250 m; toàn quốc 34 tỉnh.
-- [ ] Kiểm tra ranh giới phường Cầu Giấy sau sắp xếp 2025 với nguồn ranh giới đang dùng.
-- [ ] Thu hẹp `BBOX` mặc định về phường Cầu Giấy (hiện bao cả Thanh Xuân, Nam Từ Liêm, Hà Đông).
+- [x] Đồ uống mang đi; phường Cầu Giấy; khách 18–35; lưới 250 m; toàn quốc 34 tỉnh. *Ba nhóm khách trong hệ thống: văn phòng, người học, người đi lại.*
+- [x] Kiểm tra ranh giới phường Cầu Giấy sau sắp xếp 2025 với nguồn ranh giới đang dùng. *Dùng mã `00166`, phiên bản địa giới VN-2025, ranh giới đã đơn giản hóa.*
+- [x] ~~Thu hẹp `BBOX`~~: không còn cần. Bản Hà Nội cắt theo ranh giới 126 xã/phường; `BBOX` chỉ còn trong luồng OSM cũ.
 
 ### 3.2 API key WeMap (Đăng) ⭐
 - [ ] Gửi yêu cầu theo nội dung mục 3; ghi ngày gửi, ngày phản hồi, ngày chạy thử.
 - [ ] Ghi điều kiện sử dụng (giới hạn lượt gọi, tên miền, bản quyền hiển thị).
-- [ ] Key chỉ trong `.env`; chia sẻ qua kênh riêng; giới hạn theo tên miền nếu được.
+- [ ] Key chỉ trong `.env`; chia sẻ qua kênh riêng; giới hạn theo tên miền nếu được. *Key chỉ nằm trong `.env` và biến môi trường Vercel; còn việc giới hạn theo tên miền ở phía WeMap.*
 
 ### 3.3 Lược đồ dữ liệu (Tùng) ⭐
 Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên mọi `geom`:
-- [ ] `admin_unit` (geo_code, name, level, parent_code, valid_from, geom).
-- [ ] `indicator_value` (đủ trường ở trên).
-- [ ] `poi`: thêm `price_range`, `open_hours`, `verify_status` (thay `verified`), `brand` (cho kiểm chứng tuần 4); category gồm quán đồ uống, trường, văn phòng, điểm xe buýt.
-- [ ] `grid_cell` (cell_id, geo_code, geom) — mới.
-- [ ] `source` (source_id, name, url, license, accessed_at).
+- [x] `admin_unit` (geo_code, name, level, parent_code, valid_from, geom). *Tên bảng trong mã là số nhiều: `admin_units`.*
+- [x] `indicator_value` (đủ trường ở trên). *`indicator_values`.*
+- [ ] `poi`: thêm `price_range`, `open_hours`, `verify_status` (thay `verified`), `brand` (cho kiểm chứng tuần 4); category gồm quán đồ uống, trường, văn phòng, điểm xe buýt. *Đã có các nhóm điểm; chưa có `price_range`, `open_hours`, `verify_status`, `brand`. Hiện dùng cột `verified`, nhận diện chuỗi theo tên.*
+- [x] Lưới 250 m: *đổi so với kế hoạch cũ*, lưu trong tệp dữ liệu nghiên cứu cà phê thay vì bảng `grid_cell`.
+- [x] `source` (source_id, name, url, license, accessed_at). *`sources`; ngày lưu ở cột `updated_at`.*
 
 ### 3.4 API prototype v0 (Ánh) ⭐
-- [ ] `GET /api/v1/regions?level=&parent=` (GeoJSON).
-- [ ] `GET /api/v1/regions/{geo_code}/profile` kèm năm, đơn vị, nguồn từng chỉ tiêu.
-- [ ] `GET /api/v1/pois?bbox=&category=`.
-- [ ] Partial HTMX hồ sơ khu vực dùng chung service với endpoint profile.
-- [ ] Test integration cho 3 endpoint.
+- [x] `GET /api/v1/regions?level=&parent=` (GeoJSON).
+- [x] `GET /api/v1/regions/{geo_code}/profile` kèm năm, đơn vị, nguồn từng chỉ tiêu.
+- [x] `GET /api/v1/pois?bbox=&category=`.
+- [x] Partial HTMX hồ sơ khu vực dùng chung service với endpoint profile.
+- [x] Test integration cho 3 endpoint.
 
 ### 3.5 Bản đồ prototype v0 (Đức) ⭐
-- [ ] Token lấy từ `window.APP_CONFIG`, không ghi trong mã.
-- [ ] Fill layer 34 tỉnh tô theo dân số; click tỉnh → nạp hồ sơ (HTMX) + `flyTo`.
-- [ ] Circle layer quán/trường/văn phòng/điểm xe buýt, màu theo `category`.
-- [ ] WeGeocoder.
-- [ ] Khi chưa có key: thử với GeoJSON trong `backend/tests/fixtures/`.
+- [x] Token lấy từ `window.APP_CONFIG`, không ghi trong mã.
+- [x] Fill layer 34 tỉnh tô theo dân số; click tỉnh → nạp hồ sơ (HTMX) + `flyTo`.
+- [x] Circle layer quán/trường/văn phòng/điểm xe buýt, màu theo `category`.
+- [x] WeGeocoder.
+- [x] Khi chưa có key: thử với GeoJSON trong `backend/tests/fixtures/`.
 - [ ] Ảnh chụp 1 (Việt Nam theo dân số), ảnh 2 (Cầu Giấy + lớp điểm + hồ sơ).
 
 ### 3.6 Nạp dữ liệu (Tùng, Đăng) ⭐
-- [ ] `pipelines/extract/admin_boundaries.py`: 34 tỉnh + phường Cầu Giấy, ghi nguồn và giấy phép. Chưa có giấy phép thì vẽ tạm, gắn nhãn "dữ liệu minh họa".
-- [ ] Dân số cấp tỉnh (Cục Thống kê) vào `indicator_value`.
-- [ ] WorldPop ~100 m cho phường, `observation_status = 'modeled'`, nhãn "ước tính".
-- [ ] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A).
-- [ ] Thực địa: nhóm không đi được. Đã thay bằng đối chiếu trực tuyến ([docs/doi-chieu-truc-tuyen.md](docs/doi-chieu-truc-tuyen.md)); báo cáo không ghi "đã xác minh thực địa".
-- [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`.
+- [x] Ranh giới 34 tỉnh và 126 xã/phường Hà Nội nạp bằng `pipelines/admin.py`, nguồn Vietnamese Provinces Database 5.2.0 (MIT).
+- [x] Dân số cấp tỉnh (Cục Thống kê) vào `indicator_value`.
+- [x] Dân số phường: *đổi so với kế hoạch cũ*, dùng số tham chiếu trong đề án sắp xếp 2025, nhãn "Tham chiếu". Luồng WorldPop còn trong mã nhưng dữ liệu đang chạy không dùng.
+- [x] OSM: quán đồ uống, trường, văn phòng, điểm xe buýt, trục đường chính (cần cho chỉ số A). *14.729 điểm và 208.148 đoạn đường toàn Hà Nội.*
+- [x] Đối chiếu trực tuyến thay cho thực địa ([docs/doi-chieu-truc-tuyen.md](docs/doi-chieu-truc-tuyen.md)); báo cáo không ghi "đã xác minh thực địa".
+- [ ] Bảng số bản ghi cho báo cáo; cập nhật `docs/data-sources.md`. *Đã có số bản ghi; `data-sources.md` còn thiếu hai gói thị trường, Q&Me, Foody.*
 
 ### 3.7 Kiểm tra vùng tiếp cận (Tú) ⭐
 - [x] Thử WeRouting `foot` và `car`: có trả vùng thời gian không? Ghi kết quả. *Kết quả 25/12/2026:* không có vùng thời gian; máy chủ chỉ nhận `profile=car`, `foot` và `motorcycle` trả 400 ("Available profiles: [car]") dù tài liệu WeMap có liệt kê.
-- [ ] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển".
+- [x] Dùng bán kính 400/800 m (~5/10 phút đi bộ ở 4,8 km/h); giao diện ghi "bán kính, không phải thời gian di chuyển". *Có vòng và số đếm; giao diện ghi "Khoảng cách thẳng".*
 
 ### 3.8 Nhu cầu khách hàng từ nguồn thứ cấp (Tú) ⭐
-- [ ] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu.
-- [ ] Bảng nhu cầu – mong muốn theo nhóm khách (sinh viên, nhân viên văn phòng); mỗi dòng có nguồn hoặc ghi "giả thuyết của nhóm".
-- [ ] Ghi rõ số liệu toàn quốc không đại diện cho Cầu Giấy. Kết quả lưu trong `docs/research-hanoi.md`.
+- [x] Tổng hợp 3–5 báo cáo hoặc nghiên cứu đã công bố về thói quen mua đồ uống; ghi đường dẫn, năm, phạm vi, cỡ mẫu nếu nguồn có nêu. *iPOS và Nestlé (2024, nửa đầu 2026), hai nghiên cứu Q&Me, đánh giá trên Foody.*
+- [x] Bảng nhu cầu – mong muốn theo nhóm khách (sinh viên, nhân viên văn phòng); mỗi dòng có nguồn hoặc ghi "giả thuyết của nhóm". *Ba nhóm khách, ghi là giả định.*
+- [x] Ghi rõ phạm vi và giới hạn của từng nguồn. Kết quả lưu trong `docs/customer-study.md`.
 
 ### 3.9 Báo cáo tuần 3 (Đăng)
 - [ ] Điền mọi ô `[ ]` bằng số liệu thật, dán ảnh, cập nhật phân công và vướng mắc; lưu vào `docs/reports/`.
@@ -241,71 +241,71 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ## Tuần 4 — Hỗ trợ quyết định
 
 ### 4.1 Lưới 250 m và chỉ số thành phần (Tùng) ⭐
-- [ ] `pipelines/transform/grid.py`: tạo lưới 250 m trong hệ mét (UTM 48N / VN-2000), đổi về 4326, ghi `grid_cell`.
+- [x] `pipelines/cau_giay_grid.py`: lưới 250 m trong hệ mét UTM 48N (EPSG:32648), cắt theo ranh phường, đổi về 4326; 82 ô.
 - [x] Tính cho mỗi ô: số điểm hút khách (trường, trạm xe, văn phòng, chợ) trong bán kính thẳng 400 m và số quán OSM trong ô. *Đổi so với kế hoạch cũ:* không chia dân số xuống ô, vì chỉ có dân số cả phường, chia đều sẽ tạo ra số không có căn cứ.
-- [ ] Lưu vào `indicator_value` (geo_code = cell_id) hoặc bảng riêng — chốt khi làm.
+- [x] Lưu lưới và chỉ số trong tệp dữ liệu nghiên cứu cà phê, không ghi vào `indicator_values`.
 
 ### 4.2 Điểm cơ hội và điểm tin cậy (Ánh) ⭐
 - [x] **Hai công thức, không trộn với nhau:**
   - *Xã/phường* (tab Xếp hạng, `services/scoring.py`): `0,40Q + 0,33A + 0,27(1 − C)`, là trọng số 30/25/20 quy về 100% sau khi bỏ chỉ số nhu cầu D. Q là dân số, A là trường, văn phòng, bến xe trên km², C là quán cà phê trên km². Chuẩn hóa min-max; người dùng đổi được trọng số. Thứ hạng giống cách viết `0,40Q + 0,33A − 0,27C`, chỉ khác một hằng số.
   - *Ô lưới 250 m Cầu Giấy* (`pipelines/coffee_score.py`): 60% điểm hút khách + 40% ít cạnh tranh; mỗi phần chia cho giá trị lớn nhất trong các ô đủ điều kiện. Trọng số cố định.
-- [ ] Trả phần đóng góp từng chỉ số cho mỗi ô.
-- [ ] `services/confidence.py`: 3 tiêu chí (% quán đã xác minh trong 400 m, độ mới, số chỉ số ước tính) → Cao/TB/Thấp.
-- [ ] Nhãn "Cần khảo sát thêm" cho ô top 20% S nhưng tin cậy thấp (cần kiểm tra tại chỗ).
-- [ ] Phân tích độ nhạy ±10 điểm % mỗi trọng số, đếm ô top 10 giữ hạng.
-- [ ] Unit test chuẩn hóa, công thức, phân loại tin cậy (không cần DB).
+- [x] Trả phần đóng góp từng chỉ số cho mỗi ô: hút khách tối đa 60, ít cạnh tranh tối đa 40, cộng lại đúng bằng điểm.
+- [ ] `services/confidence.py`: 3 tiêu chí (% quán đã xác minh trong 400 m, độ mới, số chỉ số ước tính) → Cao/TB/Thấp. *Có điểm tin cậy dạng khác trong `scoring.py`: 70% độ đủ dữ liệu, 30% tỷ lệ xác minh, giảm khi dân số là ước tính hoặc demo.*
+- [ ] Nhãn "Cần khảo sát thêm" cho ô top 20% S nhưng tin cậy thấp (cần kiểm tra tại chỗ). *Ô có nhãn "Ít tín hiệu", "Thiếu điểm hút khách"; chưa có nhãn riêng cho ô top 20%.*
+- [x] Phân tích độ nhạy theo xã/phường: *đổi so với kế hoạch cũ*, tăng giảm từng trọng số 20% (7 kịch bản), đếm nơi luôn ở nhóm 5 đầu: 4/5. Lưới dùng trọng số cố định nên không có phần này.
+- [x] Unit test chuẩn hóa, công thức, phân loại tin cậy (không cần DB). *`backend/tests/unit/test_scoring.py`.*
 
 ### 4.3 Tìm kiếm (Ánh) ⭐
-- [ ] Địa danh: tên + mã hành chính với `unaccent`; địa chỉ qua WeGeocoder.
-- [ ] Theo tiêu chí: `GET /api/v1/search?min_score=&max_competitors=&school_within=` + partial kết quả.
-- [ ] Theo vùng phục vụ: điểm + bán kính hoặc đa giác → `ST_DWithin` / `ST_Within`.
-- [ ] Kết quả luôn ghi năm, cấp dữ liệu, nguồn; không có kết quả thì báo rõ.
+- [x] Địa danh: tên + mã hành chính với `unaccent`; địa chỉ qua WeGeocoder. *Xã/phường tìm theo tên, mã; địa chỉ tìm bằng ô của WeMap.*
+- [x] Theo tiêu chí: `GET /api/v1/coffee/grid?max_cafes=&school_m=` lọc ô lưới Cầu Giấy. Không có `/search` riêng và không lọc theo điểm tối thiểu.
+- [x] Theo vùng phục vụ: đa giác tự vẽ, vòng 400/800 m, vùng 5/10/15 phút.
+- [ ] Kết quả luôn ghi năm, cấp dữ liệu, nguồn; không có kết quả thì báo rõ. *Không có kết quả thì đã báo rõ; kết quả tìm địa danh chưa kèm năm và nguồn.*
 
 ### 4.4 Giao diện ba cột và so sánh (Đức) ⭐
 - [x] Lớp lưới tô theo điểm ô; chú giải thang 0–100 + công thức đang dùng (60% hút khách, 40% ít cạnh tranh, khác công thức S ở mục 4.2).
 - [x] Ô tin cậy thấp: viền nét đứt; nhãn thực tế là "Ít tín hiệu", "Thiếu điểm hút khách", "Thiếu diện tích".
-- [ ] Partial hồ sơ ô: S, đóng góp Q/A/C, tin cậy, số quán/trường/văn phòng gần.
-- [ ] Thanh trượt trọng số (form HTMX `hx-trigger="change"`) → partial xếp hạng + `map.js` tô lại lưới.
-- [ ] Partial so sánh tối đa 5 ô, cập nhật ngay khi kéo trọng số.
-- [ ] WeStyleSelector: thêm lại mọi source/layer sau `style.load`.
+- [x] Thẻ ô trên bản đồ và trong Phân tích: điểm, đóng góp từng phần, nhãn tin cậy, số điểm hút khách, số quán, trường gần nhất, 3 điểm hút khách gần nhất. *Đổi so với kế hoạch cũ:* lưới không có dân số nên không có phần Q.
+- [x] Thanh trượt trọng số cập nhật bảng xếp hạng xã/phường (gói Pro). *Đổi so với kế hoạch cũ:* lưới dùng trọng số cố định nên không tô lại.
+- [x] So sánh tối đa 5 xã/phường, cập nhật khi kéo trọng số. *Đổi so với kế hoạch cũ:* so sánh phường, không so sánh ô.
+- [x] WeStyleSelector: thêm lại mọi source/layer sau `style.load`.
 
 ### 4.5 Phân tích vị trí bằng Marker (Tùng: backend, Đức: `map.js`) ⭐
-- [ ] `POST /api/v1/locations/analyze {lng, lat}` → số quán 400/800 m, quán gần nhất + khoảng cách, số trường/văn phòng/điểm xe buýt 400 m, dân số ước tính 400 m, S + tin cậy của ô chứa điểm (`ST_Buffer` trên `geography`).
-- [ ] `map.js`: Marker `draggable`, `dragend` → gọi API, vẽ 2 vòng 400/800 m (fill trong suốt), Popup dùng `setDOMContent` (không `setHTML`), nút mở hồ sơ đầy đủ ở cột phải (HTMX).
+- [ ] `POST /api/v1/locations/analyze {lng, lat}` → số quán 400/800 m, quán gần nhất + khoảng cách, số trường/văn phòng/điểm xe buýt 400 m, dân số ước tính 400 m, S + tin cậy của ô chứa điểm (`ST_Buffer` trên `geography`). *API đã trả số quán, quán gần nhất, các nhóm điểm, dân số ước tính cho hai vòng; chưa trả điểm và độ tin cậy của ô chứa điểm.*
+- [x] Marker kéo thả, vẽ hai vòng 400/800 m. *Đổi so với kế hoạch cũ:* số liệu hiện ở tab Vị trí thay cho Popup; vòng chỉ có viền để không che bản đồ.
 - [x] Reverse geocoding: địa chỉ gần điểm A, B bằng `weGeoCoderProvider(...).reverse` của WeMap SDK.
-- [ ] Ghi phiên bản SDK WeMap GL JS trên CDN đã kiểm tra.
+- [x] Phiên bản WeMap GL JS đã kiểm tra: `0.0.4`, cố định ở `ui.WEMAP_SDK` kèm mã SRI.
 
 ### 4.6 WeRouting trong hồ sơ vị trí (Tú) ⭐
 - [x] Chỉ đường bằng WeMap trong `map.js`: dùng `weRoutingProvider` (Route API v2), tuyến ô tô. Đi bộ và xe máy dùng mạng OSM nội bộ, có ghi rõ nguồn, vì WeMap chưa mở profile `foot`.
-- [ ] Hồ sơ vị trí liệt kê 3 điểm hút khách gần nhất; bấm → điểm đầu = điểm hút khách, điểm cuối = Marker. Ghi rõ đặt được bằng mã hay phải chọn trên control.
+- [x] Thẻ ô lưới liệt kê 3 điểm hút khách gần nhất; bấm một điểm thì đặt điểm đó làm B, ô làm A và vẽ tuyến. WeMap chỉ có tuyến ô tô; bản đồ nội bộ dùng đi bộ. Tab Vị trí thì người dùng tự chọn điểm đi.
 - [ ] Ghi chú S vẫn dùng bán kính đường thẳng vì giới hạn API.
 
 ### 4.7 Gom cụm điểm (Đức)
 - [x] Source `cluster: true, clusterMaxZoom: 14, clusterRadius: 40`; layer cụm (`step` theo `point_count`), layer số lượng, layer điểm lẻ theo `category`.
-- [ ] Click cụm → `getClusterExpansionZoom` rồi phóng tới; thêm lại sau đổi style.
+- [x] Click cụm → `getClusterExpansionZoom` rồi phóng tới; thêm lại sau đổi style. *Đã thử trên WeMap thật; bản đồ nội bộ có test tự động.*
 
 ### 4.8 Kiểm chứng bằng cửa hàng chuỗi (Đăng: dữ liệu, Ánh: tính toán) ⭐
-- [ ] Cửa hàng 2–3 chuỗi trong phường từ thẻ OSM `brand` + thực địa.
+- [x] Cửa hàng chuỗi nhận diện theo tên (Highlands Coffee, The Coffee House, Phúc Long, Cộng Cà Phê), không dùng thẻ `brand`, không đi thực địa: 10 điểm ở Cầu Giấy, 251 bản ghi toàn Hà Nội.
 - [x] Tạm loại khỏi lớp đối thủ, tính lại điểm, đo % nằm trong top 20% ô (mốc ngẫu nhiên 20%).
 - [x] Script `pipelines/coffee_holdout.py`, `customer_validation.py`, `chain_benchmark.py`; kết quả và diễn giải ở `docs/customer-study.md`.
 
 ### 4.9 Đưa nhu cầu khách hàng vào sản phẩm (Tú) ⭐
-- [ ] So mức giá trong thực đơn chuỗi với mức chi trong báo cáo thị trường.
-- [ ] Hiện phần tóm tắt trong hồ sơ phường Cầu Giấy, kèm nguồn và cấp dữ liệu.
-- [ ] Rút ra 2–3 nhận định và nêu ảnh hưởng tới cách chọn vị trí.
+- [x] So mức giá trong thực đơn chuỗi với mức chi trong báo cáo thị trường. *6/14 món mẫu trong 35.000 đ.*
+- [x] Hiện phần tóm tắt trong hồ sơ phường Cầu Giấy, kèm nguồn và cấp dữ liệu.
+- [ ] Rút ra 2–3 nhận định và nêu ảnh hưởng tới cách chọn vị trí. *Đã có nhận định cho Cầu Giấy trong `docs/customer-study.md`; còn đưa vào báo cáo.*
 
 ### 4.10 Kiểm thử (Đăng) ⭐
 10 ca ở mục 10 tuần 4; tự động hóa bằng pytest (đếm, điểm) và Playwright (drill-down, đổi trọng số, Marker, cụm, đổi style):
-- [ ] Drill-down Việt Nam → phường, đúng mã hành chính.
-- [ ] Bản đồ và số liệu đồng bộ.
-- [ ] Trọng số cạnh tranh = 0 → thứ hạng đổi.
-- [ ] Đếm trong vùng khớp đếm tay.
-- [ ] Marker: số quán 400 m khớp đếm tay.
-- [ ] WeRouting vẽ được tuyến đi bộ. *(WeMap chưa hỗ trợ `foot`; tuyến ô tô qua WeMap và tuyến đi bộ qua OSM đã vẽ được.)*
-- [ ] Cụm tách đúng, tổng số điểm không đổi (zoom 11 → 15).
-- [ ] Đổi style không mất lớp.
-- [ ] Nhãn ước tính/thiếu dữ liệu hiện rõ.
-- [ ] Thời gian phản hồi API hồ sơ, tìm kiếm, phân tích vị trí (ms).
+- [x] Drill-down Việt Nam → phường, đúng mã hành chính. *Test `test_move_between_admin_levels` đi lên cấp tỉnh rồi xuống phường; cấp Việt Nam đã thử tay.*
+- [x] Bản đồ và số liệu đồng bộ. *Test bấm tên ở bảng xếp hạng mở đúng hồ sơ.*
+- [x] Trọng số cạnh tranh = 0 → thứ hạng đổi.
+- [x] Đếm trong vùng khớp đếm tay.
+- [x] Marker: số quán 400 m khớp đếm tay. *Test `test_rings` với dữ liệu mẫu đếm được trước.*
+- [x] Chỉ đường: tuyến ô tô qua WeMap và tuyến đi bộ qua OSM đều vẽ được. WeMap chưa nhận `foot`.
+- [x] Cụm tách đúng, tổng số điểm không đổi (zoom 11 → 15). *Test tự động trên bản đồ nội bộ: 20 điểm gộp rồi tách vẫn đủ 20.*
+- [x] Đổi style không mất lớp. *Thử tay với WeMap thật ngày 27/12/2026; chưa có test tự động.*
+- [x] Nhãn ước tính/thiếu dữ liệu hiện rõ.
+- [x] Thời gian phản hồi trên trang thật, đo 28/12/2026 từ một máy, 6 lần mỗi loại, gồm cả đường truyền. Trung vị: hồ sơ 0,48 giây, tìm kiếm 0,62 giây, phân tích vị trí 1,04 giây. Lần chậm nhất 1,6 giây; mở trang lúc hệ thống ngủ có lần 9,5 giây.
 
 ### 4.11 Báo cáo tuần 4 (Đăng)
 - [ ] Ảnh chụp 3–6, bảng kết quả, phân công, vướng mắc.
@@ -336,16 +336,16 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 ### 5.4 Xuất báo cáo PDF (Ánh, Đức) ⭐
 - [x] Báo cáo Studio (PDF, Excel) và báo cáo lưới Cầu Giấy (PDF, có vẽ lưới) dựng bằng **ReportLab**, thay cho WeasyPrint để không phải cài thư viện hệ thống.
 - [ ] Ảnh nền WeMap trong PDF: chưa có (kế hoạch cũ: `preserveDrawingBuffer`, chụp canvas).
-- [ ] Xuất PDF thẳng từ dự án đã lưu: chưa có, phải mở dự án rồi xuất trong Studio.
-- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư".
+- [x] Xuất PDF thẳng từ dự án đã lưu, cả ba loại (bản đồ, so sánh mặt bằng, ô lưới): nút **Tải PDF** ở `/projects` và sau khi lưu trên bản đồ; cần gói Pro. Số liệu tính lại lúc tải.
+- [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF của dự án đã có bản đồ vẽ từ dữ liệu OSM, tọa độ, điểm và đóng góp, tin cậy, nguồn, ngày xuất, câu lưu ý; thiếu ảnh nền WeMap và địa chỉ của điểm A.*
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*
 - [x] Đã trả thử, hủy đơn và nhận IPN trên trang thật (27/12/2026). URL thanh toán có chữ ký → thẻ thử → IPN kiểm tra chữ ký + số tiền → nâng gói, ghi `payment`.
 
 ### 5.6 Triển khai và CI (Tùng) ⭐
 - [x] Triển khai lên Vercel (hai dự án `frontend`, `backend`) với PostGIS trên Neon; các bước ở mục 5 của [viec-can-lam.md](docs/viec-can-lam.md). Token WeMap giới hạn theo tên miền demo.
-- [ ] Biến production (`DATABASE_URL`, `INTERNAL_API_KEY`, khóa VNPay) không nằm trong repo.
-- [ ] CI cho mọi PR; badge trong README.
+- [x] Biến production (`DATABASE_URL`, `INTERNAL_API_KEY`, khóa VNPay) không nằm trong repo. *`.env` nằm trong `.gitignore`, không có trong repo.*
+- [x] CI cho mọi PR; badge trong README.
 - [ ] Mở link trên máy chưa cài gì, đi hết [kịch bản demo](docs/kich-ban-demo.md).
 
 ### 5.7 Sửa lỗi và rà nguồn (cả nhóm)
@@ -353,13 +353,13 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [ ] Rà nguồn và giấy phép trong `docs/data-sources.md` và bảng `source`.
 
 ### 5.8 Nghiệm thu cuối (Đăng) ⭐
-11 tiêu chí ở mục 4 tuần 5, ghi Đạt/Chưa, nêu lý do tiêu chí đạt một phần (vùng 5–10–15 phút dùng bán kính, chưa có bảng đối chiếu cũ–mới).
+11 tiêu chí ở mục 4 tuần 5, ghi Đạt/Chưa, nêu lý do tiêu chí đạt một phần (chưa xác minh thực địa, chưa có bảng đối chiếu cũ–mới).
 
 ### 5.9 Sản phẩm bàn giao
 - [ ] `docs/user-guide.md` có ảnh (Tú/Đăng).
 - [ ] Video demo 3–5 phút theo [kịch bản 10 bước](docs/kich-ban-demo.md) (Đăng).
 - [ ] Slide: bài toán, kiến trúc, tích hợp WeMap, mô hình điểm, kết quả, mô hình kinh doanh (Tú).
-- [ ] Top 3 ô điểm cao nhất; 2–3 nhận định về nhu cầu khách hàng từ nguồn thứ cấp; kết quả kiểm chứng chuỗi.
+- [x] Số liệu cho báo cáo: ba ô cao nhất là `00166-2326-9307` (83,7), `00166-2326-9306` (80,6), `00166-2325-9307` (76,0); nhận định và kết quả kiểm chứng ở [customer-study.md](docs/customer-study.md). Kiểm chứng lưới chưa đạt nên điểm ô chỉ để tham khảo.
 - [ ] Báo cáo tổng kết + tỷ lệ đóng góp từng thành viên (Đăng).
 
 ---
@@ -369,7 +369,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 Các mục được nêu ở tuần 1–2 nhưng không làm trong 5 tuần; chỉ cần ghi rõ trong báo cáo, không cần code:
 
 - Bảng đối chiếu địa bàn cũ–mới và tìm theo tên cũ.
-- Vùng 5–10–15 phút theo thời gian di chuyển thực.
+- Vùng 5–10–15 phút theo tình hình giao thông thực tế; bản hiện tại tính trên mạng đường OSM với tốc độ cố định.
 - Lớp bổ sung ưu tiên 2–3: sức mua, hoạt động kinh tế, dòng người theo giờ, giá mặt bằng, đất và quy hoạch, rủi ro ngập, mùa vụ, đèn đêm VIIRS, dữ liệu POS/CRM.
 - Nhiều ngành hàng, nhiều địa bàn; cache và vector tiles khi mở rộng.
 

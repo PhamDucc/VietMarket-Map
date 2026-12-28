@@ -3,6 +3,11 @@
 {% macro count(label, n, unit) %}{% if n is none %}{{ row(label, '<span class="nodata">chưa có dữ liệu</span>' | safe) }}{% else %}{{ row(label, n | fmt, unit) }}{% endif %}{% endmacro %}
 {% set verified = ((100 * p.n_verified / p.n_poi) | round | int) if p.n_poi else 0 %}
 <div class="profile" data-geo-code="{{ p.geo_code }}">
+  {% if p.parents %}
+  <nav class="crumbs" aria-label="Lên cấp hành chính cao hơn">
+    {% for a in p.parents %}<button type="button" class="link" data-select-area="{{ a.geo_code }}">{{ a.name }}</button>{% if not loop.last %}<span aria-hidden="true">›</span>{% endif %}{% endfor %}
+  </nav>
+  {% endif %}
   <h2>{{ p.name }}</h2>
   <p class="meta"><code>{{ p.geo_code }}</code> Địa giới {{ p.geography_version or "không rõ" }}</p>
 
@@ -20,6 +25,10 @@
     {{ count("Văn phòng", p.n_office, "điểm") }}
     {{ count("Bến xe, trạm", p.n_transit, "điểm") }}
   </dl>
+
+  {% if p.children %}
+  <p><button type="button" class="btn" data-show-level="{{ p.children.level }}">Xem {{ p.children.total | fmt }} {{ "tỉnh, thành phố" if p.children.level == "tinh" else "xã, phường" }} trên bản đồ</button></p>
+  {% endif %}
 
   {% if p.geo_code | length >= 5 %}
   <p><label class="btn" for="tab-site">Tìm vị trí trong địa bàn này</label></p>

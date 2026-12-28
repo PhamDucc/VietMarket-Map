@@ -15,6 +15,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
@@ -269,6 +270,10 @@ def test_project_saved_here_opens_on_another_device(page: Page, live_server: str
         sign_in(device, live_server, "pro@example.test")
         device.goto(live_server + "/projects")
         shot(device, "projects")
+        with device.expect_download() as got:
+            device.locator("li", has_text=name).get_by_text("Tải PDF").click()
+        assert got.value.suggested_filename == f"{name}.pdf"
+        assert Path(got.value.path()).read_bytes().startswith(b"%PDF")
         device.click(f'h2 a:has-text("{name}")')
         expect(device.locator("#project-state")).to_contain_text("Đang mở")
         expect(device.locator("#site-ward-name")).to_have_text("Khu mẫu Bình")
@@ -422,11 +427,18 @@ def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
             "geometry": {"type": "Polygon", "coordinates": [ring]},
             "score": 85.5,
             "confidence": "Tham khảo",
+            "parts": [
+                {"label": "hút khách", "points": 50.5, "max": 60},
+                {"label": "ít cạnh tranh", "points": 35, "max": 40},
+            ],
         }
         near = {"name": "Trường mẫu", "category": "education", "distance": 120, "x": x + 0.002, "y": y}
         return row | {"nearest": [near]} | extra
 
-    cells = [cell(0), cell(1, score=None, confidence="Thiếu điểm hút khách", school=None, nearest=[])]
+    cells = [
+        cell(0),
+        cell(1, score=None, parts=[], confidence="Thiếu điểm hút khách", school=None, nearest=[]),
+    ]
     holdout = {"sample": 10, "hits": 1, "hit_pct": 10, "area_pct": 23.3, "top": 1, "ranked": 1}
     asked = []
 
@@ -453,6 +465,7 @@ def test_grid_layer_on_the_map(page: Page, live_server: str) -> None:
     assert "max_cafes=0" in asked[-1]
     page.click('[data-cell="00166-0-7"]')
     expect(page.locator("#local-popup")).to_contain_text("Điểm 85,5")
+    expect(page.locator("#local-popup")).to_contain_text("hút khách 50,5/60, ít cạnh tranh 35/40")
     # Bấm điểm hút khách: ô là cửa hàng A, điểm đó là điểm đi B, chỉ đường luôn
     sent = []
 
@@ -513,6 +526,33 @@ def test_search_then_open_profile(page: Page, live_server: str) -> None:
     expect(page.locator("#profile h2")).to_have_text("Khu mẫu Bình")
     expect(page.locator("#profile")).to_contain_text("chưa có dữ liệu")
     expect(page.locator("#search")).to_have_value("")
+
+
+def test_move_between_admin_levels(page: Page, live_server: str) -> None:
+    """Đường dẫn cấp trong hồ sơ đổi luôn cấp đang vẽ; tỉnh được thêm giả vì dữ liệu thử chỉ có hai khu."""
+
+    def with_province(route: Route) -> None:
+        data = route.fetch().json()
+        top = data["features"][0]
+        props = top["properties"] | {"geo_code": "01", "name": "Tỉnh mẫu", "level": "tinh"}
+        data["features"].append(top | {"properties": props})
+        route.fulfill(json=data)
+
+    up = '<h2>Khu</h2><button data-select-area="01">Tỉnh mẫu</button>'
+    down = '<h2>Tỉnh mẫu</h2><button data-show-level="xa_phuong">Xem xã, phường</button>'
+    page.route("**/api/v1/regions", with_province)
+    page.route("**/ui/regions/TEST-A/profile?*", lambda r: r.fulfill(content_type="text/html", body=up))
+    page.route("**/ui/regions/01/profile?*", lambda r: r.fulfill(content_type="text/html", body=down))
+    page.goto(live_server)
+    expect(page.locator("#local-areas path")).to_have_count(2)
+    page.fill("#search", "TEST-A")
+    page.click('#search-results [data-select-area="TEST-A"]')
+    page.click('#profile [data-select-area="01"]')
+    expect(page.locator("#local-areas path")).to_have_count(1)
+    expect(page.locator('#local-areas path.selected[data-code="01"]')).to_have_count(1)
+    assert page.input_value("#area-level") == "tinh"
+    page.click("#profile [data-show-level]")
+    expect(page.locator("#local-areas path")).to_have_count(2)
 
 
 def test_ranking_updates_when_weight_changes(page: Page, live_server: str) -> None:

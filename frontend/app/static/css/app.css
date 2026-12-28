@@ -75,7 +75,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
   display: flex; align-items: center; gap: var(--s5); height: var(--topbar); padding: 0 var(--s4);
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
-.brand { flex: none; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.brand { flex: none; display: flex; align-items: center; gap: var(--s2); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
 .topnav { display: flex; align-self: stretch; gap: var(--s4); }
 .topnav a {
   display: flex; align-items: center; padding: 2px 2px 0; color: var(--muted); text-decoration: none;
@@ -194,6 +194,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 .intro h2 { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; margin: var(--s2) 0 var(--s3); }
 .intro p { margin-bottom: var(--s4); color: var(--muted); }
 .intro .btn { color: var(--ink); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s2); margin-bottom: var(--s2); font-size: 13px; color: var(--muted); }
 .profile h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.015em; }
 .meta { margin: var(--s1) 0 var(--s4); font-size: 13px; color: var(--muted); }
 .meta code { margin-right: var(--s2); color: var(--ink); }
@@ -544,6 +545,9 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .app { grid-template: "top" auto "stage" 44dvh "right" minmax(0, 1fr) / minmax(0, 1fr); }
   .topbar { flex-wrap: wrap; height: auto; gap: 0 var(--s4); padding: 0 var(--s3); }
   .app > .topbar { padding-bottom: var(--s2); }
+  /* Hết chỗ cho cả tên: chỉ còn dấu hiệu, tên vẫn được đọc cho người dùng trình đọc màn hình */
+  .brand { position: relative; min-height: 44px; }
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topnav { gap: var(--s3); }
   .usernav { gap: var(--s3); }
   .usernav .wide { display: none; }
@@ -556,7 +560,7 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .panel.right { border: 0; border-top: 1px solid var(--line); }
   .panel.left { border: 0; }
   .radio, .check { min-height: 40px; }
-  .btn.small, .cell-card .link { min-height: 36px; }
+  .btn.small, .crumbs .link, .cell-card .link { min-height: 36px; }
   .legend { left: var(--s2); bottom: 56px; width: 196px; padding: 6px var(--s2); }
   .stage:has(#local-map) .legend { bottom: 58px; }
   /* Dòng cuối là nguồn bản đồ: OpenStreetMap yêu cầu luôn hiện */

@@ -1,6 +1,6 @@
 {# Thanh điều hướng dùng chung cho "/" và "/studio"; page: "map" | "studio" | "pricing" | "account" | "login" | "error" #}
 <header class="topbar">
-  <a class="brand" href="/">VietMarket Map</a>
+  <a class="brand" href="/"><img src="{{ asset('img/logo.svg') }}" alt="" width="26" height="26"><span>VietMarket Map</span></a>
   <nav class="topnav" aria-label="Trang">
     <a href="/" {% if page == "map" %}aria-current="page"{% endif %}>Bản đồ</a>
     <a href="/studio" {% if page == "studio" %}aria-current="page"{% endif %}>Phân tích</a>

@@ -24,6 +24,7 @@ MAP = {
     "zone_direction": "inbound",
     "route_mode": "walk",
 }
+NAMED = "attachment; filename=\"vietmarket-du-an.pdf\"; filename*=UTF-8''Qu%C3%A1n.pdf"
 STAMP = "2026-12-27T01:00:00+00:00"
 PROJECT = {
     "id": PID,
@@ -57,6 +58,10 @@ def backend(request: httpx.Request) -> httpx.Response:
     found = {PID: PROJECT, SITES_ID: SITES}.get(path.split("/")[2])
     if not found:
         return httpx.Response(404, json={"detail": "Không tìm thấy dự án này."})
+    if path.endswith("/report.pdf"):
+        if found is SITES:  # giả làm tài khoản không có quyền xuất
+            return denied(403, "upgrade_required", "export")
+        return httpx.Response(200, content=b"%PDF-1.4", headers={"content-disposition": NAMED})
     if request.method == "DELETE":
         return httpx.Response(204)
     if request.method == "PATCH" and not body["name"].strip():
@@ -123,6 +128,22 @@ def test_project_list(client):
         assert client.post(f"/projects/sai/{action}", data=data).status_code == 404
     assert client.post(f"/projects/{PID}/rename", data={"name": " "}).status_code == 400
     assert client.post(f"/projects/{PID}/delete", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+
+
+def test_download_report(client):
+    link = f"/projects/{PID}/report.pdf"
+    r = client.get(link, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login?next=/projects"
+    sign_in(client)
+    r = client.get(link)
+    assert r.content.startswith(b"%PDF") and r.headers["content-type"] == "application/pdf"
+    assert r.headers["content-disposition"] == NAMED and "no-store" in r.headers["cache-control"]
+    r = client.get(f"/projects/{SITES_ID}/report.pdf", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/pricing?feature=export"
+    for bad in (FULL, "sai"):
+        page = client.get(f"/projects/{bad}/report.pdf", headers={"accept": "text/html"})
+        assert page.status_code == 404 and "<html" in page.text
+    assert f'href="{link}"' in client.get("/projects").text and f'href="{link}"' in save(client)
 
 
 def test_json_for_studio(client):
