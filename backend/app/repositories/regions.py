@@ -45,6 +45,29 @@ def get(geo_code: str) -> Row | None:
     return query_one("SELECT * FROM area_overview WHERE geo_code = %s", (geo_code,))
 
 
+def parents(geo_code: str) -> list[Row]:
+    """Các cấp phía trên, từ cao xuống thấp."""
+    return query(
+        """
+        WITH RECURSIVE up AS (
+          SELECT parent_code, 1 AS step FROM admin_units WHERE geo_code = %s
+          UNION ALL
+          SELECT a.parent_code, up.step + 1 FROM admin_units a JOIN up ON a.geo_code = up.parent_code
+          WHERE up.step < 5)
+        SELECT a.geo_code, a.name, a.level FROM up JOIN admin_units a ON a.geo_code = up.parent_code
+        ORDER BY up.step DESC""",
+        (geo_code,),
+    )
+
+
+def children(geo_code: str) -> Row | None:
+    """Cấp ngay bên dưới và số địa bàn đã nạp; None khi chưa nạp cấp nào."""
+    return query_one(
+        "SELECT level, count(*)::int AS total FROM admin_units WHERE parent_code = %s GROUP BY level",
+        (geo_code,),
+    )
+
+
 def sources_for(geo_code: str) -> list[Row]:
     return query(
         """

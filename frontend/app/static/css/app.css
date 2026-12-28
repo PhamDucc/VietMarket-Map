@@ -194,6 +194,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 .intro h2 { font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; margin: var(--s2) 0 var(--s3); }
 .intro p { margin-bottom: var(--s4); color: var(--muted); }
 .intro .btn { color: var(--ink); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s2); margin-bottom: var(--s2); font-size: 13px; color: var(--muted); }
 .profile h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.015em; }
 .meta { margin: var(--s1) 0 var(--s4); font-size: 13px; color: var(--muted); }
 .meta code { margin-right: var(--s2); color: var(--ink); }
@@ -556,7 +557,7 @@ body > .site-footer { width: 100%; max-width: 1040px; margin: auto auto 0; paddi
   .panel.right { border: 0; border-top: 1px solid var(--line); }
   .panel.left { border: 0; }
   .radio, .check { min-height: 40px; }
-  .btn.small, .cell-card .link { min-height: 36px; }
+  .btn.small, .crumbs .link, .cell-card .link { min-height: 36px; }
   .legend { left: var(--s2); bottom: 56px; width: 196px; padding: 6px var(--s2); }
   .stage:has(#local-map) .legend { bottom: 58px; }
   /* Dòng cuối là nguồn bản đồ: OpenStreetMap yêu cầu luôn hiện */

@@ -35,7 +35,20 @@ class AreaOverview(BaseModel):
     anchor_density: float | None = None
 
 
+class ParentOut(BaseModel):
+    geo_code: str
+    name: str
+    level: str
+
+
+class ChildrenOut(BaseModel):
+    level: str
+    total: int
+
+
 class ProfileOut(AreaOverview):
+    parents: list[ParentOut]  # từ cao xuống thấp
+    children: ChildrenOut | None
     notes: list[str]
     sources: list[SourceOut]
 

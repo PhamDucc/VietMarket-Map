@@ -81,6 +81,8 @@ def profile(geo_code: str) -> Row | None:
     _densities(r)
     r["notes"] = data_notes(r)
     r["sources"] = repo.sources_for(geo_code)
+    r["parents"] = repo.parents(geo_code)
+    r["children"] = repo.children(geo_code)
     if geo_code == "01" and r.get("pop_source") == "hn_plan":
         r["notes"].append("Tổng dẫn xuất từ 126 xã/phường theo cùng phiên bản VN-2025.")
     return r

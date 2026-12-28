@@ -8,6 +8,7 @@ from pipelines.chain_benchmark import benchmark as chain_check
 from pipelines.coffee_anchors import matches
 from pipelines.coffee_gap import gap
 from pipelines.coffee_prices import benchmark
+from pipelines.coffee_score import with_parts
 from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
@@ -46,7 +47,11 @@ def study():
 @router.get("/grid")
 def cells(max_cafes: int = Query(100, ge=0, le=1000), school_m: int = Query(0, ge=0, le=5000)):
     d = grid_snapshot()
-    return dict(cells=matches(d["cells"], max_cafes, school_m), total=len(d["cells"]), holdout=d["holdout"])
+    return dict(
+        cells=matches(with_parts(d["cells"]), max_cafes, school_m),
+        total=len(d["cells"]),
+        holdout=d["holdout"],
+    )
 
 
 @router.get("/report.pdf", dependencies=[Depends(require("export"))])

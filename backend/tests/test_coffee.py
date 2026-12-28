@@ -2,7 +2,7 @@ from pipelines.coffee_anchors import matches
 from pipelines.coffee_gap import gap
 from pipelines.coffee_match import reconcile
 from pipelines.coffee_prices import benchmark
-from pipelines.coffee_score import score
+from pipelines.coffee_score import score, with_parts
 from pipelines.coffee_segments import segments
 from pipelines.coffee_sources import SOURCES
 from pipelines.coffee_stability import compare
@@ -32,6 +32,16 @@ def test_grid_missing_and_filters():
     assert rows[0]["score"] == 100 and rows[1]["score"] is None
     assert not matches(rows, 0, 200)
     assert len(matches(rows, 0, 400)) == 3
+
+
+def test_grid_parts_add_up_to_the_score():
+    base = dict(area=62500, school=100)
+    cells = [dict(base, id=str(i), near=1 + i * 7, other=i % 5) for i in range(9)]
+    rows = with_parts(score([*cells, dict(base, id="weak", near=0, other=2)]))
+    for r in rows[:-1]:
+        assert round(sum(p["points"] for p in r["parts"]), 1) == r["score"]
+        assert all(0 <= p["points"] <= p["max"] for p in r["parts"])
+    assert rows[-1]["score"] is None and rows[-1]["parts"] == []
 
 
 def test_secondary_signals():

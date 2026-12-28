@@ -340,6 +340,8 @@
   const cellLabel = (c) => c.score === null ? "chưa chấm điểm · " + c.confidence
     : "Điểm " + fmt(c.score, 1) + " · " + c.confidence;
 
+  const pointParts = (c) => c.parts.map((p) => p.label + " " + fmt(p.points, 1) + "/" + p.max).join(", ");
+
   function gridColour(score) {
     return typeof score === "number"
       ? classColors(GRID_BREAKS.length)[GRID_BREAKS.filter((t) => score >= t).length] : NO_DATA;
@@ -378,6 +380,7 @@
     };
     add("strong", "Ô " + c.id);
     add("p", cellLabel(c));
+    if (c.parts?.length) add("p", "Gồm: " + pointParts(c) + ".").className = "cell-parts";
     add("p", fmt(c.near) + " điểm hút khách trong 400 m, " + fmt(c.other) + " quán cà phê trong ô (không tính "
       + "chuỗi tách riêng để kiểm chứng). Trường gần nhất: " + (c.school === null ? "chưa có dữ liệu" : fmt(c.school) + " m") + ".")
       .className = "cell-detail";
@@ -531,10 +534,20 @@
       { target: "#profile", values: { group: $('#start-form [name="group"]').value } });
   }
 
+  /** Đổi cấp địa giới đang vẽ; cấp chưa có dữ liệu thì giữ nguyên. */
+  function showLevel(level) {
+    const picker = $("#area-level");
+    if (!level || picker.value === level || ![...picker.options].some((o) => o.value === level)) return;
+    picker.value = level;
+    picker.dispatchEvent(new Event("change"));
+  }
+
   function selectArea(code, opts) {
     opts = opts || {};
     closeCell();
     state.selected = code;
+    const area = state.allAreas?.features.find((f) => f.properties.geo_code === code);
+    showLevel(area?.properties.level);
     updatePaint();
     const sel = $("#selected-code");
     if (sel) sel.value = code;
@@ -552,7 +565,10 @@
         const f = state.areas.features.find((x) => x.properties.geo_code === code);
         if (f) center = [f.properties.lng, f.properties.lat];
       }
-      if (center) state.map.flyTo({ center, zoom: 13.5, essential: true });
+      // Tỉnh và cả nước rộng hơn khung nhìn của một phường: thu vừa ranh giới
+      const wide = ["tinh", "quoc_gia"].includes(area?.properties.level) && bboxOf({ features: [area] });
+      if (wide) state.map.fitBounds([[wide[0], wide[1]], [wide[2], wide[3]]], { padding: 24 });
+      else if (center) state.map.flyTo({ center, zoom: 13.5, essential: true });
     }
   }
 
@@ -1557,6 +1573,8 @@
     // Nút có data-select-area (kết quả tìm kiếm, tên trong bảng xếp hạng) được HTMX chèn vào sau,
     // nên bắt sự kiện ở document.
     document.addEventListener("click", (e) => {
+      const down = e.target.closest("[data-show-level]");
+      if (down) showLevel(down.dataset.showLevel);
       const btn = e.target.closest("[data-select-area]");
       if (!btn) return;
       const lng = parseFloat(btn.dataset.lng), lat = parseFloat(btn.dataset.lat);
@@ -1598,6 +1616,7 @@
     loadPois();
     try {
       const areas = await getJSON("/regions");
+      state.allAreas = areas;
       // Render one level at a time so a province never obscures its wards.
       const picker = $("#area-level");
       for (const [id, name] of [["xa_phuong", "Xã, phường Hà Nội"], ["tinh", "Tỉnh, thành phố"], ["quoc_gia", "Việt Nam"]]) {

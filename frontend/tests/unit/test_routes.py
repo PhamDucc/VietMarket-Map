@@ -452,6 +452,20 @@ def test_pilot_profile_shows_demand_or_says_missing():
         assert r.status_code == 200 and "chưa có dữ liệu nghiên cứu" in r.text and "Phường Cầu Giấy" in r.text
 
 
+def test_profile_links_to_other_levels():
+    area = {
+        "geo_code": "01", "name": "Hà Nội", "geography_version": "VN-2025", "population": None, "pop_period": None,
+        "pop_status": None, "cafe_density": 1, "area_km2": 1, "n_cafe": 1, "n_education": 1, "n_office": 1,
+        "n_transit": 1, "n_poi": 0, "n_verified": 0, "demand_index": None, "notes": [], "sources": [],
+        "parents": [{"geo_code": "VN", "name": "Việt Nam", "level": "quoc_gia"}],
+        "children": {"level": "xa_phuong", "total": 126},
+    }  # fmt: skip
+    for c in _client(lambda request: httpx.Response(200, json=area)):
+        html = c.get("/ui/regions/01/profile").text
+        assert 'data-select-area="VN">Việt Nam<' in html
+        assert 'data-show-level="xa_phuong">Xem 126 xã, phường trên bản đồ<' in html
+
+
 def test_start_step_shows_choices_and_says_when_data_is_missing():
     area = {
         "geo_code": "00001", "name": "Phường <b>A</b>", "rank": 1, "best": 1, "worst": 3, "access": 12.5, "cafes": 40,

@@ -44,6 +44,22 @@ def test_demo_fallback_and_boundary_isolation(db_url, monkeypatch):
             load_boundaries(conn, [{"geo_code": "OTHER"}])
 
 
+def test_levels_above_and_below(db_url, monkeypatch):
+    with psycopg.connect(db_url, row_factory=dict_row) as conn, conn.transaction(force_rollback=True):
+        monkeypatch.setattr(regions, "query", lambda sql, args: conn.execute(sql, args).fetchall())
+        monkeypatch.setattr(regions, "query_one", lambda sql, args: conn.execute(sql, args).fetchone())
+        for code, level, parent in (("VN", "quoc_gia", None), ("01", "tinh", "VN")):
+            conn.execute(
+                "INSERT INTO admin_units(geo_code,name,level,parent_code,geom) "
+                "SELECT %s,%s,%s,%s,geom FROM admin_units WHERE geo_code='TEST-A'",
+                (code, code, level, parent),
+            )
+        conn.execute("UPDATE admin_units SET parent_code='01' WHERE geo_code LIKE 'TEST-%%'", ())
+        assert [r["geo_code"] for r in regions.parents("TEST-A")] == ["VN", "01"]
+        assert regions.children("01") == {"level": "xa_phuong", "total": 2}
+        assert regions.parents("VN") == [] and regions.children("TEST-A") is None
+
+
 def test_province_outline_is_lighter_but_keeps_islands(db_url, monkeypatch):
     """Đường bờ răng cưa khoảng 30 m cùng một đảo nhỏ: cấp tỉnh bỏ răng cưa, xã giữ nguyên, đảo luôn còn."""
     coast = [[105 + i / 1000, 20 + (0.0003 if i % 2 else 0)] for i in range(101)]
