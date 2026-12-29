@@ -202,7 +202,7 @@ window.installExpansion = (state,bboxOf) => {
     panel.open = true;
     if (!await prepare() || revision) return;
     if (isView && input("layer").value !== url.get("layer")) {
-      status.textContent = outlets(url.get("layer")) ? "Chưa nạp dữ liệu điểm kinh doanh." : "Chưa nạp dữ liệu đối chiếu doanh nghiệp.";
+      status.textContent = outlets(url.get("layer")) ? "Chưa nạp dữ liệu điểm kinh doanh." : "Danh bạ công ty chỉ dùng nội bộ, không có trên máy chủ này.";
       return;
     }
     if (!focused) {

@@ -19,7 +19,7 @@ INDICATORS: list[dict[str, str]] = [
         "id": "cafe_density",
         "label": "Mật độ quán cà phê",
         "unit": "quán/km²",
-        "note": "Tỷ lệ theo diện tích; từ dữ liệu mở OSM, có thể thiếu quán.",
+        "note": "Tỷ lệ theo diện tích; từ dữ liệu mở OSM, có thể thiếu quán. Nơi OSM chưa ghi quán nào để màu xám.",
         "digits": "1",
     },
     {
@@ -33,7 +33,7 @@ INDICATORS: list[dict[str, str]] = [
         "id": "n_cafe",
         "label": "Số quán cà phê",
         "unit": "quán",
-        "note": "Số tuyệt đối; phường lớn sẽ có số cao hơn.",
+        "note": "Số tuyệt đối; phường lớn sẽ có số cao hơn. Nơi OSM chưa ghi quán nào để màu xám.",
         "digits": "0",
     },
     {

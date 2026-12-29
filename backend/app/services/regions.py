@@ -13,6 +13,9 @@ def _densities(r: Row) -> None:
     # Điểm chỉ thu thập ở Hà Nội: tỉnh khác và cả nước là chưa có dữ liệu, không phải 0 quán
     if r["level"] == "quoc_gia" or (r["level"] == "tinh" and not r["n_poi"]):
         r.update(dict.fromkeys(POI_COUNTS))
+    # Cùng quy ước với bảng xếp hạng: nguồn mở không ghi quán nào là thiếu dữ liệu, không phải 0 quán
+    if r["level"] == "xa_phuong" and r.get("geography_version") == "VN-2025" and r["n_cafe"] == 0:
+        r["n_cafe"] = None
     if (
         r.get("geo_code") == "01"
         and r.get("geography_version") == "VN-2025"
@@ -25,7 +28,7 @@ def _densities(r: Row) -> None:
     area = r["area_km2"] or 0
     r["population_density"] = r["population"] / area if area and r["population"] is not None else None
     counted = area and r["n_poi"] is not None
-    r["cafe_density"] = r["n_cafe"] / area if counted else None
+    r["cafe_density"] = r["n_cafe"] / area if counted and r["n_cafe"] is not None else None
     r["anchor_density"] = (r["n_education"] + r["n_office"] + r["n_transit"]) / area if counted else None
 
 
@@ -69,6 +72,8 @@ def data_notes(r: Row) -> list[str]:
         notes.append("Nhu cầu khách hàng được xem xét gián tiếp qua dữ liệu thứ cấp.")
     if r["n_poi"] is None:
         notes.append("Quán, trường học, văn phòng, bến xe mới thu thập trong Hà Nội.")
+    elif r["n_cafe"] is None:
+        notes.append("OpenStreetMap chưa ghi quán cà phê nào ở đây, không có nghĩa là không có quán.")
     elif r["n_poi"] and r["n_verified"] == 0:
         notes.append("Điểm bán theo nguồn mở có thể thiếu hoặc chưa cập nhật.")
     return notes

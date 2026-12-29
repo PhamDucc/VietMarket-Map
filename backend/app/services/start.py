@@ -4,6 +4,7 @@ Nhu cầu, mong muốn của từng nhóm là giả định từ nguồn thứ c
 công khai của các chuỗi, không làm đổi thứ hạng của phường.
 """
 
+from statistics import median
 from typing import Any
 
 from fastapi import HTTPException
@@ -45,12 +46,14 @@ def shortlist(wards: list[dict[str, Any]], group: str, ward: str) -> dict[str, A
             "worst": max(r["ranks"]),
             "access": r["access"],
             "cafes": r["count"],
+            "supply": r["supply"],
         }
         for r in ranked
     ]
     top = rows[:MAX_COMPARE]
     asked = next((r for r in rows[MAX_COMPARE:] if r["geo_code"] == ward), None)
-    return {"total": len(rows), "top": top, "asked": asked}
+    median_supply = round(median(r["supply"] for r in rows), 1) if rows else None
+    return {"total": len(rows), "top": top, "asked": asked, "median_supply": median_supply}
 
 
 def start(group: str, budget: int, ward: str = "") -> dict[str, Any]:

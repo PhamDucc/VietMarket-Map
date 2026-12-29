@@ -466,6 +466,20 @@ def test_profile_links_to_other_levels():
         assert 'data-show-level="xa_phuong">Xem 126 xã, phường trên bản đồ<' in html
 
 
+def test_public_site_says_the_company_directory_is_internal():
+    for has in (True, False):
+
+        def handler(request: httpx.Request, has: bool = has) -> httpx.Response:
+            if request.url.path.endswith("/meta"):
+                return httpx.Response(200, json=META | {"has_companies": has})
+            return fake_backend(request)
+
+        for c in _client(handler):
+            for page in (c.get("/?map=local").text, c.get("/studio").text):
+                assert ("Danh bạ công ty chỉ dùng nội bộ" in page) is not has
+            assert ("data-companies" in page) is has
+
+
 def test_start_step_shows_choices_and_says_when_data_is_missing():
     area = {
         "geo_code": "00001", "name": "Phường <b>A</b>", "rank": 1, "best": 1, "worst": 3, "access": 12.5, "cafes": 40,

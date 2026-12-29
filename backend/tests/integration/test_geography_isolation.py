@@ -103,3 +103,13 @@ def test_uncollected_areas_are_missing_not_zero(level, n_poi, known):
     region_service._densities(row)
     assert (row["cafe_density"] is not None, row["n_cafe"] is not None) == (known, known)
     assert any("mới thu thập trong Hà Nội" in n for n in region_service.data_notes(row)) != known
+
+
+def test_ward_without_recorded_cafes_is_missing_not_zero():
+    row = {"geo_code": "00562", "level": "xa_phuong", "geography_version": "VN-2025", "area_km2": 2.0}
+    row |= {"population": 10, "pop_status": "reference", "demand_index": None, "n_poi": 5, "n_verified": 0}
+    row |= {"n_cafe": 0, "n_education": 4, "n_office": 0, "n_transit": 1}
+    region_service._densities(row)
+    assert row["n_cafe"] is None and row["cafe_density"] is None
+    assert row["n_office"] == 0 and row["anchor_density"] == 2.5
+    assert any("không có nghĩa là không có quán" in n for n in region_service.data_notes(row))

@@ -256,7 +256,8 @@ window.customerResearch = (() => {
   async function localContext(code,signal){
     const line=id("local");
     line.textContent="Đang đối chiếu các lớp bản đồ…";
-    const calls=["roads","roads&alley=true","pois","expansion&layer=coverage","expansion&layer=numbered"];
+    const companies="companies" in document.querySelector(".studio").dataset;
+    const calls=["roads","roads&alley=true","pois",...(companies?["expansion&layer=coverage","expansion&layer=numbered"]:[])];
     const counts=await Promise.all(calls.map(async path=>{
       const [route,...filters]=path.split("&");
       try{
@@ -267,11 +268,11 @@ window.customerResearch = (() => {
     }));
     if(signal.aborted)return;
     const [roads,alleys,pois,sites,matched]=counts.map(format);
-    const link=node("a","Xem hồ sơ có mốc trên bản đồ ↗");
-    link.href="/?"+new URLSearchParams({map:document.querySelector(".studio").dataset.mapMode==="offline"?"offline":"local",companies:"off",layer:"coverage",ward:code});
+    const link=node("a",companies?"Xem hồ sơ có mốc trên bản đồ ↗":"Xem điểm kinh doanh trên bản đồ ↗");
+    link.href="/?"+new URLSearchParams({map:document.querySelector(".studio").dataset.mapMode==="offline"?"offline":"local",companies:"off",layer:companies?"coverage":"outlets",ward:code});
     link.target="_blank";link.rel="noopener";
     line.replaceChildren(node("strong","Lớp bản đồ · "+code),node("br"),
-      node("span",roads+" đoạn đường giao địa bàn, gồm "+alleys+" đoạn ngõ/ngách · "+pois+" POI · "+sites+" hồ sơ có mốc, gồm "+matched+" đã duyệt hoặc khớp địa chỉ. "),
+      node("span",roads+" đoạn đường giao địa bàn, gồm "+alleys+" đoạn ngõ/ngách · "+pois+" POI"+(companies?" · "+sites+" hồ sơ có mốc, gồm "+matched+" đã duyệt hoặc khớp địa chỉ":"")+". "),
       link,node("br"),node("span","Các đoạn qua ranh giới có thể xuất hiện ở hai địa bàn. Số đoạn không đo lưu lượng.","cr-note"));
   }
   function select(data,code){

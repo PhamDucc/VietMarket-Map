@@ -120,11 +120,12 @@ def estimate(study: Study, rows: list[dict[str, Any]]) -> dict[str, Any]:
         pop = row["population"]
         pois = row.pop("osm_pois", sum(counts.values()))
         signals = segments(study.category, counts if pois else {})
+        # Không ghi nhận điểm nào thường do nguồn thiếu, nên không coi là thị trường trống
         row.update(
-            competitors=n,
+            competitors=n or None,
             competitor_ids=ids,
-            per_10k=round(10000 * n / pop, 2) if pop and pois else None,
-            per_km2=round(n / row["area_km2"], 2) if row["area_km2"] and pois else None,
+            per_10k=round(10000 * n / pop, 2) if pop and pois and n else None,
+            per_km2=round(n / row["area_km2"], 2) if row["area_km2"] and pois and n else None,
             segments=signals,
             signals=sum(signals.values()),
             pois=pois,

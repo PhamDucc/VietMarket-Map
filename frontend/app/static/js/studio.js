@@ -1,5 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const hasCompanies = "companies" in document.querySelector(".studio").dataset;
 const fmt = (n) => (n == null ? "—" : typeof n === "number" ? n.toLocaleString("vi-VN") : n);
 const fold = (s) =>
   s
@@ -139,7 +140,7 @@ function tab(name) {
   }
   // Tải lại trang hoặc bấm Quay lại từ bản đồ thì vẫn ở tab này
   if (tabOf(location.hash.slice(1).split("&")[0])?.dataset.tab !== name) history.replaceState(null, "", "#" + name);
-  if (name === "review" && !companiesLoaded) run(loadCompanies)();
+  if (name === "review" && hasCompanies && !companiesLoaded) run(loadCompanies)();
   if (name === "alerts") showAlerts();
   if (name === "sites") openSiteMap();
 }
@@ -242,10 +243,10 @@ function renderSignal() {
   if (!r) return;
   const details=$("insight");
   const a=el("a","Xem địa bàn trên bản đồ","btn small");
-  a.href="/?layer=coverage&companies=off&ward="+r.ward+"&supply="+(study.supply||"osm");
+  a.href="/?layer="+(hasCompanies?"coverage":"outlets")+"&companies=off&ward="+r.ward+"&supply="+(study.supply||"osm");
   details.replaceChildren(el("h3",r.advice),
     el("p",(r.audience||"Chưa xác định nhóm khách")+" · "+r.confidence),
-    el("p",fmt(r.competitors)+" điểm cùng ngành · "+sourceName(study.supply)+" · Chênh lệch theo dân số "+fmt(r.gap)+"."),
+    el("p",(r.competitors==null?"Chưa ghi nhận điểm cùng ngành, có thể do thiếu dữ liệu":fmt(r.competitors)+" điểm cùng ngành")+" · "+sourceName(study.supply)+(r.gap==null?".":" · Chênh lệch theo dân số "+fmt(r.gap)+".")),
     el("p",fmt(sumOutlets(r.outlets))+" bản ghi kinh doanh tổng hợp. Mật độ điểm không đo lượng khách."),a);
   if(study.category==="cafe"){
     const price=Number($("price").value);
@@ -858,6 +859,7 @@ function directoryLink(r){
   return link;
 }
 let lookupVersion = 0;
+document.querySelector("[data-open-market]")?.addEventListener("click", () => tab("expansion"));
 async function loadCompanies() {
   const version = ++lookupVersion;
   notify("Đang đối chiếu danh bạ…");

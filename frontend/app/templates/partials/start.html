@@ -21,7 +21,7 @@
 
 <h3>Phường nên xem trước</h3>
 {% if r.areas and r.areas.top %}
-{% macro ward(a) %}<li><b>{{ a.rank }}</b><div><button type="button" class="link" data-select-area="{{ a.geo_code }}">{{ a.name }}</button><small>{{ a.access | fmt(1) }} {{ anchor }} trên km², {{ a.cafes | fmt }} quán cà phê{% if a.best != a.worst %}; <span>hạng {{ a.best }}–{{ a.worst }}</span> khi đổi trọng số{% endif %}</small></div></li>{% endmacro %}
+{% macro ward(a) %}<li><b>{{ a.rank }}</b><div><button type="button" class="link" data-select-area="{{ a.geo_code }}">{{ a.name }}</button><small>{{ a.access | fmt(1) }} {{ anchor }} trên km², {{ a.cafes | fmt }} quán cà phê{% if a.supply is defined %} ({{ a.supply | fmt(1) }} trên 10.000 dân){% endif %}{% if a.best != a.worst %}; <span>hạng {{ a.best }}–{{ a.worst }}</span> khi đổi trọng số{% endif %}</small></div></li>{% endmacro %}
 <ul class="start-areas">
   {% for a in r.areas.top %}{{ ward(a) }}{% endfor %}
   {% if r.areas.asked %}{{ ward(r.areas.asked) }}{% endif %}
@@ -29,7 +29,11 @@
 {% if r.areas.top | length >= 2 %}
 <p><button type="button" class="btn primary" data-compare="{{ r.areas.top | map(attribute='geo_code') | join(',') }}">So sánh {{ r.areas.top | length }} phường đầu</button></p>
 {% endif %}
-<p class="hint">Xếp trong {{ r.areas.total }} phường đủ dữ liệu theo số {{ anchor }} và dân cư trên km², cộng cho nơi ít quán trên đầu người. Dữ liệu thiếu quán có thể làm một nơi trông ít cạnh tranh. Thứ hạng này khác tab Xếp hạng. <a href="/studio#demand">Xem cách tính và các xã</a></p>
+<p class="hint">So {{ r.areas.total }} phường đủ dữ liệu: {{ anchor }} trên km² chiếm 55%, dân cư trên km² và ít quán trên đầu người chia đều phần còn lại.{% if r.areas.median_supply %} Mức giữa là {{ r.areas.median_supply | fmt(1) }} quán trên 10.000 dân; nơi cao hơn nhiều là đã đông đối thủ.{% endif %}</p>
+<details class="start-menu"><summary>Vì sao khác tab Xếp hạng?</summary>
+  <p class="hint">Danh sách này trả lời "nhóm khách đã chọn tập trung ở đâu", nên nơi nhiều {{ anchor }} vẫn đứng cao dù đã đông quán. Tab Xếp hạng trả lời "nơi nào còn cơ hội" cho mọi nhóm khách: tính theo tổng dân số, mọi điểm hút khách và trừ điểm nơi dày quán. Số quán ở đây gộp nhiều nguồn, còn tab Xếp hạng chỉ dùng OpenStreetMap. Nên ưu tiên nơi đứng cao ở cả hai.</p>
+</details>
+<p class="hint">Dữ liệu thiếu quán có thể làm một nơi trông ít cạnh tranh. <a href="/studio#demand">Xem cách tính và các xã</a></p>
 {% elif r.areas %}
 <p class="hint">Chưa đủ phường có dữ liệu để xếp cho nhóm khách này.</p>
 {% else %}

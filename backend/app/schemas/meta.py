@@ -12,6 +12,7 @@ class MetaOut(BaseModel):
     poi_from: date | None = None  # ngày chụp dữ liệu điểm, cũ nhất và mới nhất
     poi_to: date | None = None
     has_demo: bool
+    has_companies: bool  # danh bạ công ty chỉ có ở bản nội bộ
     sources: list[SourceOut]
     weights: dict[str, float]
     weight_labels: dict[str, str]

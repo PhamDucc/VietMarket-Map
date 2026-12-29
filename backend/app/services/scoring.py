@@ -48,8 +48,8 @@ STRONG = {
     "competition": "ít quán cà phê trên km²",
 }
 WEAK = {
-    "size": "dân số ít hơn nơi khác",
-    "access": "ít trường, văn phòng, bến xe trên km²",
+    "size": "dân số thấp hơn nơi dẫn đầu",
+    "access": "trường, văn phòng, bến xe trên km² thấp hơn nơi dẫn đầu",
     "demand": "nhu cầu ghi nhận thấp",
     "competition": "đã có nhiều quán cà phê trên km²",
 }

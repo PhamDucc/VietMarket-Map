@@ -57,7 +57,8 @@ def test_merged_coffee_does_not_replace_missing_baseline(monkeypatch):
     estimate(Study(category="cafe", supply="merged"), rows)
     market_insight.insights(rows)
     assert rows[1]["competitors"] == 1
-    assert rows[0]["per_10k"] == 0
+    # Có điểm khác nhưng nguồn không ghi quán nào: thiếu dữ liệu, không phải thị trường trống
+    assert all(rows[0][k] is None for k in ("competitors", "per_10k", "per_km2", "gap", "opportunity"))
     for r in rows[1:]:
         assert r["pois"] == 0
         assert all(r[k] is None for k in ("per_10k", "per_km2", "gap", "opportunity", "demand"))

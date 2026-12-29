@@ -11,6 +11,7 @@ def overview_counts() -> Row:
                (SELECT max(observed_at) FROM pois) AS poi_to,
                EXISTS (SELECT 1 FROM admin_units WHERE source_id = 'demo')
                  OR EXISTS (SELECT 1 FROM indicator_values WHERE observation_status = 'demo') AS has_demo,
+                 EXISTS (SELECT 1 FROM companies) AS has_companies,
                (SELECT count(*) FROM indicator_values WHERE indicator_id = 'population')::int AS n_population""")
     assert row is not None
     return row
