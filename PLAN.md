@@ -337,6 +337,7 @@ Migration Alembic cho 6 bảng dữ liệu bản đồ, chỉ mục GIST trên m
 - [x] Báo cáo Studio (PDF, Excel) và báo cáo lưới Cầu Giấy (PDF, có vẽ lưới) dựng bằng **ReportLab**, thay cho WeasyPrint để không phải cài thư viện hệ thống.
 - [x] Ảnh nền WeMap trong PDF của dự án đã lưu: trang `/projects/<id>/report` chụp bằng WeMap SDK (`preserveDrawingBuffer`) rồi gửi về ghép. WeMap lỗi hoặc không có khóa thì vẽ từ dữ liệu OSM.
 - [x] Xuất PDF thẳng từ dự án đã lưu, cả ba loại (bản đồ, so sánh mặt bằng, ô lưới): nút **Tải PDF** ở `/projects` và sau khi lưu trên bản đồ; cần gói Pro. Số liệu tính lại lúc tải.
+- [x] Sang Phân tích hoặc trang khác rồi quay về bản đồ vẫn còn nhóm khách, ngân sách, địa bàn, điểm A/B, danh sách so sánh và tab (`vmm.view` trong `sessionStorage`, tự xóa khi đóng thẻ).
 - [ ] Nội dung: ảnh bản đồ, địa chỉ, số liệu vị trí, S + đóng góp, tin cậy, nhãn "ước tính", nguồn, ngày xuất, © WeMap, © OpenStreetMap contributors, câu "không phải khuyến nghị đầu tư". *PDF của dự án đã có nền WeMap, tọa độ, điểm và đóng góp, tin cậy, nguồn, ngày xuất, câu lưu ý; thiếu địa chỉ của điểm A.*
 
 ### 5.5 Thanh toán VNPay sandbox (Ánh) — *tùy chọn*

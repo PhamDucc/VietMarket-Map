@@ -612,6 +612,45 @@ def test_four_steps_carry_the_choice(page: Page, live_server: str) -> None:
     assert "group=transit" in (sent.value.post_data or "") and "budget=100000" in (sent.value.post_data or "")
 
 
+def test_choices_survive_a_visit_to_studio(page: Page, live_server: str) -> None:
+    """Sang Phân tích rồi quay về: còn nhóm khách, ngân sách, địa bàn, điểm A, B, danh sách so sánh và tab."""
+    page.goto(live_server)
+    page.wait_for_selector("#local-areas path", state="attached")
+    page.select_option('#start-form [name="budget"]', "100000")
+    page.select_option('#start-form [name="group"]', "transit")
+    view = {"a": [105.8, 21.03], "b": [105.81, 21.04], "pins": ["TEST-A", "TEST-B"]}
+    page.goto(live_server + "/studio")  # rời trang: lựa chọn được ghi lại
+    saved = page.evaluate("JSON.parse(sessionStorage.getItem('vmm.view'))")
+    assert (saved["group"], saved["budget"], saved["tab"]) == ("transit", 100000, "tab-start")
+    page.evaluate("v => sessionStorage.setItem('vmm.view', JSON.stringify(v))", saved | view)
+
+    page.click('.topbar a[href="/"]:not(.brand)')
+    expect(page.locator("#panel-start")).to_be_visible()
+    expect(page.locator("#start-results")).to_contain_text("14/14 món mẫu")
+    page.locator("#rank-results [data-select-area='TEST-A']").first.evaluate("e => e.click()")
+    expect(page.locator("#profile h2")).to_have_text("Khu mẫu Á")
+    page.click('#profile a[href*="#overview"]')
+    page.wait_for_url("**/studio#**")
+
+    def kept() -> None:
+        expect(page.locator('#start-form [name="group"]')).to_have_value("transit")
+        expect(page.locator('#start-form [name="budget"]')).to_have_value("100000")
+        expect(page.locator("#site-a")).to_contain_text("21.03")
+        expect(page.locator("#site-b")).to_contain_text("21.04")
+        expect(page.locator("#rank-results .compare")).to_contain_text("So sánh 2 khu vực")
+
+    page.click('.topbar a[href="/"]:not(.brand)')
+    expect(page.locator("#profile h2")).to_have_text("Khu mẫu Á")
+    expect(page.locator("#panel-profile")).to_be_visible()
+    kept()
+
+    # Quay về bằng liên kết tới địa bàn khác: mở địa bàn đó, các lựa chọn còn lại vẫn giữ
+    page.goto(live_server + "/studio")
+    page.goto(live_server + "/#ward=TEST-B")
+    expect(page.locator("#profile h2")).to_have_text("Khu mẫu Bình")
+    kept()
+
+
 def test_site_tab_keeps_open_and_reports_problems(page: Page, live_server: str) -> None:
     page.goto(live_server)
     page.click('label[for="tab-site"]')
@@ -1057,6 +1096,7 @@ def test_links_between_map_and_studio(page: Page, live_server: str) -> None:
     expect(page.locator("#category")).to_have_value("cafe")
     expect(page.locator("#areas button")).to_have_count(2)
     expect(page.locator("#picked td")).to_have_count(0)
+    page.evaluate("sessionStorage.clear()")
     page.goto("about:blank")
     page.goto(live_server + "/#a=1,2&ward=abc")
     page.wait_for_selector("#local-areas path", state="attached")
