@@ -11,7 +11,7 @@
 
 {% block body %}
 {% with page = "studio" %}{% include "partials/topbar.html" %}{% endwith %}
-<div class="studio" data-map-mode="{{ map_mode }}" data-project="{{ project_id }}"{% if viewer and viewer.user %} data-signed-in{% endif %}>
+<div class="studio" data-map-mode="{{ map_mode }}" data-project="{{ project_id }}"{% if has_companies %} data-companies{% endif %}{% if viewer and viewer.user %} data-signed-in{% endif %}>
   <aside class="rail" aria-label="Phạm vi phân tích">
     <h1>Phân tích thị trường</h1>
     <label class="field">Nhóm ngành<select id="category" class="input">
@@ -267,7 +267,14 @@
         </article>
       </section>
       <section id="review" hidden>
+        {% if not has_companies %}
         <article>
+          <h2>Danh bạ công ty</h2>
+          {% include "partials/directory_closed.html" %}
+          <p><button type="button" class="btn" data-open-market>Xem điểm kinh doanh từ nguồn mở</button></p>
+        </article>
+        {% endif %}
+        <article{% if not has_companies %} hidden{% endif %}>
           <div class="flex">
             <h2>Ưu tiên xác thực địa chỉ</h2>
             <form class="actions" id="batch">
@@ -289,7 +296,7 @@
           <p id="quota"></p>
           <div id="queue" class="scroll"></div>
         </article>
-        <article>
+        <article{% if not has_companies %} hidden{% endif %}>
           <div class="flex">
             <h2>Tra cứu hồ sơ</h2>
             <form id="lookup" class="actions">

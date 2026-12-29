@@ -8,10 +8,14 @@ from app.services.supply import businesses
 def insights(rows: list[dict[str, Any]]) -> None:
     index = businesses()
     pop = sum(r["population"] or 0 for r in rows if r["population"] and r["pois"])
-    rate = sum(r["competitors"] for r in rows if r["population"] and r["pois"]) / pop if pop else None
+    rate = sum(r["competitors"] or 0 for r in rows if r["population"] and r["pois"]) / pop if pop else None
     for r in rows:
         p = r["population"]
-        gap = round(p * rate - r["competitors"], 1) if p and rate is not None and r["pois"] else None
+        gap = (
+            round(p * rate - r["competitors"], 1)
+            if p and rate is not None and r["pois"] and r["competitors"]
+            else None
+        )
         business = index[0].get(r["ward"], {}) if index else None
         seg = r["segments"]
         group = max(seg, key=seg.get) if any(seg.values()) else None

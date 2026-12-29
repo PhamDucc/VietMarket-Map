@@ -54,7 +54,7 @@ window.setupResearch = (state, selectArea) => {
     if(ward)dashboard(supply).then(d=>{
       const r=d.wards.find(w=>w.ward===ward);
       if(seq!==version||!r)return;
-      card.textContent=r.name+" · "+fmt(r.competitors)+" điểm cà phê · "+fmt(r.per_10k)+"/10.000 dân · "+fmt(r.density)+" dân/km². "+
+      card.textContent=r.name+" · "+(r.competitors==null?"chưa ghi nhận quán cà phê, có thể do thiếu dữ liệu":fmt(r.competitors)+" điểm cà phê · "+fmt(r.per_10k)+"/10.000 dân")+" · "+fmt(r.density)+" dân/km². "+
         (r.audience||"Thiếu chỉ báo")+" · "+r.confidence+". "+r.advice+".";
     }).catch(()=>{if(seq===version)card.textContent="Chưa tải được dữ liệu cạnh tranh.";});
     if(!map)return;

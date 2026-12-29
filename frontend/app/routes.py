@@ -214,6 +214,7 @@ def index(request: Request, api: Api, settings: SettingsDep, project: str = "") 
         "map.html",
         {
             "meta": meta,
+            "has_companies": not meta or meta.get("has_companies", True),
             "viewer": viewer_of(api) if meta else None,
             "backend_error": backend_error,
             "has_token": has_token,
@@ -445,7 +446,12 @@ def studio(request: Request, api: Api, settings: SettingsDep, project: str = "")
         "style": STYLES[0],
         "sdk": ui.wemap_sdk(offline) if offline or online else None,
     }
+    try:
+        has_companies = api.meta().get("has_companies", True)
+    except BackendError:
+        has_companies = True
     ctx = {"map_mode": mode, "viewer": viewer, "project_id": linked, "site_map": site_map}
+    ctx["has_companies"] = has_companies
     return templates.TemplateResponse(request, "studio.html", ctx, headers=PRIVATE)
 
 
