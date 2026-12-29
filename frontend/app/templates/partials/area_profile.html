@@ -1,7 +1,6 @@
 {% macro badge(s) %}{% set l = status_label(s) %}{% if l %}<span class="badge {{ l.tone }}">{{ l.text }}</span>{% endif %}{% endmacro %}
 {% macro row(label, value, unit="") %}<div class="dl-row"><dt>{{ label }}</dt><dd>{{ value }}{% if unit %} <small>{{ unit }}</small>{% endif %}</dd></div>{% endmacro %}
 {% macro count(label, n, unit) %}{% if n is none %}{{ row(label, '<span class="nodata">chưa có dữ liệu</span>' | safe) }}{% else %}{{ row(label, n | fmt, unit) }}{% endif %}{% endmacro %}
-{% set verified = ((100 * p.n_verified / p.n_poi) | round | int) if p.n_poi else 0 %}
 <div class="profile" data-geo-code="{{ p.geo_code }}">
   {% if p.parents %}
   <nav class="crumbs" aria-label="Lên cấp hành chính cao hơn">
@@ -53,12 +52,6 @@
   </section>
   {% endif %}
 
-  <h3>Độ tin cậy của số liệu</h3>
-  <dl class="stats">
-    {% if p.n_poi is not none %}{{ row("Đã xác minh thực địa", (p.n_verified | fmt) ~ "/" ~ (p.n_poi | fmt), "điểm (" ~ verified ~ "%)") }}{% endif %}
-    <div class="dl-row"><dt>Khảo sát nhu cầu</dt>
-      <dd>{% if p.demand_index is none %}<span class="nodata">chưa có dữ liệu</span>{% else %}{{ p.demand_index | fmt(1) }}{% endif %}</dd></div>
-  </dl>
   {% if p.notes %}
   <ul class="notes">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>
   {% endif %}
