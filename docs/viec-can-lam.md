@@ -342,10 +342,10 @@ Nhóm không đi thực địa. Thay bằng [đối chiếu trực tuyến](doi-
 
 ### 9.1 Báo cáo
 
-- [x] Báo cáo bài tập lớn: Word, PDF và ảnh (35 hình) ở `docs/reports/bao-cao-cuoi-ky/` (28/12/2026).
+- [x] Báo cáo bài tập lớn: Word, PDF và ảnh (36 hình) ở `docs/reports/bao-cao-cuoi-ky/` (28/12/2026).
 - [x] Điền bìa và tỷ lệ đóng góp trong báo cáo.
 - [x] Ảnh chụp cho từng tính năng, che token.
-- [x] Bảng đánh giá theo yêu cầu đề tài: Đạt, Một phần; nêu căn cứ (Bảng 28 của báo cáo).
+- [x] Bảng đánh giá theo yêu cầu đề tài: Đạt, Một phần; nêu căn cứ (Bảng 31 và 32 của báo cáo).
 - [ ] Tài liệu tham khảo [1]–[11] đủ đường dẫn.
 - [ ] Đối chiếu số tỉnh, số xã toàn quốc với nguồn chính thức.
 - [x] Rà lại toàn bộ `mapping-bao-cao.md` theo mã đang chạy (28/12/2026).

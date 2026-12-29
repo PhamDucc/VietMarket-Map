@@ -939,6 +939,7 @@
 
   // ---------- dự án: lưu và mở lại lựa chọn (không lưu kết quả tính) ----------
   const DRAFT = "vmm.draft";
+  const VIEW = "vmm.view";  // lựa chọn đang xem, giữ trong thẻ này khi sang trang khác rồi quay về
   const PROJECT_FIELDS = {
     group: '#start-form [name="group"]',
     budget: '#start-form [name="budget"]',
@@ -1066,7 +1067,12 @@
       const option = [...sourceEl.options].find((o) => o.value === p.market_source);
       if (option && !option.disabled) sourceEl.value = option.value;
     }
-    $("#tab-site").checked = true;
+    openTab(p.tab || "tab-site");
+  }
+
+  function openTab(id) {
+    const tab = $$(".tab-input").find((x) => x.id === id);
+    if (tab) tab.checked = true;
   }
 
   function compareAreas(codes) {
@@ -1232,18 +1238,22 @@
     if (await window.prepareMarket?.()) await finish();
   }
 
-  function showProject(p) {
-    restoreCompanies(p.companies);
-    const hasViewport = Boolean(
-      p.viewport && Array.isArray(p.viewport.center) && p.viewport.center.length === 2
-    );
-    const points = [p.a, p.b].filter(Boolean);
+  function restorePoints(p) {
     if (p.a) setPoint("a", p.a);
     if (p.a && Object.keys(p.checks || {}).length) {
       state.checks = { ...p.checks };
       $("#site-checks-form").requestSubmit();
     }
     if (p.b) setPoint("b", p.b);
+  }
+
+  function showProject(p) {
+    restoreCompanies(p.companies);
+    const hasViewport = Boolean(
+      p.viewport && Array.isArray(p.viewport.center) && p.viewport.center.length === 2
+    );
+    const points = [p.a, p.b].filter(Boolean);
+    restorePoints(p);
     if (p.ward) selectArea(p.ward, { fly: !hasViewport && (Boolean(state.local) || !points.length) });
     if (p.polygon) restorePolygon(p.polygon);
     const restoredView = hasViewport && restoreViewport(p.viewport);
@@ -1255,6 +1265,31 @@
       overlay.dispatchEvent(new Event("change"));
     }
     restoreMarket(p.market);
+    if (p.tab) openTab(p.tab);  // chọn địa bàn ở trên đã chuyển sang tab Hồ sơ
+  }
+
+  function readView() {
+    try {
+      return JSON.parse(sessionStorage.getItem(VIEW));
+    } catch {
+      return null;
+    }
+  }
+
+  function keepView() {
+    if (!state.shown) return;  // rời đi khi chưa nạp xong: giữ bản trước, không ghi đè bằng form trống
+    try {
+      sessionStorage.setItem(VIEW, JSON.stringify({ ...readProject(), tab: $(".tab-input:checked")?.id }));
+    } catch { /* trình duyệt chặn lưu: quay về thì chọn lại */ }
+  }
+
+  /** Mở bằng liên kết tới một nơi cụ thể: nơi đó được ưu tiên, phần còn lại lấy từ lựa chọn trước. */
+  function mergeView(view, link) {
+    if (!link.a) restorePoints(view);
+    if (link.ward || !location.hash || !view.ward) return;
+    const tab = $(".tab-input:checked").id;
+    selectArea(view.ward);
+    openTab(tab);
   }
 
   function takeDraft() {
@@ -1670,14 +1705,19 @@
   bindControls();
   bindSites();
   bindProject();
+  window.addEventListener("pagehide", keepView);
   const draft = takeDraft();
-  const project = CFG.project || draft;
+  const params = new URLSearchParams(location.search);
+  const view = CFG.project || draft ? null : readView();
+  const plain = !location.hash && [...params.keys()].every((k) => k === "map" || k === "reason");
+  const project = CFG.project || draft || (plain ? view : null);
   if (project) fillProject(project);
   if (!CFG.project && draft) $("#project-name").value = draft.name;
   initMap();
   window.installExpansion?.(state,bboxOf);
-  const mode = new URLSearchParams(location.search).get("companies");
+  const mode = params.get("companies");
   const link = project ? null : readLink();
+  if (link && view) fillProject({ ...view, tab: "tab-start", pins: link.compare.length > 1 ? [] : view.pins });
   if (link?.compare.length > 1) {
     // Điền trước khi HTMX gửi lượt xếp hạng đầu, nếu không kết quả lượt đó xóa mất danh sách
     addPins(link.compare);
@@ -1697,7 +1737,11 @@
   renderDrawButtons();
   loadData().then(() => {
     if (project) showProject(project);
-    else openLink(link);
+    else {
+      if (view) mergeView(view, link);
+      openLink(link);
+    }
+    state.shown = Boolean(state.areas);
     document.dispatchEvent(new Event("market-areas-ready"));
   });
 })();

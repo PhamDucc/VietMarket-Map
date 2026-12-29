@@ -48,7 +48,7 @@ def test_policy_content(client):
     refund = client.get("/refund").text
     for text in ("149.000 đ cho 30 ngày", "thử nghiệm", "không tự gia hạn"):
         assert text in refund
-    assert "28/12/2026" in refund
+    assert "29/12/2026" in refund
 
 
 @pytest.mark.parametrize("path", PATHS)
